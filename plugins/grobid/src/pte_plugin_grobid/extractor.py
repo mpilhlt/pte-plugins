@@ -7,13 +7,14 @@ import logging
 import os
 import datetime
 import re
+from dataclasses import dataclass
 from typing import Dict, Any, Optional
 from lxml import etree
 
 logger = logging.getLogger(__name__)
 
 from fastapi_app.lib.extraction import BaseExtractor, get_retry_session
-from fastapi_app.lib.services.metadata_extraction import get_metadata_for_document
+from fastapi_app.lib.services.metadata_extraction import BibliographicMetadata, get_metadata_for_document
 from pte_plugin_grobid.config import (
     get_annotation_guides,
     get_annotation_tags,
@@ -51,6 +52,20 @@ from fastapi_app.plugin_api import get_config, get_settings
 from fastapi_app.lib.core.url_cache import UrlCache
 from pte_plugin_grobid.annotation_rules import build_editorial_decl_entries
 from pte_plugin_grobid.layout import SEGMENTATION
+
+
+@dataclass
+class _GrobidDocument:
+    """The parsed GROBID output for a PDF, with what the TEI document built from it needs."""
+
+    grobid_doc: etree._Element
+    raw_tei_content: str
+    variant_id: str
+    flavor: str
+    grobid_version: str
+    grobid_revision: str
+    pdf_hash: Optional[str]
+    doc_id: Optional[str]
 
 
 class GrobidTrainingExtractor(BaseExtractor):
@@ -154,6 +169,22 @@ class GrobidTrainingExtractor(BaseExtractor):
 
         if options is None:
             options = {}
+
+        # The GROBID requests and the processing of their result block, so they run in a thread:
+        # the event loop must stay free to renew the lease of the extraction job and to serve
+        # other requests. A GROBID request can take minutes (training data of a long document).
+        fetched = await asyncio.to_thread(self._fetch_grobid_document, pdf_path, options)
+
+        # Get document metadata (tries DOI lookup, falls back to extraction service)
+        doi = options.get("doi", "")
+        stable_id = options.get("stable_id")
+        metadata = await get_metadata_for_document(doi=doi, pdf_path=pdf_path, stable_id=stable_id)
+
+        return await asyncio.to_thread(self._build_tei_document, fetched, metadata, pdf_path, options)
+
+    def _fetch_grobid_document(self, pdf_path: str, options: Dict[str, Any]) -> _GrobidDocument:
+        """Fetch the GROBID output for the PDF (from the training cache if possible) and parse it. Blocking."""
+        doc_id: Optional[str] = None
 
         # Get options for flavor and variant_id using first value from options as default
         info = self.get_info()
@@ -280,13 +311,31 @@ class GrobidTrainingExtractor(BaseExtractor):
             # Parse this properly constructed XML
             grobid_doc = etree.fromstring(error_xml.encode('utf-8'))
 
+        return _GrobidDocument(
+            grobid_doc=grobid_doc,
+            raw_tei_content=raw_tei_content,
+            variant_id=variant_id,
+            flavor=flavor,
+            grobid_version=grobid_version,
+            grobid_revision=grobid_revision,
+            pdf_hash=pdf_hash,
+            doc_id=doc_id,
+        )
+
+    def _build_tei_document(self, fetched: _GrobidDocument, metadata: BibliographicMetadata, pdf_path: str, options: Dict[str, Any]) -> str:
+        """Build the TEI document of the extraction from the parsed GROBID output and the document metadata. Blocking."""
+        grobid_doc = fetched.grobid_doc
+        raw_tei_content = fetched.raw_tei_content
+        variant_id = fetched.variant_id
+        flavor = fetched.flavor
+        grobid_version = fetched.grobid_version
+        grobid_revision = fetched.grobid_revision
+        pdf_hash = fetched.pdf_hash
+        doc_id = fetched.doc_id
+        doi = options.get("doi", "")
+
         # Create new TEI document with proper namespace (no schema validation)
         tei_doc = etree.Element("TEI", nsmap={None: "http://www.tei-c.org/ns/1.0"})  # type: ignore[dict-item]
-
-        # Get document metadata (tries DOI lookup, falls back to extraction service)
-        doi = options.get("doi", "")
-        stable_id = options.get("stable_id")
-        metadata = await get_metadata_for_document(doi=doi, pdf_path=pdf_path, stable_id=stable_id)
 
         # Create TEI header
         tei_header = create_tei_header(doi, metadata) # type: ignore
