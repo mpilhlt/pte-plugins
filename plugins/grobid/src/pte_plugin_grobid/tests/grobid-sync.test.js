@@ -10,7 +10,7 @@ import assert from 'node:assert';
 // Stub the browser-only base class before the dynamic import below.
 global.FrontendExtensionPlugin = class {};
 
-const { pageBreaksOf, alignLines, pageBreakDiagnostics, foldDashes, joinedFirstWord, lineForms, diffTokens } = await import('../extensions/grobid-sync.js');
+const { pageBreaksOf, alignLines, pageBreakDiagnostics, foldDashes, foldPunctuation, joinedFirstWord, lineForms, diffTokens } = await import('../extensions/grobid-sync.js');
 
 const DOC = `<TEI><teiHeader/><text>
   <pb n="1"/>
@@ -88,6 +88,18 @@ describe('foldDashes', () => {
     const text = '— II. – x − y ‐ z - w';
     assert.strictEqual(foldDashes(text), '- II. - x - y - z - w');
     assert.strictEqual(foldDashes(text).length, text.length);
+  });
+});
+
+describe('foldPunctuation', () => {
+  it('folds dashes and the typographic quotes GROBID normalizes, and keeps the length', () => {
+    const text = '„Rechtsfähigkeit“ — ‚x‘ ”y” ’s';
+    assert.strictEqual(foldPunctuation(text), '"Rechtsfähigkeit" - \'x\' "y" \'s');
+    assert.strictEqual(foldPunctuation(text).length, text.length);
+  });
+
+  it('leaves guillemets alone', () => {
+    assert.strictEqual(foldPunctuation('«x»'), '«x»');
   });
 });
 

@@ -15,7 +15,8 @@ same line and the TEI has none.
 
 GROBID's trainers normalize the tokens of the TEI in the same way before matching them with the
 feature file, so the restored dashes do not affect training. Comparisons with the feature file in
-this plugin fold the dashes with `fold_dashes()`.
+this plugin fold the dashes, and the typographic quotes GROBID normalizes as well, with
+`fold_punctuation()`.
 """
 
 from __future__ import annotations
@@ -42,6 +43,18 @@ _ENTITY_RE = re.compile(r"&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);")
 def fold_dashes(text: str) -> str:
     """The text with every dash replaced by '-', as GROBID normalizes it."""
     return text.translate(_FOLD)
+
+
+_FOLD_PUNCTUATION = str.maketrans({c: "-" for c in DASHES} | {c: '"' for c in "\u201c\u201d\u201e\u201f\u2033"} | {c: "'" for c in "\u2018\u2019\u201a\u201b\u2032"})
+
+
+def fold_punctuation(text: str) -> str:
+    """
+    The text with every dash replaced by '-' and typographic quotes by '"' and "'", as GROBID
+    normalizes them in the feature file (the forms the editor's text corrections fold, `_FOLD` in
+    fastapi_app/lib/ocr/text_corrections.py). Keeps the length of the text.
+    """
+    return text.translate(_FOLD_PUNCTUATION)
 
 
 def pdf_text(pdf_path: str | Path) -> str:

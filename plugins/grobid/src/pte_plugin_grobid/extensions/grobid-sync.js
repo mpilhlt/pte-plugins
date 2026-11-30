@@ -40,6 +40,12 @@ const TOKEN_RE = new RegExp(
 // The extractor restores them in the TEI from the PDF (dashes.py), the feature file keeps '-'.
 const DASH_RE = /[\p{Pd}\u2212]/gu;
 
+// The typographic quotes GROBID normalizes to '"' and "'" (UnicodeUtil.normaliseText(), the same
+// forms as the editor's text corrections fold, `_FOLD` in fastapi_app/lib/ocr/text_corrections.py).
+// The TEI keeps the quotes of the PDF (e.g. „…“ after text corrections), the feature file has ASCII.
+const DOUBLE_QUOTE_RE = /[\u201c\u201d\u201e\u201f\u2033]/g;
+const SINGLE_QUOTE_RE = /[\u2018\u2019\u201a\u201b\u2032]/g;
+
 /**
  * Text with every dash replaced by '-', as GROBID normalizes it. Keeps the length of the text.
  * @param {string} text
@@ -50,16 +56,26 @@ export function foldDashes(text) {
 }
 
 /**
+ * Text with dashes and typographic quotes replaced by their ASCII forms, as GROBID normalizes
+ * them in the feature file. Keeps the length of the text.
+ * @param {string} text
+ * @returns {string}
+ */
+export function foldPunctuation(text) {
+  return foldDashes(text).replace(DOUBLE_QUOTE_RE, '"').replace(SINGLE_QUOTE_RE, "'");
+}
+
+/**
  * The first word of a line as GROBID's feature file may have it if the word ends with a dash:
  * GROBID adds no space after a token that ends with a dash (`PDFALTOSaxHandler`), so its row for
  * "— dieser Beitrag" starts with "-dieser", while the TEI has the PDF's space again (dashes.py).
  * Newer GROBID versions keep a wide enough space, so both forms must be accepted.
  * @param {string} text - Decoded text of the line
  * @returns {string|null} The words up to the first that does not end with a dash, joined and with
- *   dashes folded; null if the first word does not end with a dash or nothing follows it
+ *   dashes and quotes folded; null if the first word does not end with a dash or nothing follows it
  */
 export function joinedFirstWord(text) {
-  const words = foldDashes(text).split(/\s+/).filter(Boolean);
+  const words = foldPunctuation(text).split(/\s+/).filter(Boolean);
   if (words.length < 2 || !/** @type {string} */ (words[0]).endsWith('-')) return null;
   let joined = /** @type {string} */ (words[0]);
   for (let i = 1; i < words.length && joined.endsWith('-'); i++) joined += words[i];
@@ -738,7 +754,7 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
     if (!m) return null;
     /** @type {LineToken} */
     const result = {
-      token: foldDashes(m[0]),
+      token: foldPunctuation(m[0]),
       from: rawSpans[m.index][0],
       to: rawSpans[m.index + m[0].length - 1][1],
     };
@@ -792,7 +808,7 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
       rawSpans.push([absStart + i, absStart + i + 1]);
     }
 
-    const decodedText = foldDashes(decoded.join(''));
+    const decodedText = foldPunctuation(decoded.join(''));
     TOKEN_RE.lastIndex = 0;
     let m;
     while ((m = TOKEN_RE.exec(decodedText)) !== null) {

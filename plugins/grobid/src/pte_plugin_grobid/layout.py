@@ -212,11 +212,11 @@ def line_layout_from_rows(line_tokens: list[LineToken | None], rows: list[Featur
 
 
 def first_token(text: str) -> str | None:
-    """The first whitespace-delimited word of a line's text, with dashes folded to '-' like the tokens of the feature file (see `dashes.py`)."""
-    from pte_plugin_grobid.dashes import fold_dashes
+    """The first whitespace-delimited word of a line's text, with dashes and quotes folded like the tokens of the feature file (see `dashes.fold_punctuation()`)."""
+    from pte_plugin_grobid.dashes import fold_punctuation
 
     words = text.split()
-    return fold_dashes(words[0]) if words else None
+    return fold_punctuation(words[0]) if words else None
 
 
 def line_token(text: str) -> LineToken | None:
@@ -227,9 +227,9 @@ def line_token(text: str) -> LineToken | None:
     PDF's space again (`dashes.py`). Newer GROBID versions keep a wide enough space, so both forms
     are returned.
     """
-    from pte_plugin_grobid.dashes import fold_dashes
+    from pte_plugin_grobid.dashes import fold_punctuation
 
-    words = [fold_dashes(w) for w in text.split()]
+    words = [fold_punctuation(w) for w in text.split()]
     if not words:
         return None
     joined = words[0]
