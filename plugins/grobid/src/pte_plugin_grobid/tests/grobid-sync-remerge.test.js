@@ -146,4 +146,10 @@ describe('grobid-sync diagnostics after a replacement of the diagnostic set', ()
     await extension.onXmlChange('stable-1');
     assert.deepStrictEqual(lintNow(), []);
   });
+
+  it('matches typographic quotes of the document with the ASCII quotes of the feature file', async () => {
+    featureTokens = ['"', 'das', '"', 'fähige', '"', ',', "'", 's'];
+    const { lintNow } = await setup('<TEI><text><body>„das“ fähige”, ‚s</body></text></TEI>');
+    assert.deepStrictEqual(lintNow(), []);
+  });
 });

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from pte_plugin_grobid.dashes import fold_dashes, pdf_text, restore_dashes
+from pte_plugin_grobid.dashes import fold_dashes, fold_punctuation, pdf_text, restore_dashes
 from pte_plugin_grobid.layout import first_token
 
 TEI = '<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><title>A - B</title></teiHeader><text>{}</text></TEI>'
@@ -60,6 +60,12 @@ class TestRestoreDashes(unittest.TestCase):
     def test_fold_dashes_and_first_token(self):
         self.assertEqual(fold_dashes("— – − ‐ -"), "- - - - -")
         self.assertEqual(first_token("  —II. Was"), "-II.")
+
+    def test_fold_punctuation_and_first_token(self):
+        self.assertEqual(fold_punctuation("„das“ ‚s‘ — «x»"), '"das" \'s\' - «x»')
+        self.assertEqual(first_token("„Rechtsfähigkeit“, und"), '"Rechtsfähigkeit",')
+        # fold_dashes() locates the PDF's dashes and must not change quotes
+        self.assertEqual(fold_dashes("„a–b“"), "„a-b“")
 
 
 class TestPdfText(unittest.TestCase):
