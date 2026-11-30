@@ -46,6 +46,9 @@ class ReloadTarget:
     pdf_hash: str | None = None
     # Whether the document has no `pdf-hash` label yet (extracted before it was recorded)
     adds_pdf_hash: bool = False
+    # Whether the `pdf-hash` label names an earlier PDF: the version was attached to a PDF made by
+    # writing its text corrections page by page, which does not update the feature file
+    replaces_pdf_hash: bool = False
 
 
 @dataclass
@@ -105,7 +108,8 @@ def resolve_reload_target(
     if not pdf_path:
         raise ReloadPreconditionError("PDF file not found in storage.")
     recorded_hash = labels.get("pdf-hash")
-    if recorded_hash and recorded_hash != pdf_file.id:
+    replaces_pdf_hash = bool(recorded_hash) and recorded_hash != pdf_file.id
+    if replaces_pdf_hash and not written_page_by_page(pdf_file):
         raise ReloadPreconditionError(
             "The PDF of this document was replaced (for example by text recognition) after this version was extracted, and the original PDF was not kept, so the feature file of its PDF does not match its text. Extract the document again to get a version that matches its PDF."
         )
@@ -120,7 +124,21 @@ def resolve_reload_target(
         pdf_path=pdf_path,
         pdf_hash=pdf_file.id,
         adds_pdf_hash=recorded_hash is None,
+        replaces_pdf_hash=replaces_pdf_hash,
     )
+
+
+def written_page_by_page(pdf_file: FileMetadata) -> bool:
+    """
+    Whether the PDF was made by writing the text corrections of some pages of a document into its
+    text layer ("Write text corrections to PDF" for a node), which attaches the version to the
+    corrected PDF without updating its feature file (plugin API 1.11); False with older cores.
+    """
+    try:
+        from fastapi_app.plugin_api import pending_text_correction_pages
+    except ImportError:
+        return False
+    return bool(pending_text_correction_pages(pdf_file.file_metadata or {}))
 
 
 def check_grobid_revision(grobid_server_url: str) -> tuple[str, str]:
@@ -145,8 +163,17 @@ async def perform_reload(
     document has none (same stable_id, no new version) - the `<text>` content
     and any human corrections are never touched.
 
-    Raises RuntimeError if GROBID is unreachable or the fetch fails.
+    If the version was attached to a PDF with text corrections written page by page
+    (`replaces_pdf_hash`), the feature file of that PDF replaces the one of the earlier PDF, and
+    the `pdf-hash` label is set to it, by the corrected-PDF handler (text_corrections.py): it
+    refuses a feature file that matches fewer lines of the document than the earlier one.
+
+    Raises RuntimeError if GROBID is unreachable or the fetch fails, or if the feature file of a
+    corrected PDF does not match the document.
     """
+    if target.replaces_pdf_hash:
+        return await _reload_for_corrected_pdf(target, file_repo, file_storage)
+
     _, grobid_revision = check_grobid_revision(grobid_server_url)
 
     training_handler = TrainingHandler()
@@ -168,18 +195,34 @@ async def perform_reload(
     if target.pdf_hash and target.adds_pdf_hash:
         new_content = set_pdf_hash_label(new_content, target.pdf_hash)
     if new_content != target.tei_content:
-        new_bytes = new_content.encode("utf-8")
-        saved_hash, _ = file_storage.save_file(
-            new_bytes, target.file_meta.file_type, increment_ref=False
-        )
-        if saved_hash != target.file_meta.id:
-            file_repo.update_file(
-                target.file_meta.id,
-                FileUpdate(id=saved_hash, file_size=len(new_bytes)),
-            )
-            updated_label = True
+        updated_label = _save_content(target, new_content, file_repo, file_storage)
 
     return ReloadResult(grobid_revision=grobid_revision, updated_label=updated_label)
+
+
+def _save_content(target: ReloadTarget, new_content: str, file_repo: FileRepository, file_storage: FileStorage) -> bool:
+    """Store the document with updated labels under the same stable_id; whether its content changed."""
+    new_bytes = new_content.encode("utf-8")
+    saved_hash, _ = file_storage.save_file(new_bytes, target.file_meta.file_type, increment_ref=False)
+    if saved_hash == target.file_meta.id:
+        return False
+    file_repo.update_file(target.file_meta.id, FileUpdate(id=saved_hash, file_size=len(new_bytes)))
+    return True
+
+
+async def _reload_for_corrected_pdf(target: ReloadTarget, file_repo: FileRepository, file_storage: FileStorage) -> ReloadResult:
+    """perform_reload() for a version attached to a PDF with text corrections written page by page."""
+    from fastapi_app.plugin_api import CorrectedPdfMismatch
+    from pte_plugin_grobid.text_corrections import corrected_pdf_handler
+
+    assert target.pdf_hash is not None
+    try:
+        new_content = await asyncio.to_thread(corrected_pdf_handler, target.tei_content, target.doc_id, target.pdf_path, target.pdf_hash, frozenset())
+    except CorrectedPdfMismatch as e:
+        lines = ", ".join(str(line + 1) for line in e.lines[:20]) + (", …" if len(e.lines) > 20 else "")
+        raise RuntimeError(f"{e} Lines (counted from the first line of the document): {lines}. The feature file was not replaced.") from e
+    _save_content(target, new_content, file_repo, file_storage)
+    return ReloadResult(grobid_revision=parse_encoding_labels(new_content).get("revision", ""), updated_label=True)
 
 
 _PAGE_STYLE = """
@@ -232,6 +275,8 @@ def render_preview_html(
             if will_update
             else "<p>The document's revision label is already current and will not change.</p>"
         )
+        if target.replaces_pdf_hash:
+            revision_html += "<p>Text corrections of this document were written into its PDF page by page. The feature file of the corrected PDF replaces the one of the earlier PDF, unless it matches fewer lines of the document.</p>"
         if target.adds_pdf_hash:
             revision_html += f"<p>The document has no PDF hash label yet (it was extracted before the hash was recorded); the hash of the PDF it was made from will be added.</p>"
 

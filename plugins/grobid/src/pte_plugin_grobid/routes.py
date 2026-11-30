@@ -194,22 +194,25 @@ async def get_feature_tokens(
 
     line_based = variant_id in LINE_BASED_VARIANTS
     page_starts = (feature_page_starts(zip_path, suffix) or []) if variant_id == SEGMENTATION else []
-    pending_pages = _pending_pages(file_repo, file_meta) if variant_id == SEGMENTATION else []
+    pending_pages = _pending_pages(file_repo, file_meta, labels.get("pdf-hash")) if variant_id == SEGMENTATION else []
     return {"status": "ok", "tokens": tokens, "count": len(tokens), "line_based": line_based, "page_starts": page_starts, "pending_pages": pending_pages}
 
 
-def _pending_pages(file_repo: PluginFileRepository, file_meta: FileMetadata) -> list[int]:
+def _pending_pages(file_repo: PluginFileRepository, file_meta: FileMetadata, pdf_hash: str | None = None) -> list[int]:
     """
     The pages (0-based) whose text corrections were written page by page into the PDF the document
     is attached to, since the document was last updated for its PDF (plugin API 1.11); [] with older
-    cores or without a PDF.
+    cores, without a PDF, or if the feature file is the one of that PDF (`pdf_hash`, the document's
+    `pdf-hash` label, is its hash: "Reload feature file" fetched it).
     """
     try:
         from fastapi_app.plugin_api import pending_text_correction_pages
     except ImportError:
         return []
     pdf = file_repo.get_pdf_for_file(file_meta)
-    return pending_text_correction_pages(pdf.file_metadata or {}) if pdf is not None else []
+    if pdf is None or (pdf_hash is not None and pdf_hash == pdf.id):
+        return []
+    return pending_text_correction_pages(pdf.file_metadata or {})
 
 
 class InsertPageBreaksRequest(BaseModel):

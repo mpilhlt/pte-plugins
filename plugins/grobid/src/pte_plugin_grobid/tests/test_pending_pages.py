@@ -48,6 +48,13 @@ class PendingPagesTest(unittest.TestCase):
         repo.get_pdf_for_file.return_value = pdf_with([{"pages": [4]}, {"corrections": []}])
         self.assertEqual(_pending_pages(repo, TEI), [])
 
+    def test_none_once_the_feature_file_is_the_one_of_the_pdf(self):
+        """After "Reload feature file", the document's pdf-hash label is the hash of its PDF."""
+        repo = mock.Mock()
+        repo.get_pdf_for_file.return_value = pdf_with([{"pages": [4]}])
+        self.assertEqual(_pending_pages(repo, TEI, "pdf"), [])
+        self.assertEqual(_pending_pages(repo, TEI, "earlier-pdf"), [4])
+
     def test_older_core(self):
         repo = mock.Mock()
         repo.get_pdf_for_file.return_value = pdf_with([{"pages": [4]}])
