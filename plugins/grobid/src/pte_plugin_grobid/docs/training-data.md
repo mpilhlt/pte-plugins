@@ -55,13 +55,15 @@ A dialog first shows what the action does, which document it applies to, and whe
 
 *The confirmation before the feature file is reloaded.*
 
-Reloading only replaces the layout information. Your annotations stay as they are, no new version is created, and the document is reloaded in the editor afterwards. The action is refused if the PDF was replaced after the extraction, for example by text recognition: the new PDF's layout no longer matches the text of the document, so the document has to be extracted again.
+Reloading only replaces the layout information. Your annotations stay as they are, no new version is created, and the document is reloaded in the editor afterwards. The action is refused if the PDF was replaced after the extraction, for example by text recognition: the new PDF's layout no longer matches the text of the document, so the document has to be extracted again. A PDF into which the text corrections of single pages were written is not refused: the action then fetches the feature file of the corrected PDF (see the next section).
 
 ## Text corrections written into the PDF
 
 When you write the corrections of a segmentation document into the text layer of its PDF with **Tools > Write text corrections to PDF**, the plugin fetches the feature file of the corrected PDF from GROBID, so that the check of your corrections and the page layout keep working. The document gets the labels of the new PDF; its annotations do not change.
 
 The plugin first compares the new feature file with the lines of the document. If a line that matched the words GROBID found in the old PDF no longer matches, the corrections are refused, the lines are listed, and the PDF is not replaced. If the GROBID server cannot be reached, nothing is changed either.
+
+**Write text corrections to PDF** for a single page (the button of a page in the LLM review) writes only that page's corrections and does not fetch a new feature file, which would take as long as for the whole document. Until the feature file is updated, the check shows one note per written page instead of warnings about the corrected words. To update it, run **Reload Feature File** (reviewers), or **Tools > Write text corrections to PDF** for the whole document, which also works when no corrections are left. Reload Feature File compares the new feature file with the lines of the document in the same way and refuses it if a line no longer matches; otherwise the notes and the warnings about the corrected words disappear.
 
 ## Downloading the training data
 

@@ -176,6 +176,25 @@ class ResolveReloadTargetTestCase(unittest.TestCase):
         with self.assertRaisesRegex(ReloadPreconditionError, "PDF of this document was replaced"):
             self.resolve()
 
+    def test_accepts_a_pdf_with_text_corrections_written_page_by_page(self):
+        """Writing the corrections of some pages attaches the version to the corrected PDF without updating its feature file."""
+        meta, content = self._tei_with_pdf_hash("old-pdf-hash")
+        corrected = make_pdf_file(file_id="corrected-pdf-hash")
+        corrected.file_metadata = {"text_corrections": [{"pages": [2]}]}
+        self.file_repo.get_file_by_stable_id.return_value = meta
+        self.file_storage.read_file.return_value = content
+        self.file_repo.get_pdf_for_file.side_effect = None
+        self.file_repo.get_pdf_for_file.return_value = corrected
+        self.file_storage.get_file_path.return_value = Path("/fake/corrected.pdf")
+
+        with mock.patch("pte_plugin_grobid.reload_feature_file.written_page_by_page", return_value=True) as written:
+            target = self.resolve()
+
+        written.assert_called_once_with(corrected)
+        self.assertTrue(target.replaces_pdf_hash)
+        self.assertEqual(target.pdf_hash, "corrected-pdf-hash")
+        self.assertFalse(target.adds_pdf_hash)
+
     def _tei_with_pdf_hash(self, pdf_hash: str) -> tuple[FileMetadata, bytes]:
         meta, content = make_tei_file(revision="rev-1")
         content = content.replace(
@@ -340,6 +359,50 @@ class PerformReloadTestCase(unittest.TestCase):
                 self.run_async(
                     perform_reload(target, "http://grobid.example", mock.Mock(), mock.Mock())
                 )
+
+
+class ReloadForCorrectedPdfTestCase(unittest.TestCase):
+    """perform_reload() for a version attached to a PDF with text corrections written page by page."""
+
+    def _target(self) -> ReloadTarget:
+        meta, content = make_tei_file(revision="rev-1")
+        return ReloadTarget(
+            file_meta=meta,
+            tei_content=content.decode("utf-8"),
+            doc_id="doc-1",
+            variant_id="grobid.training.segmentation",
+            flavor="default",
+            old_revision="rev-1",
+            pdf_path=Path("/fake/corrected.pdf"),
+            pdf_hash="corrected-pdf-hash",
+            replaces_pdf_hash=True,
+        )
+
+    def test_runs_the_corrected_pdf_handler_and_saves_its_labels(self):
+        target = self._target()
+        updated = target.tei_content.replace("rev-1", "rev-2")
+        file_repo = mock.Mock()
+        file_storage = mock.Mock()
+        file_storage.save_file.return_value = ("hash-new", Path("/fake/hash-new.tei.xml"))
+        with mock.patch("pte_plugin_grobid.text_corrections.corrected_pdf_handler", return_value=updated) as handler:
+            result = asyncio.run(perform_reload(target, "http://grobid.example", file_repo, file_storage))
+
+        handler.assert_called_once_with(target.tei_content, "doc-1", Path("/fake/corrected.pdf"), "corrected-pdf-hash", frozenset())
+        self.assertEqual(file_storage.save_file.call_args[0][0], updated.encode("utf-8"))
+        self.assertEqual(file_repo.update_file.call_args[0][1].id, "hash-new")
+        self.assertEqual(result.grobid_revision, "rev-2")
+        self.assertTrue(result.updated_label)
+
+    def test_refuses_a_feature_file_that_matches_fewer_lines(self):
+        from fastapi_app.plugin_api import CorrectedPdfMismatch
+
+        target = self._target()
+        file_repo = mock.Mock()
+        file_storage = mock.Mock()
+        with mock.patch("pte_plugin_grobid.text_corrections.corrected_pdf_handler", side_effect=CorrectedPdfMismatch("Does not match.", [0, 4])):
+            with self.assertRaisesRegex(RuntimeError, r"Does not match\. Lines .*: 1, 5\."):
+                asyncio.run(perform_reload(target, "http://grobid.example", file_repo, file_storage))
+        file_storage.save_file.assert_not_called()
 
 
 class ReloadResultMessageTestCase(unittest.TestCase):

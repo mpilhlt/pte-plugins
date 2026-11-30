@@ -12,12 +12,15 @@ import assert from 'node:assert';
 let dependencies = {};
 
 // Stub the browser-only base class before the dynamic import below.
+/** Feature tokens the stubbed route returns */
+let featureTokens = ['Hello', 'world'];
+
 global.FrontendExtensionPlugin = class {
   async install() {}
   /** @param {string} name */
   getDependency(name) { return dependencies[name]; }
   async callPluginApi() {
-    return { status: 'ok', tokens: ['Hello', 'world'], line_based: false, page_starts: [] };
+    return { status: 'ok', tokens: featureTokens, line_based: false, page_starts: [] };
   }
 };
 
@@ -88,7 +91,7 @@ async function setup(xml) {
 }
 
 describe('grobid-sync diagnostics after a replacement of the diagnostic set', () => {
-  beforeEach(() => { dependencies = {}; });
+  beforeEach(() => { dependencies = {}; featureTokens = ['Hello', 'world']; });
 
   it('merges its diagnostics in again when another source removed them', async () => {
     const { merges, replaceDiagnostics } = await setup(XML_OUT_OF_SYNC);
@@ -132,5 +135,15 @@ describe('grobid-sync diagnostics after a replacement of the diagnostic set', ()
     // another document
     await extension.onXmlChange('stable-2');
     assert.ok(has(lintNow()));
+  });
+
+  it('fetches the feature tokens again when the same document is loaded again', async () => {
+    // "Reload feature file" replaces the feature file and reloads the document with the same ids
+    const { extension, lintNow } = await setup(XML_OUT_OF_SYNC);
+    assert.ok(lintNow().length > 0);
+    featureTokens = ['Hello', 'there'];
+    await extension.onXmlChange(null);
+    await extension.onXmlChange('stable-1');
+    assert.deepStrictEqual(lintNow(), []);
   });
 });

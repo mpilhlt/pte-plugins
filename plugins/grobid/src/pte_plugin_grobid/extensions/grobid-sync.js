@@ -280,7 +280,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
  * @returns {string}
  */
 export function pendingPageMessage(page) {
-  return `Page ${page + 1}: the GROBID training data does not include the text corrections written to the PDF for this page yet. The next "Write text corrections to PDF" for the whole document (Tools menu) updates it.`;
+  return `Page ${page + 1}: the GROBID feature file does not include the text corrections written to the PDF for this page yet. To update it, run "Reload feature file" (reviewers) or "Write text corrections to PDF" for the whole document (Tools menu).`;
 }
 
 /**
@@ -505,13 +505,17 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * Fetch feature tokens whenever a new XML document is loaded.
+   * Fetch feature tokens whenever an XML document is loaded, also when the same document is loaded
+   * again: "Reload feature file" changes its feature file and reloads it.
    * Tokens are cached so subsequent edits to the same file skip the fetch.
    * @param {string|null} newStableId
    */
   async onXmlChange(newStableId) {
     this.#currentStableId = newStableId;
     this.#dismissed.clear();
+    if (newStableId) {
+      for (const key of [...this.#cache.keys()]) if (key.startsWith(`${newStableId}|`)) this.#cache.delete(key);
+    }
     await this.#fetchTokens();
   }
 
