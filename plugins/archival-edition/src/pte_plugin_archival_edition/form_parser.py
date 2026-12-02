@@ -79,7 +79,10 @@ def parse_form_tables(doc: pymupdf.Document, page_count: int) -> dict[str, str]:
     values: dict[str, str] = {}
     last_field: str | None = None
     for page in doc.pages(0, page_count):
-        for table in page.find_tables().tables:
+        # Detect the form's tables from its ruled lines only. use_layout=True (the default) runs
+        # PyMuPDF's ONNX layout model, which is slower, keeps ~230 MB loaded in the worker and
+        # returns no tables at all when the model misses the table.
+        for table in page.find_tables(use_layout=False).tables:
             for row in table.rows:
                 cells = [_cell_text(page, bbox) for bbox in row.cells]
                 if len(cells) < 3:
