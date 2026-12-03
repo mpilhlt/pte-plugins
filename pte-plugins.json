@@ -68,7 +68,7 @@
         "anthropic-llm"
       ],
       "dependencies": [
-        "pymupdf>=1.25.0"
+        "pymupdf>=1.28.2"
       ],
       "engines": {
         "pte": ">=0.76.0",
