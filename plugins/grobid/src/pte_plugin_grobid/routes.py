@@ -148,10 +148,12 @@ async def get_feature_tokens(
     client-side without a round-trip on every keystroke.
 
     Returns:
-        ``{"status": "ok", "tokens": [...], "count": N, "line_based": bool, "page_starts": [...], "pending_pages": [...]}``
+        ``{"status": "ok", "tokens": [...], "count": N, "line_based": bool, "page_starts": [...], "pending_pages": [...], "joined_tokens": [...]}``
         on success (page_starts: indices of the tokens whose row starts a page, segmentation
         documents only; pending_pages: 0-based pages whose text corrections were written into the
-        PDF of the document page by page, which the feature file does not have yet), or
+        PDF of the document page by page, which the feature file does not have yet; joined_tokens:
+        line-based documents only, for every token the first two tokens of its line joined, or
+        null if the line has one), or
         ``{"status": "no_feature_file", "tokens": [], "count": 0}`` when the
         cache is missing or the TEI lacks extractable labels.
     """
@@ -159,7 +161,7 @@ async def get_feature_tokens(
     from pte_plugin_grobid.cache import get_cache_zip
     from pte_plugin_grobid.config import get_feature_suffix, LINE_BASED_VARIANTS
     from pte_plugin_grobid.layout import SEGMENTATION, feature_page_starts
-    from pte_plugin_grobid.sync import extract_feature_tokens, parse_encoding_labels
+    from pte_plugin_grobid.sync import extract_feature_tokens, extract_joined_feature_tokens, parse_encoding_labels
 
     file_repo = FileRepository(db)
     file_meta = file_repo.get_file_by_stable_id(stable_id)
@@ -195,7 +197,64 @@ async def get_feature_tokens(
     line_based = variant_id in LINE_BASED_VARIANTS
     page_starts = (feature_page_starts(zip_path, suffix) or []) if variant_id == SEGMENTATION else []
     pending_pages = _pending_pages(file_repo, file_meta, labels.get("pdf-hash")) if variant_id == SEGMENTATION else []
-    return {"status": "ok", "tokens": tokens, "count": len(tokens), "line_based": line_based, "page_starts": page_starts, "pending_pages": pending_pages}
+    joined_tokens = (extract_joined_feature_tokens(zip_path, suffix) or []) if line_based else []
+    return {"status": "ok", "tokens": tokens, "count": len(tokens), "line_based": line_based, "page_starts": page_starts, "pending_pages": pending_pages, "joined_tokens": joined_tokens}
+
+
+@router.get("/unwritable-lines")
+async def get_unwritable_lines(
+    stable_id: str = Query(..., description="Stable ID of the segmentation TEI file"),
+    user: dict[str, Any] = Depends(require_authenticated_user),
+    db: DatabaseManager = Depends(get_db),
+    file_storage: FileStorage = Depends(get_file_storage),
+) -> dict[str, Any]:
+    """
+    The lines of a segmentation document (as saved) whose change "Write text corrections to PDF"
+    cannot write into the text layer of the document's PDF, so that no reload of the feature file
+    resolves their sync diagnostics (see text_corrections.unwritable_lines()). Slow: it reads the
+    whole text layer. Used by the sync-check linter only when it has mismatches to explain.
+
+    Returns:
+        ``{"status": "ok", "lines": [{"index", "token", "reason"}, ...]}``, or
+        ``{"status": "unsupported", "lines": []}`` for other documents, without a PDF or line
+        layout, or with cores before plugin API 1.12.
+    """
+    from fastapi_app.lib.permissions.access_control import check_file_access
+    from fastapi_app.lib.repository.file_repository import FileRepository
+    from pte_plugin_grobid.layout import SEGMENTATION
+    from pte_plugin_grobid.text_corrections import unwritable_lines
+
+    unsupported: dict[str, Any] = {"status": "unsupported", "lines": []}
+    try:
+        from fastapi_app.plugin_api import derive_document_corrections
+    except ImportError:
+        return unsupported
+    file_repo = FileRepository(db)
+    file_meta = file_repo.get_file_by_stable_id(stable_id)
+    if not file_meta or file_meta.file_type != "tei":
+        raise HTTPException(status_code=404, detail="File not found")
+    if not check_file_access(file_meta, user, "read"):
+        raise HTTPException(status_code=403, detail="Access denied")
+    content_bytes = file_storage.read_file(file_meta.id, "tei")
+    if not content_bytes:
+        raise HTTPException(status_code=404, detail="File content not found")
+    xml = content_bytes.decode("utf-8")
+    if parse_encoding_labels(xml).get("variant-id") != SEGMENTATION or not file_meta.doc_id:
+        return unsupported
+    pdf = file_repo.get_pdf_for_file(file_meta)
+    pdf_path = file_storage.get_file_path(pdf.id, "pdf") if pdf else None
+    if not pdf_path:
+        return unsupported
+    doc_id = file_meta.doc_id
+    try:
+        plan = await asyncio.to_thread(derive_document_corrections, xml, doc_id, SEGMENTATION, pdf_path)
+    except Exception as e:  # an unreadable PDF must not break the lint
+        logger.warning(f"grobid: cannot compare {stable_id} with the text layer of its PDF: {e}")
+        return unsupported
+    if plan is None:
+        return unsupported
+    lines = await asyncio.to_thread(unwritable_lines, xml, doc_id, plan.unwritable)
+    return {"status": "ok", "lines": lines}
 
 
 def _pending_pages(file_repo: PluginFileRepository, file_meta: FileMetadata, pdf_hash: str | None = None) -> list[int]:

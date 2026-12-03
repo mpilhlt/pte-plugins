@@ -36,6 +36,9 @@ logger = logging.getLogger(__name__)
 
 SEGMENTATION = "grobid.training.segmentation"
 
+LineToken = str | tuple[str, ...]
+"""The first word of a line, or its forms (see `line_token()`); the first token of a feature file row, or its forms (see `row_forms()`)."""
+
 _BLOCK = {"BLOCKSTART", "BLOCKIN", "BLOCKEND"}
 _PAGE = {"PAGESTART", "PAGEIN", "PAGEEND"}
 _FONT_SIZE = {"HIGHERFONT", "SAMEFONTSIZE", "LOWERFONT"}
@@ -59,6 +62,30 @@ class FeatureRow:
     token: str
     page_start: bool
     hints: tuple[str, ...] = field(default_factory=tuple)
+    # the line's second token (column 2), None if the line has one token
+    second: str | None = None
+
+    @property
+    def forms(self) -> LineToken:
+        """The row's token, and its first two tokens joined if the line has two (see `row_forms()`)."""
+        return row_forms(self.token, self.second)
+
+
+def second_token(columns: list[str]) -> str | None:
+    """
+    The second token of a feature file row's line (column 2); None if the line has only one, for
+    which GROBID repeats the first token (`FeaturesVectorSegmentation.printVector()`).
+    """
+    return columns[1] if len(columns) > 1 and columns[1] != columns[0] else None
+
+
+def row_forms(token: str, second: str | None) -> LineToken:
+    """
+    The forms of a feature file row's first token that match a line: the token, and the first two
+    tokens joined. The text corrections of the editor ignore differences of whitespace, so a line
+    the TEI starts with "(§" stays "( §" in the PDF, and its row starts with "(".
+    """
+    return (token, token + second) if second is not None else token
 
 
 def _find(columns: list[str], values: set[str], start: int = 1) -> int | None:
@@ -109,7 +136,7 @@ def parse_row(columns: list[str]) -> FeatureRow | None:
             hints.append("figure")
         if size + _MAIN_AREA < len(columns) and columns[size + _MAIN_AREA] == "0":
             hints.append("margin")
-    return FeatureRow(columns[0], columns[page] == "PAGESTART", tuple(hints))
+    return FeatureRow(columns[0], columns[page] == "PAGESTART", tuple(hints), second_token(columns))
 
 
 def read_feature_rows(zip_path: Path, suffix: str = "segmentation") -> list[FeatureRow] | None:
@@ -133,22 +160,21 @@ def read_feature_rows(zip_path: Path, suffix: str = "segmentation") -> list[Feat
     return rows
 
 
-LineToken = str | tuple[str, ...]
-"""The first word of a line, or its forms if it ends with a dash (see `line_token()`)."""
-
-
-def token_matches(row_token: str, line: LineToken | None) -> bool:
-    """Whether a feature file row's token matches a line's token or one of its forms."""
+def token_matches(row: LineToken, line: LineToken | None) -> bool:
+    """Whether a feature file row's token or one of its forms (see `row_forms()`) matches a line's token or one of its forms (see `line_token()`)."""
     if line is None:
         return False
-    return row_token == line if isinstance(line, str) else row_token in line
+    rows = (row,) if isinstance(row, str) else row
+    lines = (line,) if isinstance(line, str) else line
+    return any(r in lines for r in rows)
 
 
-def align(line_tokens: list[LineToken | None], row_tokens: list[str]) -> list[int | None]:
+def align(line_tokens: list[LineToken | None], row_tokens: list[LineToken]) -> list[int | None]:
     """
     The row of every line (None for lines without a row), by first tokens: a forward scan that
     skips rows or lines where a lookahead of WINDOW finds the token again, and otherwise pairs
-    the line with the next row. A line matches a row by any of its forms (see `line_token()`).
+    the line with the next row. A line matches a row by any of their forms (see `line_token()`,
+    `row_forms()`).
     """
     result: list[int | None] = [None] * len(line_tokens)
     li = ri = 0
@@ -188,9 +214,9 @@ def line_layout_from_rows(line_tokens: list[LineToken | None], rows: list[Featur
     """
     if not rows:
         return None
-    mapping = align(line_tokens, [r.token for r in rows])
+    mapping = align(line_tokens, [r.forms for r in rows])
     with_text = [i for i, t in enumerate(line_tokens) if t is not None]
-    matched = sum(1 for i in with_text if (r := mapping[i]) is not None and token_matches(rows[r].token, line_tokens[i]))
+    matched = sum(1 for i in with_text if (r := mapping[i]) is not None and token_matches(rows[r].forms, line_tokens[i]))
     if not with_text or matched / len(with_text) < MIN_MATCHED_SHARE:
         return None
     row_pages: list[int] = []
@@ -221,25 +247,31 @@ def first_token(text: str) -> str | None:
 
 def line_token(text: str) -> LineToken | None:
     """
-    The first token of a line's text (`first_token()`), and if it ends with a dash, also the words
-    up to the first that does not, joined: GROBID adds no space after a token that ends with a
-    dash, so its feature row for "— dieser Beitrag" starts with "-dieser", while the TEI has the
-    PDF's space again (`dashes.py`). Newer GROBID versions keep a wide enough space, so both forms
-    are returned.
+    The first token of a line's text (`first_token()`), and its other forms: if it ends with a
+    dash, the words up to the first that does not, joined: GROBID adds no space after a token that
+    ends with a dash, so its feature row for "— dieser Beitrag" starts with "-dieser", while the TEI
+    has the PDF's space again (`dashes.py`); newer GROBID versions keep a wide enough space, so both
+    forms are kept. And the first two words joined: the text corrections of the editor ignore
+    differences of whitespace, so a line the TEI starts with "( §" may start with "(§" in the PDF.
     """
     from pte_plugin_grobid.dashes import fold_punctuation
 
     words = [fold_punctuation(w) for w in text.split()]
     if not words:
         return None
-    joined = words[0]
-    if len(words) < 2 or not joined.endswith("-"):
-        return joined
-    for word in words[1:]:
-        if not joined.endswith("-"):
-            break
-        joined += word
-    return (words[0], joined)
+    forms = [words[0]]
+    if len(words) >= 2:
+        if words[0].endswith("-"):
+            joined = words[0]
+            for word in words[1:]:
+                if not joined.endswith("-"):
+                    break
+                joined += word
+            forms.append(joined)
+        pair = words[0] + words[1]
+        if pair not in forms:
+            forms.append(pair)
+    return forms[0] if len(forms) == 1 else tuple(forms)
 
 
 def feature_page_starts(zip_path: Path, suffix: str = "segmentation") -> list[int] | None:

@@ -214,3 +214,34 @@ class TestRegistration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def has_document_corrections_api() -> bool:
+    """Whether the editor exports derive_document_corrections() (plugin API 1.12)."""
+    try:
+        from fastapi_app.plugin_api import UnwritableChange  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+@unittest.skipUnless(has_layout_api() and has_document_corrections_api(), "needs the editor's plugin API 1.12")
+class TestUnwritableLines(unittest.TestCase):
+    def change(self, line: int | None, tei_text: str, reason: str = "different number of words"):
+        from fastapi_app.plugin_api import UnwritableChange
+
+        return UnwritableChange(0, line, "x", tei_text, reason)
+
+    def test_lines_whose_first_word_starts_an_unwritable_change(self):
+        from pte_plugin_grobid.text_corrections import unwritable_lines
+
+        changes = [self.change(1, "Regel12). Some"), self.change(3, "two"), self.change(None, "Delta"), self.change(4, "Delta", "no OCR text layer")]
+        self.assertEqual(unwritable_lines(DOC, "doc1", changes), [
+            {"index": 1, "token": "Regel12).", "reason": "different number of words"},
+            {"index": 4, "token": "Delta", "reason": "no OCR text layer"},
+        ])
+
+    def test_one_entry_per_line(self):
+        from pte_plugin_grobid.text_corrections import unwritable_lines
+
+        self.assertEqual(len(unwritable_lines(DOC, "doc1", [self.change(2, "Beta"), self.change(2, "Beta one")])), 1)

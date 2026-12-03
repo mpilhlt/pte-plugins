@@ -11,6 +11,12 @@
  * written into the PDF page by page (`pending_pages`), the feature file still has the old text: their
  * word diagnostics are replaced by one note per page.
  *
+ * The first word of a segmentation line matches its row also when the two differ only by the space
+ * after it (the row's first two tokens or the line's first two words joined), since the text
+ * corrections of the editor do not write such differences. Diagnostics of lines whose change the
+ * text corrections cannot write into the PDF (`/unwritable-lines`, by the document as last loaded)
+ * say so, since no reload of the feature file resolves them.
+ *
  * @import { PluginContext } from '../../../../app/src/modules/plugin-context.js'
  * @import { Diagnostic } from '@codemirror/lint'
  * @import { EditorView } from '@codemirror/view'
@@ -83,24 +89,64 @@ export function joinedFirstWord(text) {
 }
 
 /**
- * The forms of a line's first word that match a feature row: the word, and the joined form of
- * `joinedFirstWord()` if there is one.
- * @param {{token: string, joined?: string}} line
- * @returns {string|string[]}
+ * The first two words of a line joined, with dashes and quotes folded: the editor's text
+ * corrections ignore differences of whitespace, so a line the TEI starts with "( §" may start
+ * with "(§" in the PDF, and the other way round.
+ * @param {string} text - Decoded text of the line
+ * @returns {string|null} null if the line has fewer than two words
  */
-export function lineForms(line) {
-  return line.joined ? [line.token, line.joined] : line.token;
+export function firstTwoWords(text) {
+  const words = foldPunctuation(text).split(/\s+/).filter(Boolean);
+  return words.length < 2 ? null : /** @type {string} */ (words[0]) + words[1];
 }
 
 /**
- * Whether a feature token matches a token or line of the document.
- * @param {string|undefined} featureToken
- * @param {string|string[]|null|undefined} forms - A token, or the forms of a line (see `lineForms()`)
+ * The forms of a line's first word that match a feature row: the word, the joined form of
+ * `joinedFirstWord()` and the first two words (`firstTwoWords()`) if there are.
+ * @param {{token: string, joined?: string, pair?: string}} line
+ * @returns {string|string[]}
+ */
+export function lineForms(line) {
+  const forms = [line.token];
+  for (const form of [line.joined, line.pair]) if (form && !forms.includes(form)) forms.push(form);
+  return forms.length === 1 ? line.token : forms;
+}
+
+/**
+ * The forms of the feature file rows of a line-based document: the first token of the row, and
+ * the first two tokens joined if the row's line has two (`joined_tokens` of the feature-tokens
+ * route): see `firstTwoWords()`.
+ * @param {string[]} tokens
+ * @param {(string|null)[]} joinedTokens - Parallel to `tokens`; may be empty
+ * @returns {(string|string[])[]}
+ */
+export function rowForms(tokens, joinedTokens) {
+  return tokens.map((token, i) => {
+    const joined = joinedTokens[i];
+    return joined && joined !== token ? [token, joined] : token;
+  });
+}
+
+/**
+ * The token of a feature row that its diagnostics show and restore: its first token.
+ * @param {string|string[]|undefined} forms
+ * @returns {string}
+ */
+function primaryForm(forms) {
+  return Array.isArray(forms) ? /** @type {string} */ (forms[0]) : /** @type {string} */ (forms);
+}
+
+/**
+ * Whether a feature token or row (or one of its forms, see `rowForms()`) matches a token or line
+ * of the document (or one of its forms, see `lineForms()`).
+ * @param {string|string[]|undefined} featureForms
+ * @param {string|string[]|null|undefined} forms
  * @returns {boolean}
  */
-function matches(featureToken, forms) {
-  if (featureToken === undefined || forms === null || forms === undefined) return false;
-  return Array.isArray(forms) ? forms.includes(featureToken) : forms === featureToken;
+function matches(featureForms, forms) {
+  if (featureForms === undefined || forms === null || forms === undefined) return false;
+  const rows = Array.isArray(featureForms) ? featureForms : [featureForms];
+  return Array.isArray(forms) ? rows.some(r => forms.includes(r)) : rows.includes(forms);
 }
 
 // Matches XML character and named entity references: &amp; &#60; &#x3c;
@@ -135,9 +181,9 @@ const NO_SPACE_AFTER = /[(\[{«„“‘]$/;
  */
 
 /**
- * A token of the document with its position in the XML; `joined` is the other form of the first
- * word of a line (see `joinedFirstWord()`)
- * @typedef {{token: string, from: number, to: number, joined?: string}} XmlToken
+ * A token of the document with its position in the XML; `joined` and `pair` are the other forms of
+ * the first word of a line (see `joinedFirstWord()`, `firstTwoWords()`)
+ * @typedef {{token: string, from: number, to: number, joined?: string, pair?: string}} XmlToken
  */
 
 /**
@@ -167,7 +213,7 @@ export function joinTokens(tokens) {
  * The page (0-based) of every line, by the feature file row it is aligned with (see
  * `alignLines()`); a line without a row is on the page of the line before it.
  * @param {(string|string[])[]} lineTokens - See `lineForms()`
- * @param {string[]} rowTokens
+ * @param {(string|string[])[]} rowTokens - See `rowForms()`
  * @param {number[]} pageStarts - Indices of the rows that start a page, ascending
  * @returns {(number|null)[]} null for lines before the first aligned line or without page starts
  */
@@ -194,7 +240,8 @@ export function linePages(lineTokens, rowTokens, pageStarts) {
  * to recover alignment after a mismatch, emitting one diagnostic per problem region, each with the
  * index of its first document token (`index`). Fixes restore the feature tokens: for line-based
  * documents (whose tokens are the first words of the lines) only replaced words get one.
- * @param {string[]} featureTokens
+ * @param {(string|string[])[]} featureTokens - Tokens, or the forms of the rows of a line-based
+ *   document (see `rowForms()`)
  * @param {XmlToken[]} xmlTokens
  * @param {string} xmlText - The document the tokens are from
  * @param {boolean} lineBased
@@ -223,11 +270,11 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
           from: xmlToken.from,
           to: xmlToken.to,
           severity: 'warning',
-          message: `Sync: ${d} token(s) missing before here (expected "${featureTokens[fi]}")`,
+          message: `Sync: ${d} token(s) missing before here (expected "${primaryForm(featureTokens[fi])}")`,
           index: xi
         };
         if (!lineBased) {
-          const missing = featureTokens.slice(fi, fi + d);
+          const missing = featureTokens.slice(fi, fi + d).map(primaryForm);
           diagnostic.replacement = escapeXml(joinTokens([...missing, xmlToken.token])).slice(0, -escapeXml(xmlToken.token).length) + xmlText.slice(xmlToken.from, xmlToken.to);
         }
         diagnostics.push(diagnostic);
@@ -243,7 +290,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
           from: xmlToken.from,
           to,
           severity: 'warning',
-          message: `Sync: unexpected token(s) "${xmlToken.token}" (expected "${featureTokens[fi]}")`,
+          message: `Sync: unexpected token(s) "${xmlToken.token}" (expected "${primaryForm(featureTokens[fi])}")`,
           index: xi
         };
         // only text between the tokens, no markup, is deleted with them
@@ -267,8 +314,8 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
         from: xmlToken.from,
         to: xmlToken.to,
         severity: 'error',
-        message: `Sync: expected "${featureTokens[fi]}", found "${xmlToken.token}"`,
-        replacement: escapeXml(/** @type {string} */ (featureTokens[fi])),
+        message: `Sync: expected "${primaryForm(featureTokens[fi])}", found "${xmlToken.token}"`,
+        replacement: escapeXml(primaryForm(featureTokens[fi])),
         index: xi
       });
       fi++;
@@ -297,6 +344,25 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
  */
 export function pendingPageMessage(page) {
   return `Page ${page + 1}: the GROBID feature file does not include the text corrections written to the PDF for this page yet. To update it, run "Reload feature file" (reviewers) or "Write text corrections to PDF" for the whole document (Tools menu).`;
+}
+
+/**
+ * The diagnostics with a note on the lines whose change cannot be written into the PDF: a line
+ * matches an entry of `unwritable` by its index and first word.
+ * @template {{index: number, message: string, severity: string}} D
+ * @param {D[]} diagnostics
+ * @param {{token: string}[]} lines - The line tokens of the document
+ * @param {UnwritableLine[]} unwritable
+ * @returns {D[]}
+ */
+export function withUnwritableNotes(diagnostics, lines, unwritable) {
+  if (unwritable.length === 0) return diagnostics;
+  const byIndex = new Map(unwritable.map(u => [u.index, u]));
+  return diagnostics.map(d => {
+    const entry = byIndex.get(d.index);
+    if (!entry || d.severity === 'info' || lines[d.index]?.token !== entry.token) return d;
+    return { ...d, message: `${d.message}. The change cannot be written to the PDF (${entry.reason}), so reloading the feature file does not resolve it.` };
+  });
 }
 
 /**
@@ -334,6 +400,7 @@ const PB_RE = /<(?:[\w.-]+:)?pb\b((?:"[^"]*"|'[^']*'|[^>"'])*)\/?>/g;
  * @property {number} from - Offset of the word in the XML
  * @property {number} to - Offset after the word
  * @property {string} [joined] - Its other form if it ends with a dash (see `joinedFirstWord()`)
+ * @property {string} [pair] - The first two words of the line joined (see `firstTwoWords()`)
  */
 
 /**
@@ -343,6 +410,18 @@ const PB_RE = /<(?:[\w.-]+:)?pb\b((?:"[^"]*"|'[^']*'|[^>"'])*)\/?>/g;
  * @property {number[]} pageStarts - Indices of the tokens whose row starts a page (segmentation only)
  * @property {number[]} pendingPages - Pages (0-based) whose text corrections were written into the
  *   PDF page by page, which the feature file does not have yet
+ * @property {(string|string[])[]} rows - The forms of the rows (see `rowForms()`), line-based
+ *   documents only; else `tokens`
+ */
+
+/**
+ * A line of a segmentation document whose change cannot be written into the PDF by the text
+ * corrections, so that no reload of the feature file can resolve its diagnostic
+ * (`/api/plugins/grobid/unwritable-lines`)
+ * @typedef {object} UnwritableLine
+ * @property {number} index - Index of the line among the lines with text (the line tokens)
+ * @property {string} token - Its first word, folded, when the document was saved
+ * @property {string} reason - Why the change cannot be written
  */
 
 /**
@@ -381,7 +460,7 @@ export function pageBreaksOf(xmlText, lines) {
  * The feature file row of every line (null for lines without a row), by first tokens: the
  * forward scan of `align()` in layout.py.
  * @param {(string|string[])[]} lineTokens - The first word of each line, or its forms (see `lineForms()`)
- * @param {string[]} rowTokens
+ * @param {(string|string[])[]} rowTokens - The first token of each row, or its forms (see `rowForms()`)
  * @returns {(number|null)[]}
  */
 export function alignLines(lineTokens, rowTokens) {
@@ -418,7 +497,7 @@ export function alignLines(lineTokens, rowTokens) {
  * number of its page. A page start without a `<pb/>` gets none.
  * @param {LineToken[]} lines - The line tokens of the document
  * @param {PageBreakTag[]} pageBreaks - Its `<pb/>` elements
- * @param {string[]} featureTokens - First tokens of the feature file rows
+ * @param {(string|string[])[]} featureTokens - First tokens of the feature file rows, or their forms (see `rowForms()`)
  * @param {number[]} pageStarts - Indices of the rows that start a page
  * @returns {Diagnostic[]}
  */
@@ -480,10 +559,18 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
   #currentPdf = null;
 
   /**
-   * The diagnostics last computed, with the document and feature tokens they were computed from
-   * @type {{doc: Text, cached: FeatureTokens, diagnostics: Diagnostic[]}|null}
+   * The diagnostics last computed, with the document, feature tokens and unwritable lines they were
+   * computed from
+   * @type {{doc: Text, cached: FeatureTokens, unwritable: UnwritableLine[]|null|undefined, diagnostics: Diagnostic[]}|null}
    */
   #last = null;
+
+  /**
+   * Cache, keyed as `#cache`: the lines of the saved document whose change cannot be written into
+   * the PDF, null while they are fetched or if they are unknown (e.g. older cores)
+   * @type {Map<string, UnwritableLine[]|null>}
+   */
+  #unwritable = new Map();
 
   /**
    * Keys (see `dismissKey()`) of the diagnostics the user dismissed since the document was loaded,
@@ -531,6 +618,7 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
     this.#dismissed.clear();
     if (newStableId) {
       for (const key of [...this.#cache.keys()]) if (key.startsWith(`${newStableId}|`)) this.#cache.delete(key);
+      for (const key of [...this.#unwritable.keys()]) if (key.startsWith(`${newStableId}|`)) this.#unwritable.delete(key);
     }
     await this.#fetchTokens();
   }
@@ -564,7 +652,8 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
           tokens: result.tokens,
           lineBased: result.line_based === true,
           pageStarts: Array.isArray(result.page_starts) ? result.page_starts : [],
-          pendingPages: Array.isArray(result.pending_pages) ? result.pending_pages : []
+          pendingPages: Array.isArray(result.pending_pages) ? result.pending_pages : [],
+          rows: result.line_based === true ? rowForms(result.tokens, Array.isArray(result.joined_tokens) ? result.joined_tokens : []) : result.tokens
         }
         : null);
     } catch (_) {
@@ -572,6 +661,27 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
     }
     // Force the linter to re-run now that tokens are available.
     this.getDependency('xmleditor').refreshLinting();
+  }
+
+  /**
+   * Fetches the lines of the current document whose change cannot be written into its PDF (by
+   * the saved document; slow, it reads the text layer of the PDF), once per document and PDF.
+   */
+  async #fetchUnwritable() {
+    const stableId = this.#currentStableId;
+    const key = this.#cacheKey();
+    if (!stableId || this.#unwritable.has(key)) return;
+    this.#unwritable.set(key, null);
+    try {
+      const result = await this.callPluginApi(
+        `/api/plugins/grobid/unwritable-lines?stable_id=${encodeURIComponent(stableId)}`
+      );
+      if (result.status !== 'ok' || !Array.isArray(result.lines) || result.lines.length === 0) return;
+      this.#unwritable.set(key, result.lines);
+    } catch (_) {
+      return;
+    }
+    if (this.#cacheKey() === key) this.getDependency('xmleditor').refreshLinting();
   }
 
   /**
@@ -594,22 +704,27 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
     const cached = this.#cache.get(this.#cacheKey());
     if (!cached) return [];
     const doc = view.state.doc;
-    if (this.#last && this.#last.doc === doc && this.#last.cached === cached) return this.#withoutDismissed(this.#last.diagnostics, doc);
-    const { tokens: featureTokens, lineBased, pageStarts, pendingPages } = cached;
+    const unwritable = this.#unwritable.get(this.#cacheKey());
+    if (this.#last && this.#last.doc === doc && this.#last.cached === cached && this.#last.unwritable === unwritable) return this.#withoutDismissed(this.#last.diagnostics, doc);
+    const { rows, lineBased, pageStarts, pendingPages } = cached;
     const xmlText = doc.toString();
     const xmlTokens = lineBased
       ? this.#extractFirstLineTokens(xmlText)
       : this.#extractXmlTokens(xmlText);
-    const found = diffTokens(featureTokens, xmlTokens, xmlText, lineBased);
+    const found = diffTokens(rows, xmlTokens, xmlText, lineBased);
     /** @type {SyncDiagnostic[]} */
     const diagnostics = lineBased
-      ? withPages(found, linePages(xmlTokens.map(lineForms), featureTokens, pageStarts), new Set(pendingPages))
+      ? withPages(withUnwritableNotes(found, xmlTokens, Array.isArray(unwritable) ? unwritable : []), linePages(xmlTokens.map(lineForms), rows, pageStarts), new Set(pendingPages))
       : found.map(({ index: _index, ...d }) => d);
     if (lineBased && pageStarts.length > 0) {
-      diagnostics.push(...pageBreakDiagnostics(xmlTokens, pageBreaksOf(xmlText, xmlTokens), featureTokens, pageStarts));
+      diagnostics.push(...pageBreakDiagnostics(xmlTokens, pageBreaksOf(xmlText, xmlTokens), rows, pageStarts));
+    }
+    // lines that no reload can fix are only looked up when there are mismatches to explain
+    if (lineBased && unwritable === undefined && diagnostics.some(d => d.severity !== 'info')) {
+      setTimeout(() => this.#fetchUnwritable(), 0);
     }
     const own = diagnostics.map(d => ({ ...d, source: SOURCE }));
-    this.#last = { doc, cached, diagnostics: own };
+    this.#last = { doc, cached, unwritable, diagnostics: own };
     return this.#withoutDismissed(own, doc);
   }
 
@@ -760,6 +875,8 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
     };
     const joined = joinedFirstWord(text);
     if (joined !== null) result.joined = joined;
+    const pair = firstTwoWords(text);
+    if (pair !== null) result.pair = pair;
     return result;
   }
 
