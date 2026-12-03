@@ -71,10 +71,10 @@ describe('grobid-sync page breaks', () => {
     assert.deepStrictEqual(pageBreakDiagnostics(lines, [breaks[0]], FEATURE_TOKENS, PAGE_STARTS), []);
     // a <pb/> far from any page start (with more lines in between)
     const far = pageBreakDiagnostics(lines, [...breaks, { from: 1, to: 2, n: null, line: 20 }], FEATURE_TOKENS, PAGE_STARTS);
-    assert.deepStrictEqual(far.map(d => d.message), ['This <pb/> is not at a page start of the PDF (feature file)']);
+    assert.deepStrictEqual(far.map(d => d.message), ['This `<pb/>` is not at a page start of the PDF (feature file)']);
     // a wrong number
     const wrong = pageBreakDiagnostics(lines, [breaks[0], { ...breaks[1], n: '5' }], FEATURE_TOKENS, PAGE_STARTS);
-    assert.deepStrictEqual(wrong.map(d => d.message), ['This <pb/> starts page 2 of the PDF, not page 5']);
+    assert.deepStrictEqual(wrong.map(d => d.message), ['This `<pb/>` starts page 2 of the PDF, not page 5']);
   });
 
   it('says nothing about documents without page breaks', () => {
@@ -126,7 +126,7 @@ describe('first words ending with a dash', () => {
     // newer GROBID versions keep the space if pdfalto reports one
     assert.deepStrictEqual(diffTokens(['-', 'möchte'], lines, xml, true), []);
     const changed = diffTokens(['-jener', 'möchte'], lines, xml, true);
-    assert.deepStrictEqual(changed.map(d => d.message), ['Sync: expected "-jener", found "-"']);
+    assert.deepStrictEqual(changed.map(d => d.message), ['Sync: expected `-jener`, found `-`']);
   });
 
   it('aligns lines by either form', () => {
@@ -168,18 +168,18 @@ describe('differences of the space after the first word', () => {
 
   it('restores the first token of a row that does not match', () => {
     const [d] = diffTokens(rowForms(['[', 'weiter'], ['[§', null]), lines, xml, true);
-    assert.strictEqual(d.message, 'Sync: expected "[", found "(§"');
+    assert.strictEqual(d.message, 'Sync: expected `[`, found `(§`');
     assert.strictEqual(d.replacement, '[');
   });
 });
 
 describe('lines whose change cannot be written to the PDF', () => {
   const lines = [{ token: 'a' }, { token: 'gabe.' }, { token: 'c' }];
-  const diagnostic = (index, severity = 'error') => ({ index, severity, message: 'Sync: expected "-gäbe.", found "gabe."' });
+  const diagnostic = (index, severity = 'error') => ({ index, severity, message: 'Sync: expected `-gäbe.`, found `gabe.`' });
 
   it('notes the reason on the diagnostic of the line', () => {
     const [d] = withUnwritableNotes([diagnostic(1)], lines, [{ index: 1, token: 'gabe.', reason: 'different number of words' }]);
-    assert.strictEqual(d.message, 'Sync: expected "-gäbe.", found "gabe.". The change cannot be written to the PDF (different number of words), so reloading the feature file does not resolve it.');
+    assert.strictEqual(d.message, 'Sync: expected `-gäbe.`, found `gabe.`. The change cannot be written to the PDF (different number of words), so reloading the feature file does not resolve it.');
   });
 
   it('leaves lines whose first word changed since the document was loaded, other lines and notes alone', () => {
