@@ -22,6 +22,8 @@ from pte_plugin_grobid.layout import (
     line_token,
     parse_row,
     read_feature_rows,
+    row_forms,
+    token_matches,
     segmentation_layout,
 )
 
@@ -43,10 +45,10 @@ DOC = """<TEI xmlns="http://www.tei-c.org/ns/1.0">
 
 
 def row(token: str, block: str = "BLOCKIN", page: str = "PAGEIN", size: str = "SAMEFONTSIZE", bold: str = "0",
-        position: str = "5", bitmap: str = "0", repeated: str = "0", main: str = "1", extra: int = 0) -> str:
-    """A feature file row as printVector() writes it (33 columns), plus `extra` appended flavor columns."""
+        position: str = "5", bitmap: str = "0", repeated: str = "0", main: str = "1", extra: int = 0, second: str | None = None) -> str:
+    """A feature file row as printVector() writes it (33 columns), plus `extra` appended flavor columns; without `second`, of a line with one token."""
     prefixes = [token[:n] for n in range(1, 5)]
-    columns = [token, "x", token.lower(), *prefixes, block, page, "SAMEFONT", size, bold, "0", "INITCAP", "NODIGIT",
+    columns = [token, second or token, token.lower(), *prefixes, block, page, "SAMEFONT", size, bold, "0", "INITCAP", "NODIGIT",
                "0", "0", "0", "0", "0", "0", "0", "0", "3", position, "no", "0", "8", bitmap, "0", repeated, "0", main]
     columns += ["0"] * extra
     return " ".join(columns)
@@ -84,10 +86,27 @@ class TestRows(unittest.TestCase):
         # the TEI has the PDF's "— dieser" (dashes.py), GROBID's feature row "-dieser"
         self.assertEqual(line_token("— dieser Beitrag"), ("-", "-dieser"))
         self.assertEqual(line_token("rechts- und links"), ("rechts-", "rechts-und"))
-        self.assertEqual(line_token("— – x y"), ("-", "--x"))
-        self.assertEqual(line_token("dieser Beitrag"), "dieser")
+        self.assertEqual(line_token("— – x y"), ("-", "--x", "--"))
         self.assertEqual(line_token("—"), "-")
         self.assertIsNone(line_token("  "))
+
+    def test_line_token_with_first_two_words_joined(self):
+        # the text corrections ignore whitespace: the PDF may have "(§" where the TEI has "( §"
+        self.assertEqual(line_token("( § 5)"), ("(", "(§"))
+        self.assertEqual(line_token("dieser"), "dieser")
+
+    def test_row_forms_join_the_first_two_tokens(self):
+        self.assertEqual(parse_row(row("(", second="§").split()).forms, ("(", "(§"))
+        # GROBID repeats the first token for a line with one token
+        self.assertEqual(parse_row(row("§", second="§").split()).forms, "§")
+        self.assertEqual(row_forms("a", None), "a")
+
+    def test_align_matches_the_joined_tokens_of_a_row(self):
+        rows = [parse_row(row(t, second=s).split()) for t, s in (("x", "y"), ("(", "§"), ("b", "c"))]
+        lines = ["x", "(§", "b"]
+        self.assertEqual(align(lines, [r.forms for r in rows]), [0, 1, 2])
+        self.assertTrue(token_matches(rows[1].forms, "(§"))
+        self.assertFalse(token_matches(rows[1].forms, "§"))
 
     def test_align_matches_either_form_of_a_line(self):
         lines = ["x", ("-", "-dieser"), "b"]

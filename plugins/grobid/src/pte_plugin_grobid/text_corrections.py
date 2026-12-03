@@ -19,8 +19,9 @@ from __future__ import annotations
 import logging
 import shutil
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pte_plugin_grobid.cache import cache_training_data, get_cache_zip
 from pte_plugin_grobid.config import get_feature_suffix, get_grobid_server_url
@@ -28,6 +29,9 @@ from pte_plugin_grobid.handlers.training import TrainingHandler
 from pte_plugin_grobid.layout import MIN_MATCHED_SHARE, SEGMENTATION, LineToken, _zone_document, align, line_token, read_feature_rows, token_matches
 from pte_plugin_grobid.reload_feature_file import check_grobid_revision
 from pte_plugin_grobid.sync import parse_encoding_labels, set_pdf_hash_label, set_revision_label
+
+if TYPE_CHECKING:
+    from fastapi_app.plugin_api import UnwritableChange
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +62,42 @@ def unmatched_lines(xml: str, doc_id: str, labels: Mapping[str, str]) -> set[int
     rows = read_feature_rows(zip_path, get_feature_suffix(SEGMENTATION))
     if rows is None:
         return None
-    mapping = align(tokens, [r.token for r in rows])
-    return {i for i, token in enumerate(tokens) if token is not None and ((r := mapping[i]) is None or not token_matches(rows[r].token, token))}
+    mapping = align(tokens, [r.forms for r in rows])
+    return {i for i, token in enumerate(tokens) if token is not None and ((r := mapping[i]) is None or not token_matches(rows[r].forms, token))}
+
+
+def unwritable_lines(xml: str, doc_id: str, changes: Sequence[UnwritableChange]) -> list[dict[str, str | int]]:
+    """
+    The zone lines whose first word starts a change of `changes` (the differences between the
+    document and the text layer of its PDF that "Write text corrections to PDF" cannot write, see
+    `derive_document_corrections()` of the editor), as `{"index", "token", "reason"}`: `index`
+    counts the lines with text, as the line tokens of grobid-sync.js, and `token` is the folded
+    first word, by which the frontend checks that the line is still the same.
+    """
+    from pte_plugin_grobid.dashes import fold_punctuation
+    from pte_plugin_grobid.layout import first_token
+
+    doc = _zone_document(xml, doc_id)
+    if doc is None:
+        return []
+    texts = [" ".join(p.text for p in line.pieces) for line in doc.lines]
+    index_of: dict[int, int] = {}
+    for i, text in enumerate(texts):
+        if first_token(text) is not None:
+            index_of[i] = len(index_of)
+    result: list[dict[str, str | int]] = []
+    seen: set[int] = set()
+    for change in changes:
+        line = change.line
+        if line is None or line not in index_of or line in seen:
+            continue
+        token = first_token(texts[line])
+        tei_words = change.tei_text.split()
+        if token is None or not tei_words or fold_punctuation(tei_words[0]) != token:
+            continue
+        seen.add(line)
+        result.append({"index": index_of[line], "token": token, "reason": change.reason})
+    return result
 
 
 def corrected_pdf_handler(xml: str, doc_id: str, pdf_path: Path, pdf_hash: str, corrected_lines: frozenset[int]) -> str:

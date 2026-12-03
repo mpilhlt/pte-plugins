@@ -10,7 +10,7 @@ import assert from 'node:assert';
 // Stub the browser-only base class before the dynamic import below.
 global.FrontendExtensionPlugin = class {};
 
-const { pageBreaksOf, alignLines, pageBreakDiagnostics, foldDashes, foldPunctuation, joinedFirstWord, lineForms, diffTokens } = await import('../extensions/grobid-sync.js');
+const { pageBreaksOf, alignLines, pageBreakDiagnostics, foldDashes, foldPunctuation, joinedFirstWord, lineForms, diffTokens, firstTwoWords, rowForms, withUnwritableNotes } = await import('../extensions/grobid-sync.js');
 
 const DOC = `<TEI><teiHeader/><text>
   <pb n="1"/>
@@ -134,5 +134,57 @@ describe('first words ending with a dash', () => {
     assert.strictEqual(lineForms(lines[1]), 'möchte');
     assert.deepStrictEqual(alignLines(lines.map(lineForms), ['-dieser', 'möchte']), [0, 1]);
     assert.deepStrictEqual(alignLines(['x', ...lines.map(lineForms)], ['x', 'y', '-dieser', 'möchte']), [0, 2, 3]);
+  });
+});
+
+describe('differences of the space after the first word', () => {
+  // the text corrections do not write whitespace: the TEI has "(§ 5)", the PDF still "( § 5)"
+  const xml = '<text>(§ 5) gilt <lb/>weiter</text>';
+  const lines = [
+    { token: '(§', pair: '(§5)', from: 6, to: 8 },
+    { token: 'weiter', from: 25, to: 31 }
+  ];
+
+  it('joins the first two words of a line', () => {
+    assert.strictEqual(firstTwoWords('( § 5)'), '(§');
+    assert.strictEqual(firstTwoWords('„Anderson” 142).'), '"Anderson"142).');
+    assert.strictEqual(firstTwoWords('allein'), null);
+  });
+
+  it('joins the first two tokens of a row whose line has two', () => {
+    assert.deepStrictEqual(rowForms(['(', 'weiter', 'x'], ['(§', null, 'x']), [['(', '(§'], 'weiter', 'x']);
+    assert.deepStrictEqual(rowForms(['a'], []), ['a']);
+  });
+
+  it('matches a row by its joined tokens', () => {
+    assert.deepStrictEqual(diffTokens(rowForms(['(', 'weiter'], ['(§', null]), lines, xml, true), []);
+    assert.deepStrictEqual(alignLines(lines.map(lineForms), rowForms(['(', 'weiter'], ['(§', null])), [0, 1]);
+  });
+
+  it('matches a line by its first two words joined', () => {
+    assert.deepStrictEqual(lineForms(lines[0]), ['(§', '(§5)']);
+    assert.deepStrictEqual(diffTokens(['(§5)', 'weiter'], lines, xml, true), []);
+  });
+
+  it('restores the first token of a row that does not match', () => {
+    const [d] = diffTokens(rowForms(['[', 'weiter'], ['[§', null]), lines, xml, true);
+    assert.strictEqual(d.message, 'Sync: expected `[`, found `(§`');
+    assert.strictEqual(d.replacement, '[');
+  });
+});
+
+describe('lines whose change cannot be written to the PDF', () => {
+  const lines = [{ token: 'a' }, { token: 'gabe.' }, { token: 'c' }];
+  const diagnostic = (index, severity = 'error') => ({ index, severity, message: 'Sync: expected `-gäbe.`, found `gabe.`' });
+
+  it('notes the reason on the diagnostic of the line', () => {
+    const [d] = withUnwritableNotes([diagnostic(1)], lines, [{ index: 1, token: 'gabe.', reason: 'different number of words' }]);
+    assert.strictEqual(d.message, 'Sync: expected `-gäbe.`, found `gabe.`. The change cannot be written to the PDF (different number of words), so reloading the feature file does not resolve it.');
+  });
+
+  it('leaves lines whose first word changed since the document was loaded, other lines and notes alone', () => {
+    const unwritable = [{ index: 1, token: 'geben.', reason: 'x' }, { index: 2, token: 'c', reason: 'x' }];
+    const diagnostics = [diagnostic(1), diagnostic(0), diagnostic(2, 'info')];
+    assert.deepStrictEqual(withUnwritableNotes(diagnostics, lines, unwritable), diagnostics);
   });
 });

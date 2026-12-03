@@ -79,18 +79,11 @@ def set_pdf_hash_label(xml_content: str, pdf_hash: str) -> str:
     return xml_content[:revision.end()] + "\n" + revision.group(1) + new_element + xml_content[revision.end():]
 
 
-def extract_feature_tokens(zip_path: Path, suffix: str) -> list[str] | None:
+def _feature_lines(zip_path: Path, suffix: str) -> list[list[str]] | None:
     """
-    Read the feature file for *suffix* from *zip_path* and return its token list.
-
-    The feature file is the entry whose name ends with ``.training.<suffix>`` but
-    does **not** end with ``.tei.xml``.  Each non-blank line contributes its first
-    whitespace-separated field as a token.
-
-    *suffix* is the variant-id with the ``grobid.training.`` prefix stripped,
-    e.g. ``references.referenceSegmenter`` or ``header``.
-
-    Returns ``None`` if the zip does not exist or contains no matching entry.
+    The whitespace-separated columns of every non-blank line of the feature file for *suffix* in
+    *zip_path*: the entry whose name ends with ``.training.<suffix>`` but does **not** end with
+    ``.tei.xml``. None if the zip does not exist or contains no matching entry.
     """
     if not zip_path.exists():
         return None
@@ -107,12 +100,32 @@ def extract_feature_tokens(zip_path: Path, suffix: str) -> list[str] | None:
             raw = zf.read(entry).decode("utf-8", errors="replace")
     except (zipfile.BadZipFile, KeyError, OSError):
         return None
+    return [parts for line in raw.splitlines() if (parts := line.split())]
 
-    tokens: list[str] = []
-    for line in raw.splitlines():
-        stripped = line.strip()
-        if stripped:
-            parts = stripped.split()
-            if parts:
-                tokens.append(parts[0])
-    return tokens
+
+def extract_feature_tokens(zip_path: Path, suffix: str) -> list[str] | None:
+    """
+    Read the feature file for *suffix* from *zip_path* and return its token list: the first
+    whitespace-separated field of each non-blank line.
+
+    *suffix* is the variant-id with the ``grobid.training.`` prefix stripped,
+    e.g. ``references.referenceSegmenter`` or ``header``.
+
+    Returns ``None`` if the zip does not exist or contains no matching entry.
+    """
+    lines = _feature_lines(zip_path, suffix)
+    return None if lines is None else [parts[0] for parts in lines]
+
+
+def extract_joined_feature_tokens(zip_path: Path, suffix: str) -> list[str | None] | None:
+    """
+    For every token of extract_feature_tokens() of a line-based feature file (segmentation), the
+    first two tokens of its line joined (layout.row_forms()), or None if the line has one token.
+    Returns ``None`` if the zip does not exist or contains no matching entry.
+    """
+    from pte_plugin_grobid.layout import second_token
+
+    lines = _feature_lines(zip_path, suffix)
+    if lines is None:
+        return None
+    return [parts[0] + second if (second := second_token(parts)) is not None else None for parts in lines]

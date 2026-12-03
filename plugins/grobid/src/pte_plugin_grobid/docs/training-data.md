@@ -65,6 +65,8 @@ The plugin first compares the new feature file with the lines of the document. I
 
 **Write text corrections to PDF** for a single page (the button of a page in the LLM review) writes only that page's corrections and does not fetch a new feature file, which would take as long as for the whole document. Until the feature file is updated, the check shows one note per written page instead of warnings about the corrected words. To update it, run **Reload Feature File** (reviewers), or **Tools > Write text corrections to PDF** for the whole document, which also works when no corrections are left. Reload Feature File compares the new feature file with the lines of the document in the same way and refuses it if a line no longer matches; otherwise the notes and the warnings about the corrected words disappear.
 
+Some changes cannot be written into the PDF, for example characters changed across the boundary of two words of the PDF, a removed line-break hyphen, or any change on a page without a text layer from text recognition. **Write text corrections to PDF** lists them, and the warnings about them stay, since the feature file only knows the text of the PDF. Their message says so: "The change cannot be written to the PDF (…), so reloading the feature file does not resolve it." A change that only removes or adds the space after the first word of a line, such as "( §" corrected to "(§", is not written either, but gets no warning.
+
 ## Downloading the training data
 
 When the documents of a collection have been corrected and marked as gold, reviewers download them for retraining GROBID:

@@ -8,12 +8,14 @@ Run manually:
 """
 
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
 
-from pte_plugin_grobid.sync import parse_encoding_labels, set_pdf_hash_label, set_revision_label
+from pte_plugin_grobid.sync import extract_feature_tokens, extract_joined_feature_tokens, parse_encoding_labels, set_pdf_hash_label, set_revision_label
 
 SAMPLE_TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
@@ -100,3 +102,23 @@ class TestSetPdfHashLabel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFeatureTokens(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.zip_path = Path(self.tmp.name) / "training.zip"
+        with zipfile.ZipFile(self.zip_path, "w") as zf:
+            zf.writestr("doc.training.segmentation", "( § ( BLOCKIN\n\n§ § § BLOCKIN\nText more text BLOCKIN\n")
+            zf.writestr("doc.training.segmentation.tei.xml", "<tei/>")
+
+    def test_first_tokens_of_the_non_blank_lines(self):
+        self.assertEqual(extract_feature_tokens(self.zip_path, "segmentation"), ["(", "§", "Text"])
+
+    def test_joined_tokens_of_lines_with_two_tokens(self):
+        # GROBID repeats the first token as the second for a line with one token
+        self.assertEqual(extract_joined_feature_tokens(self.zip_path, "segmentation"), ["(§", None, "Textmore"])
+
+    def test_missing_feature_file(self):
+        self.assertIsNone(extract_joined_feature_tokens(Path(self.tmp.name) / "none.zip", "segmentation"))
