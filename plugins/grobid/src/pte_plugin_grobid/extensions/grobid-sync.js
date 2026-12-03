@@ -190,6 +190,22 @@ export function linePages(lineTokens, rowTokens, pageStarts) {
 }
 
 /**
+ * Marks a text as inline code in a diagnostic message (backtick code span, as in Markdown), which
+ * the diagnostics drawer and the editor's tooltips show as a boxed monospace span, so that quotes,
+ * dashes and spaces of the text stay distinguishable. Same markup as `inlineCode()` of the core's
+ * lint-utils, which this pure module cannot use.
+ * @param {string} text - Non-empty
+ * @returns {string}
+ */
+export function code(text) {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(run => run[0].length));
+  const fence = '`'.repeat(longest + 1);
+  const pad = text.startsWith('`') || text.endsWith('`') ||
+    (text.length > 1 && text.startsWith(' ') && text.endsWith(' ') && text.trim() !== '');
+  return pad ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
+}
+
+/**
  * Forward-scan diff of the feature tokens and the document's tokens with a small lookahead window
  * to recover alignment after a mismatch, emitting one diagnostic per problem region, each with the
  * index of its first document token (`index`). Fixes restore the feature tokens: for line-based
@@ -223,7 +239,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
           from: xmlToken.from,
           to: xmlToken.to,
           severity: 'warning',
-          message: `Sync: ${d} token(s) missing before here (expected "${featureTokens[fi]}")`,
+          message: `Sync: ${d} token(s) missing before here (expected ${code(featureTokens[fi])})`,
           index: xi
         };
         if (!lineBased) {
@@ -243,7 +259,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
           from: xmlToken.from,
           to,
           severity: 'warning',
-          message: `Sync: unexpected token(s) "${xmlToken.token}" (expected "${featureTokens[fi]}")`,
+          message: `Sync: unexpected token(s) ${code(xmlToken.token)} (expected ${code(featureTokens[fi])})`,
           index: xi
         };
         // only text between the tokens, no markup, is deleted with them
@@ -267,7 +283,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
         from: xmlToken.from,
         to: xmlToken.to,
         severity: 'error',
-        message: `Sync: expected "${featureTokens[fi]}", found "${xmlToken.token}"`,
+        message: `Sync: expected ${code(featureTokens[fi])}, found ${code(xmlToken.token)}`,
         replacement: escapeXml(/** @type {string} */ (featureTokens[fi])),
         index: xi
       });
@@ -440,9 +456,9 @@ export function pageBreakDiagnostics(lines, pageBreaks, featureTokens, pageStart
       .filter(s => Math.abs(s.line - pb.line) <= PAGE_BREAK_VICINITY)
       .sort((a, b) => Math.abs(a.line - pb.line) - Math.abs(b.line - pb.line) || a.line - b.line)[0];
     if (!near) {
-      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: 'This <pb/> is not at a page start of the PDF (feature file)' });
+      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: 'This `<pb/>` is not at a page start of the PDF (feature file)' });
     } else if (pb.n !== null && /^\d+$/.test(pb.n) && Number(pb.n) !== near.page) {
-      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: `This <pb/> starts page ${near.page} of the PDF, not page ${pb.n}` });
+      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: `This \`<pb/>\` starts page ${near.page} of the PDF, not page ${pb.n}` });
     }
   }
   return diagnostics;

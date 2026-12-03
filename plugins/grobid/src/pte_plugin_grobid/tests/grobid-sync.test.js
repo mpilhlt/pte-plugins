@@ -71,10 +71,10 @@ describe('grobid-sync page breaks', () => {
     assert.deepStrictEqual(pageBreakDiagnostics(lines, [breaks[0]], FEATURE_TOKENS, PAGE_STARTS), []);
     // a <pb/> far from any page start (with more lines in between)
     const far = pageBreakDiagnostics(lines, [...breaks, { from: 1, to: 2, n: null, line: 20 }], FEATURE_TOKENS, PAGE_STARTS);
-    assert.deepStrictEqual(far.map(d => d.message), ['This <pb/> is not at a page start of the PDF (feature file)']);
+    assert.deepStrictEqual(far.map(d => d.message), ['This `<pb/>` is not at a page start of the PDF (feature file)']);
     // a wrong number
     const wrong = pageBreakDiagnostics(lines, [breaks[0], { ...breaks[1], n: '5' }], FEATURE_TOKENS, PAGE_STARTS);
-    assert.deepStrictEqual(wrong.map(d => d.message), ['This <pb/> starts page 2 of the PDF, not page 5']);
+    assert.deepStrictEqual(wrong.map(d => d.message), ['This `<pb/>` starts page 2 of the PDF, not page 5']);
   });
 
   it('says nothing about documents without page breaks', () => {
@@ -126,7 +126,7 @@ describe('first words ending with a dash', () => {
     // newer GROBID versions keep the space if pdfalto reports one
     assert.deepStrictEqual(diffTokens(['-', 'möchte'], lines, xml, true), []);
     const changed = diffTokens(['-jener', 'möchte'], lines, xml, true);
-    assert.deepStrictEqual(changed.map(d => d.message), ['Sync: expected "-jener", found "-"']);
+    assert.deepStrictEqual(changed.map(d => d.message), ['Sync: expected `-jener`, found `-`']);
   });
 
   it('aligns lines by either form', () => {
