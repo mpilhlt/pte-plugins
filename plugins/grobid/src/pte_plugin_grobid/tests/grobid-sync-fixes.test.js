@@ -10,7 +10,7 @@ import assert from 'node:assert';
 // Stub the browser-only base class before the dynamic import below.
 global.FrontendExtensionPlugin = class {};
 
-const { diffTokens, joinTokens, linePages, withPages, pendingPageMessage } = await import('../extensions/grobid-sync.js');
+const { diffTokens, joinTokens, linePages, withPages, pendingPageMessage, code } = await import('../extensions/grobid-sync.js');
 
 /**
  * Whitespace-separated tokens of a text with their positions (enough for these tests).
@@ -41,7 +41,7 @@ describe('grobid-sync fixes', () => {
   it('restores a replaced token', () => {
     const text = 'The quick brown cat , jumps over the dog';
     const [d] = diffTokens(FEATURE, tokensOf(text), text, false);
-    assert.match(d.message, /expected "fox", found "cat"/);
+    assert.match(d.message, /expected `fox`, found `cat`/);
     assert.strictEqual(applyFix(text, d), ORIGINAL);
   });
 
@@ -93,5 +93,15 @@ describe('grobid-sync pages', () => {
       { from: 0, to: 1, severity: 'error', message: 'm0', page: 0 },
       { from: 5, to: 6, severity: 'info', message: pendingPageMessage(1) }
     ]);
+  });
+});
+
+describe('code', () => {
+  it('fences text as a backtick code span', () => {
+    assert.strictEqual(code('fähige"'), '`fähige"`');
+    assert.strictEqual(code('a`b'), '``a`b``');
+    assert.strictEqual(code('`x'), '`` `x ``');
+    assert.strictEqual(code(' a '), '`  a  `');
+    assert.strictEqual(code(' '), '` `');
   });
 });
