@@ -43,7 +43,7 @@ GROBID replaces every dash of the PDF, such as `—` and `–`, with a hyphen `-
 
 Besides the training data, GROBID returns a *feature file* with the layout information of each word: on which page and line it stands, its font and so on. The editor keeps it and uses it to check your corrections: when the words of the document no longer match the words GROBID found in the PDF, for example because a word was deleted or typed in by accident, the XML editor marks the place with a warning.
 
-When the feature file is missing, the check and **Insert page breaks** do not work. After GROBID's models have been retrained, the feature file can also be out of date. Reviewers can then fetch it again: open the document and choose **Reload Feature File** in the **GROBID** section of the plugins menu (plug icon).
+When the feature file is missing, for example because the cache was cleared, the check and **Insert page breaks** do not work. The feature file is out of date when the text layer of the PDF has changed, for example after the text corrections of single pages were written into it, or when GROBID's models have been retrained or swapped. In these cases, reviewers can fetch it again: open the document and choose **Reload Feature File** in the **GROBID** section of the plugins menu (plug icon).
 
 ![The plugins menu of the Tools group with the entries Download GROBID Training Data and, under GROBID, Reload Feature File](images/reload-feature-file-menu.png)
 
@@ -51,7 +51,7 @@ When the feature file is missing, the check and **Insert page breaks** do not wo
 
 A dialog first shows what the action does, which document it applies to, and whether the version of GROBID recorded in the document differs from the server's. Nothing happens until you click **Execute**; **Close** cancels.
 
-![The confirmation page Reload GROBID Feature File with a note that the action only re-fetches the training data and never touches the annotation, a table with the document and variant, and the document revision label and current GROBID server revision, both 0707645](images/reload-feature-file-confirm.png)
+![The confirmation page Reload GROBID Feature File with a note that the action only re-fetches the training data, never touches the annotation, and is used when the feature file is missing, the text layer of the PDF has changed or a GROBID model was retrained, a table with the document and variant, and the document revision label and current GROBID server revision, both 0707645](images/reload-feature-file-confirm.png)
 
 *The confirmation before the feature file is reloaded.*
 

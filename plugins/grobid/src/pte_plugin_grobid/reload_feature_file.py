@@ -281,10 +281,12 @@ def render_preview_html(
             revision_html += f"<p>The document has no PDF hash label yet (it was extracted before the hash was recorded); the hash of the PDF it was made from will be added.</p>"
 
     body = (
-        "<div class='notice'><strong>This is a special-case action.</strong> "
-        "It re-fetches the training data for this document from the GROBID server and "
+        "<div class='notice'>"
+        "This action re-fetches the training data for this document from the GROBID server and "
         "overwrites the cached feature file used by the sync-check lint. The gold-standard "
-        "annotation (the document's &lt;text&gt; content) is never touched. Use this after "
+        "annotation (the document's &lt;text&gt; content) is never touched. Use this when the "
+        "feature file is missing from the cache, when the text layer of the PDF has changed "
+        "(for example after text corrections were written into it page by page), or after "
         "a GROBID model has been retrained or swapped.</div>"
         "<table>"
         f"<tr><th>Document</th><td>{escape_html(target.doc_id)}</td></tr>"
