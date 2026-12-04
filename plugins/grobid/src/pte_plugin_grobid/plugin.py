@@ -101,7 +101,8 @@ class GrobidPlugin(Plugin):
                         "Re-fetch the raw GROBID training package for the current document "
                         "and refresh the cached feature file used by the sync-check lint, "
                         "without re-extracting (and overwriting) the gold-standard annotation. "
-                        "Use this after retraining/swapping a GROBID model."
+                        "Use this when the feature file is missing, the PDF's text layer has changed, "
+                        "or a GROBID model has been retrained or swapped."
                     ),
                     "category": "grobid",
                     "icon": "arrow-repeat",
