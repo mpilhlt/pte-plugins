@@ -5,7 +5,7 @@ The annotation progress view lists all documents of a collection with the versio
 ## Opening the view
 
 1. Choose the collection in **Collection** and, if you want to see one variant only, the variant in **Model Variant** in the toolbar.
-2. Choose **Show Annotation Progress** in the **Collection** section of the plugins menu (plug icon).
+2. Choose **Annotation progress** in the **Collections** section of the **Reports** menu (chart icon).
 
 If the dashboard shows the box **Annotation progress**, you can also click one of its progress rings: each ring stands for one variant of a collection and shows the share of documents that are done, and clicking it opens the view for that collection and variant. From which status on a document counts as done is configured by the administrator, by default from "approved" on.
 

@@ -36,14 +36,14 @@ class EditHistoryPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "show_history",
-                    "label": "Show Edit History",
+                    "label": "Edit history",
                     "description": "Display recent changes in current collection",
                     "icon": "clock-history",
                     "state_params": ["collection", "variant"],
                 },
                 {
                     "name": "show_all",
-                    "label": "Show Edit History of All Projects",
+                    "label": "Edit history of all projects",
                     "description": "Display all changes in the projects you can access",
                     "icon": "clock-history",
                     "state_params": [],

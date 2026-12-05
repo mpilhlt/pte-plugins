@@ -2,8 +2,8 @@
 Auto-annotation plugin.
 
 Automated annotation of TEI documents by LLMs (see README.md): the "Correct annotations in new
-version" action of the Tools menu (frontend extension, routes in correction_routes.py), "Test
-model with current document" of the Tools menu (inference category; routes in probe_routes.py), the
+version" action of the AI tools menu (frontend extension, routes in correction_routes.py), "Test
+model with current document" of the AI tools menu (inference section; routes in probe_routes.py), the
 model probe and the annotation pipeline CLIs (routes in routes.py).
 """
 

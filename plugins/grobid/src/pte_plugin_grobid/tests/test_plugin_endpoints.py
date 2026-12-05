@@ -21,7 +21,7 @@ class PluginEndpointMetadataTestCase(unittest.TestCase):
         plugin = GrobidPlugin.__new__(GrobidPlugin)  # skip __init__ (config bootstrap)
         endpoints = {e["name"]: e for e in plugin.metadata["endpoints"]}
         self.assertEqual(endpoints["reload_feature_file"]["category"], "grobid")
-        self.assertEqual(endpoints["reload_feature_file"]["label"], "Reload Feature File")
+        self.assertEqual(endpoints["reload_feature_file"]["label"], "Reload feature file")
 
 
 if __name__ == "__main__":

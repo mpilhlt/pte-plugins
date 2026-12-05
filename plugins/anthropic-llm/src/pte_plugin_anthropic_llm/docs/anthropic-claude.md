@@ -1,6 +1,6 @@
 # Anthropic Claude
 
-The models of Anthropic's Claude appear in the **Tools** > **Inference** menu under **Anthropic Claude**. They cost money per request.
+The models of Anthropic's Claude appear in the **AI tools** > **Model** menu under **Anthropic Claude**. They cost money per request.
 
 ## Your API key
 

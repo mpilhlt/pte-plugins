@@ -1,6 +1,6 @@
 # Google Gemini
 
-The Gemini models of Google appear in the **Tools** > **Inference** menu under **Google Gemini**. They are billed per request, although Google offers a free quota for some models.
+The Gemini models of Google appear in the **AI tools** > **Model** menu under **Google Gemini**. They are billed per request, although Google offers a free quota for some models.
 
 ## Your API key
 

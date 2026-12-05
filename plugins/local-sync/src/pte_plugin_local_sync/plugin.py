@@ -25,7 +25,8 @@ class LocalSyncPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "sync",
-                    "label": "Sync with Local Folder",
+                    "label": "Sync with local folder",
+                    "icon": "folder-symlink",
                     "description": "Synchronize current collection with local filesystem",
                     "state_params": ["collection", "variant"]
                 }

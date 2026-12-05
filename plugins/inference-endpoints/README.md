@@ -1,12 +1,12 @@
 # Inference Endpoints Plugin
 
-Lets administrators add and remove any number of OpenAI-compatible inference endpoints, such as [Ollama](https://ollama.com), vLLM, LM Studio, the llama.cpp server, LiteLLM or OpenRouter. Each endpoint is registered as a provider in the core LLM provider registry (`fastapi_app/lib/llm/`), so its models can be selected wherever the registry is used (for example Tools > Default Model, the [Annotation Review](../annotation-review/README.md) plugin and the [LLamore extractor](../llamore-extractor/README.md)).
+Lets administrators add and remove any number of OpenAI-compatible inference endpoints, such as [Ollama](https://ollama.com), vLLM, LM Studio, the llama.cpp server, LiteLLM or OpenRouter. Each endpoint is registered as a provider in the core LLM provider registry (`fastapi_app/lib/llm/`), so its models can be selected wherever the registry is used (for example AI tools > Model, the [Annotation Review](../annotation-review/README.md) plugin and the [LLamore extractor](../llamore-extractor/README.md)).
 
 ## User manual
 
 How administrators add, test and delete endpoints, and which base URL to use for Ollama on their own computer, is described in the manual page [Adding inference endpoints](src/pte_plugin_inference_endpoints/docs/inference-endpoints.md). The plugin adds it to the editor's user manual for administrators, in the section on language models (`manual` in `pte-plugin.json`, slot `inference`).
 
-The management page is opened from the plugins menu (Inference > Inference endpoints). The fields of an endpoint are name, base URL, key mode (`none`, `shared`, `user`), model ids, vision, free and timeout; an endpoint cannot be edited, only deleted and added again.
+The management page is opened from the Admin menu (System > Inference endpoints). The fields of an endpoint are name, base URL, key mode (`none`, `shared`, `user`), model ids, vision, free and timeout; an endpoint cannot be edited, only deleted and added again.
 
 ## Security
 

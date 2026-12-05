@@ -1,10 +1,10 @@
 # Adding inference endpoints
 
-An inference endpoint is a server that runs language models and answers requests in the format of the OpenAI API, for example [Ollama](https://ollama.com), vLLM, LM Studio, the llama.cpp server, LiteLLM or OpenRouter. Administrators can add any number of them. The models of each endpoint then appear in the **Tools** menu under **Inference** and can be used by the LLM functions of the editor, such as the LLM Reviewer, the LLamore extractor and the automatic annotation.
+An inference endpoint is a server that runs language models and answers requests in the format of the OpenAI API, for example [Ollama](https://ollama.com), vLLM, LM Studio, the llama.cpp server, LiteLLM or OpenRouter. Administrators can add any number of them. The models of each endpoint then appear in the **AI tools** menu under **Model** and can be used by the LLM functions of the editor, such as the LLM Reviewer, the LLamore extractor and the automatic annotation.
 
 ## Adding an endpoint
 
-Open the plugins menu (plug icon) in the toolbar and choose **Inference endpoints** in the **Inference** section. The page lists the endpoints that are set up, with buttons to test and delete them, and the form to add one below.
+Open the **Admin** menu (shield icon) in the toolbar and choose **Inference endpoints** in the **System** section. The page lists the endpoints that are set up, with buttons to test and delete them, and the form to add one below.
 
 ![The Inference Endpoints page with one endpoint "Ollama (local)" in the table and the form "Add endpoint" with the fields Name, Base URL, API key, Models, Timeout and the options for images and free models](images/manage-page.png)
 

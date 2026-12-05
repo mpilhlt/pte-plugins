@@ -47,7 +47,7 @@ ADDITIONAL_INSTRUCTIONS_URL = (
 # the extractor itself is no longer tied to Gemini.
 EXTRACTOR_ID = "llamore-gemini"
 
-NO_MODEL_MESSAGE = "No LLM model selected for LLamore extraction. Choose one under Tools > Default Model."
+NO_MODEL_MESSAGE = "No LLM model selected for LLamore extraction. Choose one under AI tools > Model."
 
 from llamore import LineByLinePrompter, TeiBiblStruct  # type: ignore[import-untyped]
 
@@ -58,7 +58,7 @@ class LLamoreExtractor(BaseExtractor):
 
     Inference runs through the general LLM provider registry
     (fastapi_app/lib/llm/), using the provider/model passed in the options
-    (the client sends the model chosen under Tools > Default Model) or else
+    (the client sends the model chosen under AI tools > Model) or else
     the installation-wide default model. LLamore only supplies the prompter
     and the TEI serialization. Providers that accept PDF input get the PDF
     itself; for the others the PDF's text layer is sent instead.

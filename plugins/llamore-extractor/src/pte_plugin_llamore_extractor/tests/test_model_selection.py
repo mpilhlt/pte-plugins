@@ -106,7 +106,7 @@ class TestResolveModel(RegistryTestCase):
 
     def test_error_without_any_model(self, mock_default, mock_auth, mock_check):
         mock_default.return_value = None
-        with self.assertRaisesRegex(ValueError, "Tools > Default Model"):
+        with self.assertRaisesRegex(ValueError, "AI tools > Model"):
             LLamoreExtractor._resolve_model({})
 
     def test_error_for_unknown_provider(self, mock_default, mock_auth, mock_check):

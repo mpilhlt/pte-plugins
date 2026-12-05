@@ -37,7 +37,7 @@ class MetadataExtractionPlugin(Plugin):
                     "label": "Backfill Missing Metadata",
                     "description": "Add missing bibliographic metadata and document language to all documents of the current collection",
                     "icon": "journal-plus",
-                    "category": "collection",
+                    "category": "admin-data",
                     "state_params": ["collection"],
                 }
             ],

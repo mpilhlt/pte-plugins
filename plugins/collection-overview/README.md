@@ -12,8 +12,8 @@ Backend plugin that shows gold-standard coverage and annotation lifecycle progre
 
 ## Usage
 
-1. Open the "Backend Plugins" menu
-2. Select "Show Collection Coverage"
+1. Open the "Reports" menu (chart icon) of the toolbar
+2. Select "Collection coverage"
 
 The view is not scoped to the currently selected collection or document.
 
