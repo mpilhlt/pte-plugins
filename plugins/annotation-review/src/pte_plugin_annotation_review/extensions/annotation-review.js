@@ -103,8 +103,8 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
       title: 'Review the annotations of this node',
       run: () => { this.runReview(); },
     };
-    /** The focus-mode button while its node is reviewed (disabled with editor cores that support it). */
-    this._focusActionBusy = { ...this._focusAction, disabled: true, title: 'This node is being reviewed' };
+    /** The focus-mode button while its node is reviewed: disabled, with a spinner (with editor cores that support them). */
+    this._focusActionBusy = { ...this._focusAction, disabled: true, busy: true, title: 'This node is being reviewed' };
     /**
      * The running reviews by key (see _runKey): the document and the navigation xpath of the
      * reviewed node, null for the whole document.
