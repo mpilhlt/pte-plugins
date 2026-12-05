@@ -1,0 +1,47 @@
+name: Set up the editor with the plugins
+description: >-
+  Checks out mpilhlt/pdf-tei-editor next to the plugins checkout (pte-plugins/), installs it and
+  replaces its built-in copies of the plugins with editable installs of the packages.
+
+inputs:
+  pte-ref:
+    description: Editor branch, tag or commit to test against
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout editor
+      uses: actions/checkout@v7
+      with:
+        repository: mpilhlt/pdf-tei-editor
+        ref: ${{ inputs.pte-ref }}
+        path: pdf-tei-editor
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '26'
+
+    - name: Install uv
+      shell: bash
+      run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+    - name: Install the editor
+      shell: bash
+      working-directory: pdf-tei-editor
+      run: |
+        uv sync --frozen
+        npm ci
+
+    - name: Replace the editor's built-in copies of the plugins with the packages
+      shell: bash
+      run: |
+        # Until the editor drops them, fastapi_app/plugins/ still contains the moved plugins;
+        # the same plugin id must not be loaded twice
+        for module in $(jq -r '.plugins[].module' pte-plugins/pte-plugins.json); do
+          rm -rf "pdf-tei-editor/fastapi_app/plugins/${module#pte_plugin_}"
+        done
+        args=()
+        for dir in pte-plugins/plugins/*/; do args+=(-e "$dir"); done
+        uv pip install --python pdf-tei-editor/.venv/bin/python "${args[@]}"

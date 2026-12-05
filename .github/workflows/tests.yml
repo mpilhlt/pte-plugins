@@ -2,7 +2,8 @@ name: Tests
 
 # Tests the plugins installed into a PDF-TEI-Editor checkout: the plugins' own unit tests,
 # then the editor's API and E2E suites (which also stage the plugins' tests/api and tests/e2e
-# files, see tests/lib/plugin-tests.js in the editor).
+# files, see tests/lib/plugin-tests.js in the editor). The E2E suite runs in 4 shards in
+# parallel jobs, each with its own server and database; Playwright splits it by file.
 
 on:
   push:
@@ -22,9 +23,10 @@ env:
   UV_NO_SYNC: '1'
 
 jobs:
-  test:
+  unit-api:
+    name: Unit and API tests
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -33,37 +35,10 @@ jobs:
         with:
           path: pte-plugins
 
-      - name: Checkout editor
-        uses: actions/checkout@v7
+      - name: Set up the editor with the plugins
+        uses: ./pte-plugins/.github/actions/setup-editor
         with:
-          repository: mpilhlt/pdf-tei-editor
-          ref: ${{ env.PTE_REF }}
-          path: pdf-tei-editor
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
-
-      - name: Install the editor
-        working-directory: pdf-tei-editor
-        run: |
-          uv sync --frozen
-          npm ci
-
-      - name: Replace the editor's built-in copies of the plugins with the packages
-        run: |
-          # Until the editor drops them, fastapi_app/plugins/ still contains the moved plugins;
-          # the same plugin id must not be loaded twice
-          for module in $(jq -r '.plugins[].module' pte-plugins/pte-plugins.json); do
-            rm -rf "pdf-tei-editor/fastapi_app/plugins/${module#pte_plugin_}"
-          done
-          args=()
-          for dir in pte-plugins/plugins/*/; do args+=(-e "$dir"); done
-          uv pip install --python pdf-tei-editor/.venv/bin/python "${args[@]}"
+          pte-ref: ${{ env.PTE_REF }}
 
       - name: Check generated files
         working-directory: pte-plugins
@@ -86,6 +61,27 @@ jobs:
         working-directory: pdf-tei-editor
         run: node tests/backend-test-runner.js --test-dir tests/api/v1 --plugin-tests "$GITHUB_WORKSPACE/pte-plugins"
 
+  e2e:
+    name: E2E tests (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout plugins
+        uses: actions/checkout@v7
+        with:
+          path: pte-plugins
+
+      - name: Set up the editor with the plugins
+        uses: ./pte-plugins/.github/actions/setup-editor
+        with:
+          pte-ref: ${{ env.PTE_REF }}
+
       - name: Install Playwright browsers
         working-directory: pdf-tei-editor
         # The runner image has Chromium's system libraries; --with-deps only adds fonts via apt.
@@ -100,4 +96,4 @@ jobs:
           E2E_SKIP_WEBSERVER: '1'
         run: |
           node scripts/build/build.js
-          node tests/e2e-runner.js --plugin-tests "$GITHUB_WORKSPACE/pte-plugins"
+          node tests/e2e-runner.js --plugin-tests "$GITHUB_WORKSPACE/pte-plugins" --shard ${{ matrix.shard }}/4
