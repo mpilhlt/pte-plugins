@@ -49,6 +49,15 @@ class TestExtractorInfoValidation(unittest.TestCase):
         self.assertEqual(info["segmentingVariants"], ["grobid.training.references.referenceSegmenter"])
         self.assertTrue(set(info["segmentingVariants"]) <= set(info["variants"]))
 
+    def test_every_variant_has_a_label_and_description(self):
+        from pte_plugin_grobid.extractor import GrobidTrainingExtractor
+        info = GrobidTrainingExtractor.get_info()
+        self.assertEqual(set(info["variantInfo"]), set(info["variants"]))
+        for variant, entry in info["variantInfo"].items():
+            self.assertTrue(entry["label"], variant)
+            self.assertIn("GROBID", entry["description"], variant)
+        self.assertEqual(info["variantInfo"]["grobid.training.segmentation"]["label"], "Document segmentation")
+
 
 if __name__ == "__main__":
     unittest.main()
