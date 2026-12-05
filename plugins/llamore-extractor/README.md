@@ -6,7 +6,7 @@ The plugin has no menu entries; the extractor is used through the extraction dia
 
 ## How It Works
 
-1. Resolves the LLM provider and model: `provider_id`/`model_id` from the extraction options (the client sends the model chosen under Tools > Default Model), otherwise the installation-wide default model. Model access is checked for the requesting user.
+1. Resolves the LLM provider and model: `provider_id`/`model_id` from the extraction options (the client sends the model chosen under AI tools > Model), otherwise the installation-wide default model. Model access is checked for the requesting user.
 2. Resolves the additional prompt instructions: the user's selected override, otherwise the shipped [prompts/additional-instructions.md](src/pte_plugin_llamore_extractor/prompts/additional-instructions.md). The instructions are recorded as an `additional-instructions` entry in the document's `<editorialDecl>`.
 3. Sends the prompt to the provider. Providers that accept PDF input get the PDF itself; for the others the PDF's text layer (via pypdf) is sent. A PDF without a text layer fails for such providers.
 4. Parses the response with LLamore's `LineByLinePrompter` and serializes it with `TeiBiblStruct`. Header metadata is looked up via DOI when one is given.

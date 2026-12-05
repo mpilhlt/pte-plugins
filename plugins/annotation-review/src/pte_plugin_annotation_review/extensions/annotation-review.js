@@ -1,7 +1,7 @@
 /**
  * Annotation Review frontend extension.
  *
- * Adds a "Review document annotations" item to the Tools menu (annotation category),
+ * Adds a "Review document annotations" item to the AI tools menu (annotation section),
  * enabled only when the open document has machine-readable rules. Running it
  * calls the backend review endpoint and shows the findings as diagnostics
  * merged into the editor's diagnostic set, each with a "Propose fix" action
@@ -319,7 +319,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
    * or document that is being reviewed is not reviewed again.
    * @param {{providerId: string, modelId: string}} [override]
    * @param {{wholeDocument?: boolean}} [options] wholeDocument reviews the whole
-   *   document even while node navigation has selected a node (the Tools menu item)
+   *   document even while node navigation has selected a node (the AI tools menu item)
    * @returns {Promise<void>}
    */
   async runReview(override, options = {}) {
@@ -559,7 +559,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     const resolved = override ?? this.getDependency('inference-settings').getDefaultModel();
     if (!resolved) {
       this.getDependency('sl-utils').notify(
-        'No default model configured. Set one via Tools → Inference → Default Model.',
+        'No default model configured. Set one via AI tools → Model.',
         'warning',
         'exclamation-triangle'
       );

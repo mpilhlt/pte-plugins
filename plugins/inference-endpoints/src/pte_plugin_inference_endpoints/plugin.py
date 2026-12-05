@@ -87,6 +87,7 @@ class InferenceEndpointsPlugin(Plugin):
                 {
                     "name": "manage",
                     "label": "Inference endpoints",
+                    "category": "admin-system",
                     "description": "Add and remove OpenAI-compatible inference endpoints",
                     "state_params": [],
                 }

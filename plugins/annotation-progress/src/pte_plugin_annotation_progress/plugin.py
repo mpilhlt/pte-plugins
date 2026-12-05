@@ -43,7 +43,7 @@ class AnnotationProgressPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "show_progress",
-                    "label": "Show Annotation Progress",
+                    "label": "Annotation progress",
                     "description": "Display annotation overview for current collection",
                     "icon": "graph-up-arrow",
                     "state_params": ["collection", "variant"],

@@ -43,11 +43,11 @@ GROBID replaces every dash of the PDF, such as `—` and `–`, with a hyphen `-
 
 Besides the training data, GROBID returns a *feature file* with the layout information of each word: on which page and line it stands, its font and so on. The editor keeps it and uses it to check your corrections: when the words of the document no longer match the words GROBID found in the PDF, for example because a word was deleted or typed in by accident, the XML editor marks the place with a warning.
 
-When the feature file is missing, for example because the cache was cleared, the check and **Insert page breaks** do not work. The feature file is out of date when the text layer of the PDF has changed, for example after the text corrections of single pages were written into it, or when GROBID's models have been retrained or swapped. In these cases, reviewers can fetch it again: open the document and choose **Reload Feature File** in the **GROBID** section of the plugins menu (plug icon).
+When the feature file is missing, for example because the cache was cleared, the check and **Insert page breaks** do not work. The feature file is out of date when the text layer of the PDF has changed, for example after the text corrections of single pages were written into it, or when GROBID's models have been retrained or swapped. In these cases, reviewers can fetch it again: open the document and choose **Reload feature file** in the **GROBID** section of the **Tools** menu (wrench icon).
 
-![The plugins menu of the Tools group with the entries Download GROBID Training Data and, under GROBID, Reload Feature File](images/reload-feature-file-menu.png)
+![The Tools menu with the section GROBID and its entries Reload feature file, Download training data and Import training data](images/reload-feature-file-menu.png)
 
-*Reload Feature File in the plugins menu.*
+*Reload feature file in the Tools menu.*
 
 A dialog first shows what the action does, which document it applies to, and whether the version of GROBID recorded in the document differs from the server's. Nothing happens until you click **Execute**; **Close** cancels.
 
@@ -72,7 +72,7 @@ Some changes cannot be written into the PDF, for example characters changed acro
 When the documents of a collection have been corrected and marked as gold, reviewers download them for retraining GROBID:
 
 1. Choose the collection under **Collection** in the toolbar.
-2. Choose **Download GROBID Training Data** in the **GROBID** section of the plugins menu (plug icon).
+2. Choose **Download training data** in the **GROBID** section of the **Tools** menu (wrench icon).
 
 The editor collects the gold version of each GROBID variant of each document in the collection, together with GROBID's feature files, and downloads them as a ZIP file. Its folders have the layout of GROBID's training data (`grobid-trainer/resources/dataset/`), sorted by model and flavor, so it can be unpacked there directly and the models retrained as described in the [GROBID documentation](https://grobid.readthedocs.io/en/latest/Training-the-models-of-Grobid/).
 
@@ -80,7 +80,7 @@ A progress indicator shows the documents being processed. If GROBID cannot proce
 
 ## Importing training data
 
-Reviewers can import existing GROBID training data, for example a corpus from GROBID's repository, so that it can be reviewed and corrected in the editor. Choose **Import GROBID Training Data** in the **GROBID** section of the plugins menu and upload a ZIP file that contains:
+Reviewers can import existing GROBID training data, for example a corpus from GROBID's repository, so that it can be reviewed and corrected in the editor. Choose **Import training data** in the **GROBID** section of the **Tools** menu and upload a ZIP file that contains:
 
 - the PDFs, named `{name}.pdf`,
 - the annotations, named `{name}.training.{model}.tei.xml` (for example `{name}.training.segmentation.tei.xml` or `{name}.training.references.referenceSegmenter.tei.xml`),

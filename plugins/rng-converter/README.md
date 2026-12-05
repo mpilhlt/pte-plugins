@@ -12,8 +12,8 @@ Generates a RelaxNG schema from the structure of the currently open TEI document
 ## Usage
 
 1. Open a TEI document
-2. Open the "Backend Plugins" menu
-3. Select "Generate RelaxNG Schema"
+2. Open the "Tools" menu (wrench icon) of the toolbar
+3. Select "Generate RelaxNG schema"
 4. Click "Export" in the result dialog to download the schema
 
 ## Routes

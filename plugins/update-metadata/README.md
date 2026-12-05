@@ -12,7 +12,7 @@ Admin plugin that updates the bibliographic metadata (`<biblStruct>` in `<source
 
 ## Usage
 
-1. Open the "Backend Plugins" menu
+1. Open the "Admin" menu (shield icon) of the toolbar
 2. Select "Update All Metadata"
 3. Choose the options:
    - **Metadata retrieval and extraction**: DOI lookup, with LLM extraction as fallback

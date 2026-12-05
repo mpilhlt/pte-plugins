@@ -5,7 +5,7 @@ Before you let a language model correct many documents, you can measure how well
 ## Starting a test
 
 1. Open the version to compare with, ideally the gold version of a document. If it is not a gold version, a warning asks for confirmation, since the scores are then measured against annotations that may contain errors.
-2. Choose **Tools** > **Test model with current document**. The entry is disabled if the document links to no machine-readable rules or no model is available.
+2. Choose **AI tools** > **Test model with current document**. The entry is disabled if the document links to no machine-readable rules or no model is available.
 3. Fill in the form and click **Start test**.
 
 ![The form "Test model with current document": the model KISSKI/llama-3.3-70b-instruct, the batch sizes 1, 4, 8, 16 and 32 checked with a field for more sizes, the output mode "all units" checked and "changed units only" unchecked, the fields Repetitions, In parallel, Retries, Temperature, "Only the first units" and "Version to correct" set to Automatic, the option to start even if the model is busy, and the line "5 run(s); each run sends all units of the document to the model once"](images/model-test-form.png)
@@ -14,7 +14,7 @@ Before you let a language model correct many documents, you can measure how well
 
 | Field | Meaning |
 | --- | --- |
-| Model | The model to test. Preselected: the model selected under **Tools** > **Inference** |
+| Model | The model to test. Preselected: the model selected under **AI tools** > **Model** |
 | Batch sizes | How many units (for segmentation documents: pages) are sent in one request. Every checked size is tested |
 | Output modes | Whether the model sends back all units or only the units it changed. Every checked mode is tested |
 | Repetitions | How often each combination is run. Models do not answer the same way every time |
