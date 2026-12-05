@@ -9,7 +9,9 @@
  * applies directly. When node navigation is on (the `xpath` state is
  * set), the "Annotation auto-review" button of focus mode reviews only the navigated-to node (for a
  * milestone such as `<pb/>`, the text up to the next one, e.g. a page); the
- * menu item always reviews the whole document. While the editor's unit review mode is
+ * menu item always reviews the whole document. Reviews of different nodes can run at the same
+ * time: while a node is reviewed, only its own button is disabled (and the menu item, which
+ * covers it); while the whole document is reviewed, all are. While the editor's unit review mode is
  * on, the model also records its result as a reviewer: the review units of each chunk
  * are marked OK, or not OK with the rationale of the findings in them. Zone documents
  * (such as GROBID's segmentation training data) are reviewed in page windows: the
@@ -101,10 +103,59 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
       title: 'Review the annotations of this node',
       run: () => { this.runReview(); },
     };
-    /** The focus-mode button while a review runs (disabled with editor cores that support it). */
-    this._focusActionBusy = { ...this._focusAction, disabled: true, title: 'A review is running' };
-    /** True while a review runs. */
-    this._running = false;
+    /** The focus-mode button while its node is reviewed (disabled with editor cores that support it). */
+    this._focusActionBusy = { ...this._focusAction, disabled: true, title: 'This node is being reviewed' };
+    /**
+     * The running reviews by key (see _runKey): the document and the navigation xpath of the
+     * reviewed node, null for the whole document.
+     * @type {Map<string, {xml: string|null, xpath: string|null, progressId: string}>}
+     */
+    this._runs = new Map();
+  }
+
+  /**
+   * Key of a review in `_runs`.
+   * @param {string|null} xml - Stable id of the document
+   * @param {string|null} xpath - Navigation xpath of the reviewed node, null for the whole document
+   * @returns {string}
+   */
+  _runKey(xml, xpath) {
+    return JSON.stringify([xml, xpath]);
+  }
+
+  /**
+   * True if a review of the given document covers the given node: a review of the same node or of
+   * the whole document. For the whole document (xpath null), any review of the document counts.
+   * @param {string|null} xml - Stable id of the document
+   * @param {string|null} xpath - Navigation xpath of the node, null for the whole document
+   * @returns {boolean}
+   */
+  _isRunning(xml, xpath) {
+    for (const run of this._runs.values()) {
+      if (run.xml === xml && (run.xpath === null || xpath === null || run.xpath === xpath)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * A progress widget id that no running review uses: `annotation-review`, then
+   * `annotation-review-2` etc., so that the widgets keep their stored position and size.
+   * @returns {string}
+   */
+  _freeProgressId() {
+    const used = new Set([...this._runs.values()].map(run => run.progressId));
+    let id = SOURCE;
+    for (let n = 2; used.has(id); n++) id = `${SOURCE}-${n}`;
+    return id;
+  }
+
+  /**
+   * The navigated-to node changed: its focus-mode button is disabled only while it is reviewed.
+   * @param {string|null} [_xpath]
+   * @returns {void}
+   */
+  onXpathChange(_xpath) {
+    this._updateMenuState();
   }
 
   /**
@@ -241,8 +292,9 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
 
   /**
    * Enable the menu item, and the "Annotation auto-review" button on the node focused in
-   * focus mode, only if a document is open and has reviewable rules; while a review runs, both
-   * are disabled.
+   * focus mode, only if a document is open and has reviewable rules. While a review of the document
+   * runs, the menu item is disabled; the button only while its node or the whole document is
+   * reviewed.
    * No-op before start() has created the item.
    * @returns {void}
    */
@@ -250,9 +302,11 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     if (!this._menuItem) return;
     const tree = this.getDependency('xmleditor').getXmlTree();
     const available = Boolean(tree) && this.hasReviewableRules(tree) && this._layoutMissing === null;
-    this._menuItem.disabled = !available || this._running;
+    const xml = this.state?.xml || null;
+    this._menuItem.disabled = !available || this._isRunning(xml, null);
     this._menuItem.title = this._layoutMissing ?? (available ? '' : 'Requires an open document whose editorialDecl has machine-readable annotation rules (a ref with subtype="machine").');
-    this.getDependency('xmleditor').setFocusAction(SOURCE, available ? (this._running ? this._focusActionBusy : this._focusAction) : null);
+    const busy = this._isRunning(xml, this.state?.xpath || null);
+    this.getDependency('xmleditor').setFocusAction(SOURCE, available ? (busy ? this._focusActionBusy : this._focusAction) : null);
   }
 
   /**
@@ -261,16 +315,18 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
    * chunk by chunk behind a minimizable, cancellable progress widget. Findings
    * are displayed as each chunk completes; cancelling keeps those found so
    * far. review() notifies on its own failure paths (including "no default
-   * model"), so a null result is silent.
+   * model"), so a null result is silent. Reviews of other nodes may run at the same time; a node
+   * or document that is being reviewed is not reviewed again.
    * @param {{providerId: string, modelId: string}} [override]
    * @param {{wholeDocument?: boolean}} [options] wholeDocument reviews the whole
    *   document even while node navigation has selected a node (the Tools menu item)
    * @returns {Promise<void>}
    */
   async runReview(override, options = {}) {
-    if (this._running) return;
-    const resolved = override ?? this.getDependency('inference-settings').getDefaultModel();
     const xpath = options.wholeDocument ? null : (this.state?.xpath || null);
+    const xmlBefore = this.state?.xml ?? null;
+    if (this._isRunning(xmlBefore, xpath)) return;
+    const resolved = override ?? this.getDependency('inference-settings').getDefaultModel();
     let label = '';
     if (resolved) {
       label = this.getDependency('inference-settings').getModelLabel(resolved.providerId, resolved.modelId);
@@ -280,14 +336,14 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
         `Review the annotations in the current document using ${escapeHtml(label)}?`,
         'Review document annotations'
       );
-      if (!confirmed) return;
+      if (!confirmed || this._isRunning(xmlBefore, xpath)) return;
     }
     const progress = this.getDependency('progress');
-    const progressId = 'annotation-review';
+    const progressId = this._freeProgressId();
+    const runKey = this._runKey(xmlBefore, xpath);
     const what = xpath ? 'annotations in the selected node' : 'annotations';
     const heading = label ? `Reviewing ${what} using ${label}…` : `Reviewing ${what}…`;
-    const xmlBefore = this.state?.xml;
-    const documentChanged = () => this.state?.xml !== xmlBefore;
+    const documentChanged = () => (this.state?.xml ?? null) !== xmlBefore;
     let cancelled = false;
     let done = 0;
     let total = 0;
@@ -295,7 +351,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     // findings of the review received so far, of which the display holds those not dismissed or applied
     let received = 0;
     let appended = 0;
-    this._running = true;
+    this._runs.set(runKey, { xml: xmlBefore, xpath, progressId });
     this._updateMenuState();
     progress.show(progressId, { title: 'Annotation auto-review', label: heading, value: null, cancellable: true, onCancel: () => { cancelled = true; } });
     try {
@@ -315,8 +371,8 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
           progress.setLabel(progressId, `${heading} (part ${Math.min(chunksDone + 1, chunksTotal)} of ${chunksTotal})`);
           // findings from a different document must not attach to another one
           if (documentChanged()) return;
-          // the findings of the previous review are replaced by those of this one
-          if (chunksDone === 1) this._display.clear();
+          // the findings of the previous review of the node (or document) are replaced by those of this one
+          if (chunksDone === 1) this._clearFindingsOf(xpath);
           // appended, so that findings dismissed or applied meanwhile do not come back; the drawer
           // opens for the first findings only
           const added = foundSoFar.slice(received);
@@ -348,10 +404,38 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
         count ? 'info-circle' : 'check-circle'
       );
     } finally {
-      this._running = false;
+      this._runs.delete(runKey);
       this._updateMenuState();
       progress.hide(progressId);
     }
+  }
+
+  /**
+   * Remove the findings of the given node, i.e. those whose text lies in its current range, or all
+   * findings for the whole document (xpath null). Findings of other nodes, e.g. of a review that
+   * runs at the same time, are kept. Keeps all if the node cannot be resolved any more.
+   * @param {string|null} xpath - Navigation xpath of the node, null for the whole document
+   * @returns {void}
+   */
+  _clearFindingsOf(xpath) {
+    if (xpath === null) {
+      this._display.clear();
+      return;
+    }
+    let range;
+    try {
+      range = this.getDependency('xmleditor').getRangeByXpath(xpath);
+    } catch {
+      return;
+    }
+    const docText = this.getDependency('xmleditor').getView().state.doc.toString();
+    const { locateFinding } = this.getDependency('llm-findings');
+    const findings = this._display.findings;
+    const kept = findings.filter(finding => {
+      const at = locateFinding(finding, docText);
+      return !at || at.from < range.from || at.to > range.to;
+    });
+    if (kept.length !== findings.length) this._display.show(kept, false);
   }
 
   /**
@@ -388,6 +472,24 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
   }
 
   /**
+   * Position of a reviewed chunk in the current editor text: as sent if the text is unchanged,
+   * otherwise where the chunk's text now occurs, if exactly once (e.g. after another review
+   * running at the same time wrote its marks into the header, or the user edited elsewhere).
+   * @param {string} xml - The document text sent for review
+   * @param {string} docText - Current editor text
+   * @param {number} start - Chunk start in xml
+   * @param {number} end - Chunk end in xml
+   * @returns {{start: number, end: number}|undefined}
+   */
+  _chunkRange(xml, docText, start, end) {
+    if (docText === xml) return { start, end };
+    const chunkText = xml.slice(start, end);
+    const at = docText.indexOf(chunkText);
+    if (at === -1 || docText.indexOf(chunkText, at + 1) !== -1) return undefined;
+    return { start: at, end: at + chunkText.length };
+  }
+
+  /**
    * Records the review of a chunk in the editor's unit review mode (if it is on): the review units
    * of the chunk are marked OK or not OK by the model, as a reviewer of its own. Editors without
    * unit review, and responses without the chunk position, are ignored.
@@ -407,7 +509,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     if (!unitReview?.isEnabled?.()) return;
     const docText = this.getDependency('xmleditor').getView().state.doc.toString();
     const chunkText = xml.slice(response.chunk_start, response.chunk_end);
-    const chunkRange = docText === xml ? { start: response.chunk_start, end: response.chunk_end } : undefined;
+    const chunkRange = this._chunkRange(xml, docText, response.chunk_start, response.chunk_end);
     const { locateFinding } = this.getDependency('llm-findings');
     const marks = unitMarksForChunk(locateFinding, unitReview.getUnits(), docText, chunkText, response.findings, chunkRange);
     if (!marks.length) return;
