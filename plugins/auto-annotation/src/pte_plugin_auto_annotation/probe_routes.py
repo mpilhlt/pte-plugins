@@ -43,6 +43,14 @@ from .probe_views import render_history_page, render_run_page
 from .prompts import PROMPT_VERSION, OutputMode
 from .sources import SourceError, resolve_source
 
+try:
+    from fastapi_app.plugin_api import inference_context
+except ImportError:  # editor before plugin API 1.13, which records no inference usage
+    from contextlib import AbstractContextManager, nullcontext
+
+    def inference_context(stable_id: str | None = None, feature: str | None = None) -> AbstractContextManager[None]:
+        return nullcontext()
+
 logger = logging.getLogger(__name__)
 
 # Included by routes.router, which adds /api/plugins/auto-annotation
@@ -213,7 +221,9 @@ async def start(
     }
     store.create(run_id, meta, ProbeStatus(state="running", planned_runs=len(configs)))
     client = ProviderChatClient(provider, body.model_id, body.temperature)
-    start_job(store, run_id, client, model, source, configs, body.concurrency, RetryPolicy(retries=body.retries), body.max_units)
+    # the job's task copies the context when it is created
+    with inference_context(stable_id=source.reference_stable_id, feature="auto-annotation-probe"):
+        start_job(store, run_id, client, model, source, configs, body.concurrency, RetryPolicy(retries=body.retries), body.max_units)
     logger.info(f"auto-annotation: {username} started model test {run_id} of {model} on {source.reference_stable_id} ({len(configs)} runs, {units} units)")
     return ProbeStartResponse(run_id=run_id, planned_runs=len(configs), units=units, reference_is_gold=source.reference_is_gold, input_stable_id=source.input_stable_id)
 

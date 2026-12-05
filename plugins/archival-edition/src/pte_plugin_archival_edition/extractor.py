@@ -16,6 +16,11 @@ import pymupdf
 from lxml import etree
 
 from fastapi_app.plugin_api import BaseExtractor, get_config, LLMProvider
+
+try:
+    from fastapi_app.plugin_api import MeteredProvider
+except ImportError:  # editor before plugin API 1.13, which records no inference usage
+    MeteredProvider = None  # type: ignore[assignment,misc]
 from fastapi_app.lib.secrets import require_user_secret
 from pte_plugin_anthropic_llm.llm_provider import AnthropicLLMProvider
 from fastapi_app.lib.utils.annotation_rules_utils import AnnotationRuleRef
@@ -121,7 +126,11 @@ class ArchivalEditionExtractor(BaseExtractor):
             MissingSecretError: If the user has not stored an Anthropic key yet; the editor then asks for it
         """
         api_key = require_user_secret(options.get("username"), SECRET_SERVICE_ID)
-        provider = AnthropicLLMProvider(id="archival-edition-anthropic", label=SECRET_SERVICE_LABEL, api_key=api_key)
+        provider: LLMProvider = AnthropicLLMProvider(id="archival-edition-anthropic", label=SECRET_SERVICE_LABEL, api_key=api_key)
+        provider.uses_user_key = True
+        if MeteredProvider is not None:
+            # created here rather than by the registry, so its usage is recorded for the user here
+            provider = MeteredProvider(provider, options.get("username"))
         return provider, get_model(options)
 
     async def _read_form(self, doc: pymupdf.Document, options: dict[str, Any]) -> tuple[int, dict[str, str]]:

@@ -61,7 +61,11 @@ def chat_transport(fake: FakeLlmis, calls: list[httpx.Request]) -> httpx.MockTra
             return httpx.Response(503)
         if request.headers.get("authorization") != f"Bearer {ep['key']}":
             return httpx.Response(401, json={"error": "unauthorized"})
-        return httpx.Response(200, json={"choices": [{"message": {"content": f"hello {ep['user']}"}}]})
+        return httpx.Response(
+            200,
+            headers={"x-ratelimit-remaining-requests": "99"},
+            json={"choices": [{"message": {"content": f"hello {ep['user']}"}}], "usage": {"prompt_tokens": 12, "completion_tokens": 3, "total_tokens": 15}},
+        )
 
     return httpx.MockTransport(handler)
 

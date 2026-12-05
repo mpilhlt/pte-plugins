@@ -13,6 +13,17 @@ from fastapi_app.lib.core.dependencies import (
 from pte_plugin_kisski.extractor import KisskiExtractor
 from fastapi_app.plugin_api import require_authenticated_user
 
+try:
+    from fastapi_app.plugin_api import inference_context, metered_call
+except ImportError:  # editor before plugin API 1.13, which records no inference usage
+    from contextlib import AbstractContextManager, nullcontext
+
+    def metered_call(**kwargs: Any) -> AbstractContextManager[None]:
+        return nullcontext()
+
+    def inference_context(**kwargs: Any) -> AbstractContextManager[None]:
+        return nullcontext()
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins/kisski", tags=["kisski"])
@@ -93,15 +104,20 @@ async def extract(
     extractor = KisskiExtractor()
 
     try:
-        result = extractor.extract(
-            model=request.model,
-            prompt=request.prompt,
-            pdf_path=pdf_path,
-            text_input=request.text_input,
-            json_schema=request.json_schema,
-            temperature=request.temperature,
-            max_retries=request.max_retries,
-        )
+        # The extractor calls the API without a provider of the editor's registry, so its calls
+        # (retries and page images included) are recorded as one call of the user here
+        with inference_context(stable_id=request.stable_id, feature="kisski-extract"), metered_call(
+            username=user.get("username"), provider_id="kisski", model_id=request.model, mode="image" if pdf_path else "text"
+        ):
+            result = extractor.extract(
+                model=request.model,
+                prompt=request.prompt,
+                pdf_path=pdf_path,
+                text_input=request.text_input,
+                json_schema=request.json_schema,
+                temperature=request.temperature,
+                max_retries=request.max_retries,
+            )
 
         return ExtractResponse(
             success=result.get("success", False),

@@ -25,6 +25,19 @@ from mpcdf_llm.manager import ProvisioningManager
 
 from fastapi_app.plugin_api import LLMImage, LLMModel, LLMProvider, LLMProviderError, LLMProviderRegistry
 
+try:
+    from fastapi_app.plugin_api import report_attempt, report_rate_limit_headers, report_usage_from_json
+except ImportError:  # editor before plugin API 1.13, which records no inference usage
+
+    def report_attempt() -> None:
+        pass
+
+    def report_rate_limit_headers(headers: Any) -> None:
+        pass
+
+    def report_usage_from_json(body: object) -> None:
+        pass
+
 from . import manager as manager_module
 
 logger = logging.getLogger(__name__)
@@ -174,6 +187,7 @@ class MpcdfLLMProvider(LLMProvider):
         for attempt in (0, 1):
             available = await self._credentials(refresh=attempt == 1)
             try:
+                report_attempt()
                 response = await self._post(available, model_id, messages, temperature)
             except httpx.TimeoutException:
                 raise LLMProviderError(f"{self.label} did not answer in time") from None
@@ -192,12 +206,14 @@ class MpcdfLLMProvider(LLMProvider):
                 continue
             break
         assert response is not None
+        report_rate_limit_headers(response.headers)
         if response.status_code >= 400:
             raise LLMProviderError(f"{self.label} returned {response.status_code}")
         try:
             result = response.json()
         except ValueError:
             raise LLMProviderError(f"{self.label} returned an invalid response") from None
+        report_usage_from_json(result)
         # Activity keeps the endpoint from idling out
         try:
             await self._manager().touch(preset=self.preset)

@@ -29,6 +29,14 @@ from pte_plugin_annotation_review.review_logic import (
 )
 from pte_plugin_annotation_review.zones import MissingLayoutError, ZoneSource
 
+try:
+    from fastapi_app.plugin_api import inference_context
+except ImportError:  # editor before plugin API 1.13, which records no inference usage
+    from contextlib import AbstractContextManager, nullcontext
+
+    def inference_context(stable_id: str | None = None, feature: str | None = None) -> AbstractContextManager[None]:
+        return nullcontext()
+
 router = APIRouter(prefix="/api/plugins/annotation-review", tags=["annotation-review"])
 
 
@@ -126,9 +134,10 @@ async def review(
     try:
         # may list the provider's models, so its connection errors are handled below
         check_model_access(provider, body.model_id, current_user)
-        findings, chunk_count, discarded = await run_review(
-            body.xml, provider, body.model_id, cache, store, current_user["username"], body.chunk_index, body.scope, zone
-        )
+        with inference_context(stable_id=body.stable_id, feature="annotation-review"):
+            findings, chunk_count, discarded = await run_review(
+                body.xml, provider, body.model_id, cache, store, current_user["username"], body.chunk_index, body.scope, zone
+            )
     except (ValueError, NoRuleExcerptsError) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except Exception as e:
