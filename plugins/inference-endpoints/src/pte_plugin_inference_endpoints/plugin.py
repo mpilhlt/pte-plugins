@@ -87,6 +87,7 @@ class InferenceEndpointsPlugin(Plugin):
                 {
                     "name": "manage",
                     "label": "Inference endpoints",
+                    "icon": "hdd-network",
                     "category": "admin-system",
                     "description": "Add and remove OpenAI-compatible inference endpoints",
                     "state_params": [],

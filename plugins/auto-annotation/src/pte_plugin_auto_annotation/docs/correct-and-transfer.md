@@ -2,7 +2,7 @@
 
 Two entries in the **Annotation** section of the **AI tools** menu let a language model change the annotation of the open document. Both save the result as a new version, so the version you started from stays as it is and you can compare the two or go back to it.
 
-![The section Annotation of the AI tools menu with the entries "Correct annotations in new version" and "Transfer annotations from another version…"](images/tools-menu.png)
+![The AI tools menu with the sections Model, Annotation (Review document annotations, Correct annotations in new version, Transfer annotations from another version…) and OCR](images/tools-menu.png)
 
 *The two entries in the AI tools menu.*
 

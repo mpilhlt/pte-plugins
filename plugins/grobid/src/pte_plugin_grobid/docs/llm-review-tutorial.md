@@ -44,7 +44,7 @@ The LLM Reviewer reviews segmentation documents (`grobid.training.segmentation`)
 
 If the enhancement says that the feature file is missing or does not match, the editor no longer has GROBID's layout information of this extraction, for example because the cache was cleared. Fetch it again with **Reload feature file** in the **GROBID** section of the **Tools** menu (reviewers only). This only downloads GROBID's layout information again; your annotations are not touched. Then run **Insert page breaks** again.
 
-![The Tools menu with the section GROBID and its entries Reload feature file, Download training data and Import training data](images/reload-feature-file-menu.png)
+![The Tools menu with the sections Document rules, PDF text layer, GROBID (Download training data, Import training data, Reload feature file) and Schema](images/reload-feature-file-menu.png)
 
 *Reload feature file restores the layout information.*
 

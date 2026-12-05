@@ -45,7 +45,7 @@ Besides the training data, GROBID returns a *feature file* with the layout infor
 
 When the feature file is missing, for example because the cache was cleared, the check and **Insert page breaks** do not work. The feature file is out of date when the text layer of the PDF has changed, for example after the text corrections of single pages were written into it, or when GROBID's models have been retrained or swapped. In these cases, reviewers can fetch it again: open the document and choose **Reload feature file** in the **GROBID** section of the **Tools** menu (wrench icon).
 
-![The Tools menu with the section GROBID and its entries Reload feature file, Download training data and Import training data](images/reload-feature-file-menu.png)
+![The Tools menu with the sections Document rules, PDF text layer, GROBID (Download training data, Import training data, Reload feature file) and Schema](images/reload-feature-file-menu.png)
 
 *Reload feature file in the Tools menu.*
 
