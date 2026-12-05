@@ -140,7 +140,7 @@ node scripts/dev/debug-api.js --env-path .env.remote GET /api/plugins/grobid/dia
 
 ### Reload feature file
 
-Backend-plugin endpoint `reload_feature_file` (`GrobidPlugin.reload_feature_file`, category `grobid`, reviewer role required) — appears in the document plugin menu when a GROBID training TEI file is open.
+Backend-plugin endpoint `reload_feature_file` (`GrobidPlugin.reload_feature_file`, category `grobid`, reviewer role required) — appears in the GROBID section of the Tools menu when a GROBID training TEI file is open.
 
 (Re-deriving a document's annotation rules reference/schema PI is now the core, extractor-agnostic "Refresh document rules" action — see `fastapi_app/lib/doc_rules/rules_refresh.py` and `POST /api/v1/document-rules/refresh/{preview,execute}`. GROBID participates in it via `GrobidRulesProvider` in `annotation_rules.py`, registered in `GrobidPlugin.initialize()`.)
 

@@ -78,7 +78,7 @@ class GrobidPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "download_training",
-                    "label": "Download GROBID Training Data",
+                    "label": "Download training data",
                     "description": "Download complete GROBID training package for a collection",
                     "category": "grobid",
                     "icon": "download",
@@ -87,7 +87,7 @@ class GrobidPlugin(Plugin):
                 },
                 {
                     "name": "import_training",
-                    "label": "Import GROBID Training Data",
+                    "label": "Import training data",
                     "description": "Import GROBID training data (annotations, raw feature files and PDFs) into a collection",
                     "category": "grobid",
                     "icon": "upload",
@@ -96,7 +96,7 @@ class GrobidPlugin(Plugin):
                 },
                 {
                     "name": "reload_feature_file",
-                    "label": "Reload Feature File",
+                    "label": "Reload feature file",
                     "description": (
                         "Re-fetch the raw GROBID training package for the current document "
                         "and refresh the cached feature file used by the sync-check lint, "

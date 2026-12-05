@@ -46,7 +46,7 @@ class IAAAnalyzerPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "compute_agreement",
-                    "label": "Compute Inter-Annotator Agreement",
+                    "label": "Inter-annotator agreement",
                     "description": "Analyze agreement between all TEI versions for current PDF and variant",
                     "icon": "people",
                     "state_params": ["pdf", "variant"],

@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "readme": "https://github.com/mpilhlt/pte-plugins/tree/main/plugins/mpcdf-llm#readme",
   "engines": {
     "pte": ">=0.89.0",

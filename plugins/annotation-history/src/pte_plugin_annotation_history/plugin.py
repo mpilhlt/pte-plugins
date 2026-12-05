@@ -32,7 +32,7 @@ class AnnotationHistoryPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "analyze",
-                    "label": "Show Annotation History",
+                    "label": "Annotation history",
                     "description": "Shows detailed annotation history of the current PDF document",
                     "icon": "list-check",
                     "state_params": ["pdf", "variant"],

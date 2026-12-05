@@ -312,7 +312,7 @@ async def insert_page_breaks(
         return InsertPageBreaksResponse(status="not_segmentation", message="Page breaks are only inserted into GROBID segmentation documents.")
     result = insert_page_breaks_from_feature_file(request.xml, file_meta.doc_id)
     if result is None:
-        return InsertPageBreaksResponse(status="no_feature_file", message="The feature file of this document's extraction is missing or does not match its lines. \"Reload Feature File\" in the GROBID menu fetches it again.")
+        return InsertPageBreaksResponse(status="no_feature_file", message="The feature file of this document's extraction is missing or does not match its lines. \"Reload feature file\" (Tools menu, section GROBID) fetches it again.")
     xml, inserted = result
     return InsertPageBreaksResponse(status="ok", xml=xml, inserted=inserted)
 

@@ -1,6 +1,6 @@
 # MPCDF LLM Plugin
 
-Lets every user start LLM endpoints on the [MPCDF LLM service](https://llm.mpcdf.mpg.de) (GPU jobs on the MPCDF clusters) with their own MPCDF account, and offers each of the user's ready endpoints as a model to that user wherever the core LLM provider registry is used (for example Tools > Default Model, the [Annotation Review](../annotation-review/README.md) plugin and the [LLamore extractor](../llamore-extractor/README.md)).
+Lets every user start LLM endpoints on the [MPCDF LLM service](https://llm.mpcdf.mpg.de) (GPU jobs on the MPCDF clusters) with their own MPCDF account, and offers each of the user's ready endpoints as a model to that user wherever the core LLM provider registry is used (for example AI tools > Model, the [Annotation Review](../annotation-review/README.md) plugin and the [LLamore extractor](../llamore-extractor/README.md)).
 
 The MPCDF Terms of Use do not allow users to share a session, so the plugin keeps one session per user and never lets anyone use another user's session or endpoints.
 
@@ -13,7 +13,7 @@ The plugin adds two pages to the editor's user manual, in the section on languag
 - [Running a model on the MPCDF LLM service](src/pte_plugin_mpcdf_llm/docs/mpcdf-endpoints.md), for all users: logging in, starting a preset, using and ending an endpoint.
 - [Setting up MPCDF presets](src/pte_plugin_mpcdf_llm/docs/mpcdf-presets.md), for administrators: the preset form and its rules, export and import, the endpoints of all users.
 
-The management page is opened from the plugins menu (Inference > My MPCDF endpoints). Its parts are 1. MPCDF session, 2. Start, 3. My endpoints, and for administrators 4. Presets and 5. All users' endpoints. Saving a preset checks it against the service's live options and needs the administrator's own MPCDF login; administrators cannot cancel other users' endpoints, only remove their stored session.
+The management page is opened from the AI tools menu (Model > My MPCDF endpoints). Its parts are 1. MPCDF session, 2. Start, 3. My endpoints, and for administrators 4. Presets and 5. All users' endpoints. Saving a preset checks it against the service's live options and needs the administrator's own MPCDF login; administrators cannot cancel other users' endpoints, only remove their stored session.
 
 ### Exporting and importing presets
 

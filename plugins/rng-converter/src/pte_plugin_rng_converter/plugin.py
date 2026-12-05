@@ -30,7 +30,7 @@ class RngConverterPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "convert_to_rng",
-                    "label": "Generate RelaxNG Schema",
+                    "label": "Generate RelaxNG schema",
                     "description": "Create a RelaxNG schema from the current TEI document",
                     "icon": "diagram-3",
                     "state_params": ["xml", "variant"],

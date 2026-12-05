@@ -9,7 +9,7 @@ The plugin's `required_roles` is `["admin"]`, which only restricts the menu entr
 
 ## Collection backfill
 
-Admins start it from the plugin menu with **Backfill Missing Metadata** (in the "Collection" section). It opens a dialog for the currently selected collection with the options below (dry run and report download are preselected) and shows the report as a table. The dialog page is [static/backfill.html](src/pte_plugin_metadata_extraction/static/backfill.html), served by `GET /api/plugins/metadata-extraction/backfill/options?collection=<id>`.
+Admins start it from the Admin menu with **Backfill Missing Metadata** (in the "Data" section). It opens a dialog for the currently selected collection with the options below (dry run and report download are preselected) and shows the report as a table. The dialog page is [static/backfill.html](src/pte_plugin_metadata_extraction/static/backfill.html), served by `GET /api/plugins/metadata-extraction/backfill/options?collection=<id>`.
 
 ```text
 POST /api/plugins/metadata-extraction/backfill?collection=<collection-id>

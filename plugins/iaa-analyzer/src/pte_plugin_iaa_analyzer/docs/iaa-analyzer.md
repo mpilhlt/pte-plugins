@@ -5,7 +5,7 @@ When several people annotate the same document, or when you compare an extractio
 ## Computing the agreement
 
 1. Open the PDF and choose the variant in **Model Variant** in the toolbar. All versions of this variant are compared, so each annotator should have saved their own version.
-2. Choose **Compute Inter-Annotator Agreement** in the **Document** section of the plugins menu (plug icon).
+2. Choose **Inter-annotator agreement** in the **This document** section of the **Reports** menu (chart icon).
 
 The table lists every pair of versions:
 

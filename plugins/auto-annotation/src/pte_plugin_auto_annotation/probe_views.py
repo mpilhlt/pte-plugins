@@ -334,7 +334,7 @@ def render_history_page(items: Sequence[RunOverview], model: str | None, models:
         filters.append(f'<a href="{history_url(key)}">{f"<b>{text}</b>" if key == model else text}</a>')
     parts.append(f'<p class="links">Model: {" ".join(filters)}</p>')
     if not items:
-        parts.append('<p class="note">No model test has been run yet. Start one with Tools → Inference → Test model with current document.</p>')
+        parts.append('<p class="note">No model test has been run yet. Start one with AI tools → Model → Test model with current document.</p>')
         return _page("Model tests", "".join(parts))
     head = '<th class="text">Started</th><th class="text">Model</th><th class="text">Document</th><th class="text">By</th><th class="text">State</th><th class="text">Best configuration</th><th>Edit F1</th><th>Field F1</th><th>Input field F1</th><th>Failures %</th><th class="text">Reference</th>'
     rows = [

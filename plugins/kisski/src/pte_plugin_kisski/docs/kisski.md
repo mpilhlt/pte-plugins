@@ -1,6 +1,6 @@
 # KISSKI Academic Cloud
 
-The KISSKI LLM service of the GWDG (Academic Cloud) offers open language models, such as Llama, Qwen and Gemma, to members of academic institutions free of charge. Its models appear in the **Tools** > **Inference** menu under **KISSKI Academic Cloud** and are marked as free, so all users can choose them.
+The KISSKI LLM service of the GWDG (Academic Cloud) offers open language models, such as Llama, Qwen and Gemma, to members of academic institutions free of charge. Its models appear in the **AI tools** > **Model** menu under **KISSKI Academic Cloud** and are marked as free, so all users can choose them.
 
 ## Your API key
 
