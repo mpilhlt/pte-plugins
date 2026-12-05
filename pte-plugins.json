@@ -6,7 +6,7 @@
       "package": "pte-plugin-annotation-history",
       "module": "pte_plugin_annotation_history",
       "path": "plugins/annotation-history",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "description": "Shows detailed annotation history for PDF documents",
       "requires": [],
       "dependencies": [],
