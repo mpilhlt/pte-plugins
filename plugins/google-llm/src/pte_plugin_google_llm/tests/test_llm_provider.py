@@ -320,3 +320,25 @@ class TestGoogleLLMProviderSharedKey(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestGoogleLLMProviderUsage(unittest.TestCase):
+    """The token counts of a response are reported to the editor's usage recording."""
+
+    def test_reports_tokens_with_thinking_as_completion(self):
+        try:
+            from fastapi_app.plugin_api import metered_call
+        except ImportError:
+            self.skipTest("editor before plugin API 1.13")
+        from google.genai import types
+
+        from pte_plugin_google_llm.llm_provider import _response_text
+
+        response = types.GenerateContentResponse(
+            candidates=[types.Candidate(content=types.Content(role="model", parts=[types.Part(text="answer")]))],
+            usage_metadata=types.GenerateContentResponseUsageMetadata(prompt_token_count=100, candidates_token_count=20, thoughts_token_count=5, total_token_count=125),
+        )
+        with patch("fastapi_app.lib.llm.usage._store"):
+            with metered_call(username="alice", provider_id="google", model_id="gemini-2.5-flash") as usage:
+                self.assertEqual(_response_text("gemini-2.5-flash", response), "answer")
+        self.assertEqual((usage.prompt_tokens, usage.completion_tokens, usage.total_tokens, usage.attempts), (100, 25, 125, 1))

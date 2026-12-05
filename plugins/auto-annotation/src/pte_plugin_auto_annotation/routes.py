@@ -43,6 +43,14 @@ from .prompts import OutputMode
 from .models import ModelResolutionError, ensure_model_access, provider_for_user, resolve_model_for_user
 from .sources import SourceError, resolve_source
 
+try:
+    from fastapi_app.plugin_api import inference_context
+except ImportError:  # editor before plugin API 1.13, which records no inference usage
+    from contextlib import AbstractContextManager, nullcontext
+
+    def inference_context(stable_id: str | None = None, feature: str | None = None) -> AbstractContextManager[None]:
+        return nullcontext()
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins/auto-annotation", tags=["auto-annotation"])
@@ -159,7 +167,8 @@ async def complete(
         raise _http_error(e) from e
     try:
         started = time.monotonic()
-        text = await provider.chat_completion(body.model_id, body.system_prompt, body.user_prompt, body.temperature)
+        with inference_context(feature="auto-annotation"):
+            text = await provider.chat_completion(body.model_id, body.system_prompt, body.user_prompt, body.temperature)
     except LLMRateLimitError as e:
         # Before is_transient_message, whose pattern matches "rate limit" and would report a retryable 503
         logger.warning(f"auto-annotation: provider '{body.provider_id}' is rate-limited: {e}")
@@ -221,10 +230,11 @@ async def annotate(
         raise HTTPException(status_code=422, detail=str(e)) from e
     cache = UrlCache(get_settings().annotation_rules_cache_dir)
     try:
-        outcome = await annotate_file(
-            body.stable_id, current_user, repo, storage, cache, body.model_a, body.model_b, body.arbiter, config,
-            status=body.status, label=body.label,
-        )
+        with inference_context(stable_id=body.stable_id, feature="auto-annotation"):
+            outcome = await annotate_file(
+                body.stable_id, current_user, repo, storage, cache, body.model_a, body.model_b, body.arbiter, config,
+                status=body.status, label=body.label,
+            )
     except SourceError as e:
         raise HTTPException(status_code=e.status, detail=str(e)) from e
     except ModelResolutionError as e:

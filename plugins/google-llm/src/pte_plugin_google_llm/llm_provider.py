@@ -21,6 +21,16 @@ from google.genai import errors as genai_errors, types
 from fastapi_app.lib.llm.rate_limit import DEFAULT_LIMITED_SECONDS, get_rate_limit_tracker
 from fastapi_app.plugin_api import LLMImage, LLMModel, LLMProvider, LLMProviderError, LLMRateLimitError, get_config
 
+try:
+    from fastapi_app.plugin_api import report_attempt, report_usage
+except ImportError:  # editor before plugin API 1.13, which records no inference usage
+
+    def report_attempt() -> None:
+        pass
+
+    def report_usage(prompt_tokens: int | None = None, completion_tokens: int | None = None, total_tokens: int | None = None) -> None:
+        pass
+
 logger = logging.getLogger(__name__)
 
 # The google-genai SDK's Model type exposes no modality/capability field
@@ -293,8 +303,20 @@ class GoogleLLMProvider(LLMProvider):
         return _response_text(model_id, response)
 
 
+def _report_usage(response: types.GenerateContentResponse) -> None:
+    """Report the request and its token counts to the editor's usage recording; thinking tokens count as completion tokens."""
+    report_attempt()
+    usage = response.usage_metadata
+    if not isinstance(usage, types.GenerateContentResponseUsageMetadata):
+        return
+    counts = [usage.candidates_token_count, usage.thoughts_token_count]
+    completion = sum(count or 0 for count in counts) if any(count is not None for count in counts) else None
+    report_usage(usage.prompt_token_count, completion, usage.total_token_count)
+
+
 def _response_text(model_id: str, response: types.GenerateContentResponse) -> str:
-    """The response text, logging a warning with the finish reason when it is empty."""
+    """The response text, logging a warning with the finish reason when it is empty. Reports the usage of the response."""
+    _report_usage(response)
     if not response.text:
         finish_reason = response.candidates[0].finish_reason if response.candidates else None
         logger.warning(f"Gemini model '{model_id}' returned no text (finish reason: {finish_reason})")

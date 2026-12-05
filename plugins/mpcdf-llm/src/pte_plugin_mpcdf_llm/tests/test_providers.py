@@ -167,6 +167,18 @@ class TestChat(_Base):
         self.assertEqual(len(statuses), 3)  # first ok, stale key (401), retried with the new key
         self.assertEqual(statuses[-1], f"Bearer {'n' * 32}")
 
+    async def test_chat_reports_usage(self):
+        try:
+            from fastapi_app.plugin_api import metered_call
+        except ImportError:
+            self.skipTest("editor before plugin API 1.13")
+        provider = await self.ready_provider()
+        with patch("fastapi_app.lib.llm.usage._store"):
+            with metered_call(username="alice", provider_id=provider.id, model_id="m") as usage:
+                await provider.chat_completion("m", "s", "u")
+        self.assertEqual((usage.prompt_tokens, usage.completion_tokens, usage.total_tokens, usage.attempts), (12, 3, 15, 1))
+        self.assertEqual(usage.rate_limit_headers, {"x-ratelimit-remaining-requests": "99"})
+
     async def test_chat_raises_clear_error_when_endpoint_gone(self):
         provider = await self.ready_provider()
         await provider.chat_completion("m", "s", "u")  # fills the credential cache
