@@ -35,7 +35,8 @@ class WebDavSyncPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "execute",
-                    "label": "Sync Now",
+                    "label": "Sync with WebDAV server",
+                    "icon": "cloud-arrow-up",
                     "description": "Synchronize files with the WebDAV server",
                     "state_params": []
                 }

@@ -28,7 +28,7 @@ class CollectionOverviewPlugin(Plugin):
             "endpoints": [
                 {
                     "name": "show_overview",
-                    "label": "Show Collection Coverage",
+                    "label": "Collection coverage",
                     "description": "Overview of gold-standard coverage and annotation progress across all accessible collections",
                     "icon": "pie-chart",
                     "state_params": [],

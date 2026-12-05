@@ -6,7 +6,7 @@ Reviews the annotations in the open TEI document against the annotation rules th
 
 ### What it contributes
 
-- A **Review document annotations** item in the Tools menu (under "Annotation"). It always reviews the whole document with the model selected in **Tools > Inference**, also while node navigation has selected a node. It is enabled only when the open document's `teiHeader/encodingDesc/editorialDecl` contains a rule reference with `subtype="machine"` (a link to a machine-readable rules file, usually raw Markdown). Otherwise it is disabled and a tooltip explains why.
+- A **Review document annotations** item in the AI tools menu (under "Annotation"). It always reviews the whole document with the model selected in **AI tools > Model**, also while node navigation has selected a node. It is enabled only when the open document's `teiHeader/encodingDesc/editorialDecl` contains a rule reference with `subtype="machine"` (a link to a machine-readable rules file, usually raw Markdown). Otherwise it is disabled and a tooltip explains why.
 - An **Annotation auto-review** button on the focused node in the XML editor's focus mode, which reviews only that node, without a confirmation dialog. Reviews of different nodes can run at the same time, each with its own progress widget: the button is disabled and shows a spinner only on a node that is being reviewed, and on all nodes while the whole document is reviewed (this needs an editor that supports disabled focus actions, pdf-tei-editor#948). The menu item is disabled while any review of the document runs. A node review replaces only the earlier suggestions inside that node.
 - A confirmation dialog naming the provider/model that will be used, then a progress widget (minimizable, with a cancel button) that shows "part i of n" while the document is reviewed piece by piece.
 - Suggestions as info-level diagnostics in the diagnostics drawer and the editor gutter, merged with the TEI validation diagnostics. Each carries the model's rationale and a "Propose fix" button; checked suggestions can also be applied in one go with the drawer's **Apply** button, or dismissed.
@@ -30,7 +30,7 @@ The rules to review against are taken from the document, not from server configu
 
 ### Choosing and restricting models
 
-The administrator page [LLM Reviewer: models and cost](src/pte_plugin_annotation_review/docs/models-and-cost.md) in the editor's user manual (section "Choosing a language model", `manual` in `pte-plugin.json`, admins only) describes the default model, which models users can use, the include/exclude filters, cost and duration, and what to tell users when a review fails. The model is chosen in the **Tools > Inference** menu (core `inference-settings` plugin); non-admins can only select free models plus the default, which the `/review` route enforces on the server.
+The administrator page [LLM Reviewer: models and cost](src/pte_plugin_annotation_review/docs/models-and-cost.md) in the editor's user manual (section "Choosing a language model", `manual` in `pte-plugin.json`, admins only) describes the default model, which models users can use, the include/exclude filters, cost and duration, and what to tell users when a review fails. The model is chosen in the **AI tools > Model** menu (core `inference-settings` plugin); non-admins can only select free models plus the default, which the `/review` route enforces on the server.
 
 Config keys (all under `config.json`, editable in the Configuration Editor):
 
@@ -82,7 +82,7 @@ The design rationale is in `docs/superpowers/specs/2026-09-24-llm-annotation-rev
 ### Request flow
 
 ```text
-Tools > Review document annotations
+AI tools > Review document annotations
   -> confirm dialog (model label)
   -> POST /plan {xml}                       -> {chunk_count}
   -> for i in 0..n-1:
@@ -127,7 +127,7 @@ The display of the findings is core's `FindingsDisplay` of `app/src/modules/llm-
 
 - `fastapi_app/lib/llm/` - provider registry, `LLMModel` (with `free`), `LLMProviderError`, model filter, default model, `check_model_access()`.
 - `fastapi_app/routers/llm.py` - `GET /api/v1/llm/providers`, `GET`/`PUT /api/v1/llm/default-model`.
-- `app/src/plugins/inference-settings.js` - the Tools > Inference menu, default vs. session model, `getDefaultModel()` and `getModelLabel()`.
+- `app/src/plugins/inference-settings.js` - the AI tools > Model menu, default vs. session model, `getDefaultModel()` and `getModelLabel()`.
 - `app/src/plugins/progress.js` - the progress widget (`show`, `setValue`, `setLabel`, `hide`, `onCancel`).
 - `fastapi_app/lib/utils/annotation_rules_utils.py` - `extract_annotation_rule_refs()` and `fetch_rule_excerpt()`.
 

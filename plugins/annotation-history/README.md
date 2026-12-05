@@ -4,7 +4,7 @@ Shows the annotation history of a PDF document: all its TEI versions with the re
 
 ## Usage
 
-Select a document and choose "Show Annotation History" from the backend plugins menu. The history opens in a dialog as a nested table: one row per TEI version (gold versions first, then by last change) that expands to its revisions. Clicking a title opens that version. The history can be exported as CSV.
+Select a document and choose "Annotation history" from the Reports menu (chart icon). The history opens in a dialog as a nested table: one row per TEI version (gold versions first, then by last change) that expands to its revisions. Clicking a title opens that version. The history can be exported as CSV.
 
 ## Routes
 

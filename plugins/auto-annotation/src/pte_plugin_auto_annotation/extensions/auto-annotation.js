@@ -1,8 +1,8 @@
 /**
  * Auto-annotation frontend extension.
  *
- * Adds "Correct annotations in new version" to the Tools menu (annotation category): the model
- * selected in Tools > Inference corrects the review units of the open document against the
+ * Adds "Correct annotations in new version" to the AI tools menu (annotation section): the model
+ * selected in AI tools > Model corrects the review units of the open document against the
  * document's machine rules, and the result is saved as a new version of it. The work is done one
  * batch of units per request behind a cancellable progress widget. Meanwhile the document is
  * locked for the job on the server, so it opens read-only everywhere. When the new version is
@@ -296,7 +296,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     if (!targetId || this._running.has(targetId)) return;
     const model = this.getDependency('inference-settings').getDefaultModel();
     if (!model) {
-      notify('No model selected. Choose one via Tools → Inference.', 'warning', 'exclamation-triangle');
+      notify('No model selected. Choose one via AI tools → Model.', 'warning', 'exclamation-triangle');
       return;
     }
     const label = this.getDependency('inference-settings').getModelLabel(model.providerId, model.modelId) || `${model.providerId}/${model.modelId}`;
@@ -417,7 +417,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     if (!sourceId || this._running.has(sourceId)) return;
     const model = this.getDependency('inference-settings').getDefaultModel();
     if (!model) {
-      notify('No model selected. Choose one via Tools → Inference.', 'warning', 'exclamation-triangle');
+      notify('No model selected. Choose one via AI tools → Model.', 'warning', 'exclamation-triangle');
       return;
     }
     const label = this.getDependency('inference-settings').getModelLabel(model.providerId, model.modelId) || `${model.providerId}/${model.modelId}`;

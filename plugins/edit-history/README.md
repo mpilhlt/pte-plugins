@@ -15,8 +15,8 @@ Backend plugin that lists the most recent change of every TEI document in a coll
 ## Usage
 
 1. Select a collection in the application
-2. Open the "Backend Plugins" menu
-3. Select "Show Edit History" for the current collection, or "Show Edit History of All Projects"
+2. Open the "Reports" menu (chart icon) of the toolbar
+3. Select "Edit history" for the current collection, or "Edit history of all projects"
 
 If the [dashboard](../dashboard/README.md) plugin is active, its "Recent edits" box lists the ten latest changes; clicking a change opens the document, and "See all" in the box's title bar opens the edit history of all projects.
 

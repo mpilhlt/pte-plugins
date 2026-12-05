@@ -121,8 +121,8 @@ The plugin is only visible and usable when:
 1. **Enable the plugin** via environment variables or config
 2. **Set the repository path** to your local sync directory
 3. **Open a collection** in the editor
-4. **Click the plugin menu** in the toolbar
-5. **Select "Sync → Sync with Local Folder"**
+4. **Open the Tools menu** (wrench icon) in the toolbar
+5. **Select "Sync → Sync with local folder"**
 6. **Review the sync report** showing statistics and changes
 
 ## Sync Report

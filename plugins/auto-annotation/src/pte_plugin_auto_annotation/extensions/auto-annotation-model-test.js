@@ -1,7 +1,7 @@
 /**
  * Auto-annotation frontend extension: "Test model with current document".
  *
- * Adds two items to the Tools menu (inference category) for reviewers and admins:
+ * Adds two items to the AI tools menu (inference section, labelled "Model") for reviewers and admins:
  *
  * - "Test model with current document" runs the model probe on the open version: the version is the
  *   reference, and a model corrects an earlier extraction of the same document, once per batch
@@ -258,7 +258,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
     if (!guides.some(g => g.refs.some(r => r.subtype === 'machine'))) {
       return 'Requires a document whose editorialDecl has machine-readable annotation rules (a ref with subtype="machine").';
     }
-    if (!this.getDependency('inference-settings').getModels().length) return 'No model is available. Configure a provider in Tools → Inference.';
+    if (!this.getDependency('inference-settings').getModels().length) return 'No model is available. Configure a provider in AI tools → Model.';
     return '';
   }
 

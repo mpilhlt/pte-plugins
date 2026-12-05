@@ -18,7 +18,8 @@ import { performLogin } from './helpers/login-helper.js';
  * @param {Page} page
  */
 async function openDialog(page) {
-  await page.locator('sl-button[name="pluginsBtn"]').click();
+  // AI tools menu; the plug menu of cores before the task menus
+  await page.locator('sl-button[name="aiBtn"], sl-button[name="pluginsBtn"]').first().click();
   await page.locator('sl-menu-item[data-plugin-id="mpcdf-llm"][data-endpoint-name="manage"]').click();
   const frame = page.frameLocator('iframe[src*="/api/plugins/mpcdf-llm/manage"]');
   await expect(frame.locator('h2').first()).toContainText('My MPCDF endpoints', { timeout: 10000 });

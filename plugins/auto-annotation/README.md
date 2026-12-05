@@ -4,7 +4,7 @@ Automated annotation of TEI documents produced by any extractor: an LLM corrects
 
 It contains:
 
-- the **Correct annotations in new version** action in the editor's Tools menu, which corrects the open document with one model and saves the result as a new version;
+- the **Correct annotations in new version** action in the editor's AI tools menu, which corrects the open document with one model and saves the result as a new version;
 - the **Transfer annotations from another version** action in the same menu, which applies the annotation decisions of another version of the document to the text of the open one, e.g. after text recognition replaced the PDF's text layer, and saves the result as a new version;
 - the **model probe**, which measures how well a single model corrects the annotation of gold documents, and how that changes with the number of review units sent in one request; in the editor as **Test model with current document** in the Tools menu, and as a command line tool;
 - the **annotation pipeline**, which annotates documents or a whole collection with two models and an arbiter and saves the result as a new version.
@@ -20,9 +20,9 @@ The sections below are the technical reference: locking, batching, checks, the r
 
 ## Correct annotations in new version
 
-The Tools menu item (section "Annotation") is for annotators, reviewers and admins. It is enabled when the open document's `editorialDecl` has a machine-readable rule reference (`subtype="machine"`).
+The AI tools menu item (section "Annotation") is for annotators, reviewers and admins. It is enabled when the open document's `editorialDecl` has a machine-readable rule reference (`subtype="machine"`).
 
-1. After a confirmation naming the model selected in **Tools > Inference**, unsaved changes are saved and the document becomes read-only.
+1. After a confirmation naming the model selected in **AI tools > Model**, unsaved changes are saved and the document becomes read-only.
 2. The server takes over the document's lock from the user's session and holds it under the job's id (`auto-annotation:<job id>`), so the document opens read-only everywhere, also when the user returns to it in the same tab. The lock is refreshed with every request and every 30 seconds; if the browser tab is closed, it expires like any other lock. The action is refused while another user edits the document, and for gold versions.
 3. The review units of the variant (its `reviewUnits` path) are sent to the model in batches of 16 units, one request per batch, with split-and-retry of failing batches and retries as in the pipeline. A progress widget shows how many units are done and changed; it can be minimized and cancelled.
 4. Units take the model's proposal if it passes the checks (well-formed, same outermost element, text unchanged); otherwise they keep the original. For segmenting variants, text may move between neighbouring units of a batch.
@@ -35,7 +35,7 @@ Documents reviewed by page (zone documents, see [Zone documents](#zone-documents
 
 ## Transfer annotations from another version
 
-The second Tools menu item (section "Annotation") applies the annotation of an earlier version (the source) to the open version (the target), typically a new extraction after the PDF's text layer was replaced by text recognition. The target's text is never changed. The item has the same requirements as "Correct annotations in new version" and is also disabled for gold versions and when the document has no other version of the same variant.
+The second AI tools menu item (section "Annotation") applies the annotation of an earlier version (the source) to the open version (the target), typically a new extraction after the PDF's text layer was replaced by text recognition. The target's text is never changed. The item has the same requirements as "Correct annotations in new version" and is also disabled for gold versions and when the document has no other version of the same variant.
 
 1. A dialog asks for the source (the other versions of the same document and variant; preselected: the gold version, else the most recently changed annotated version) and whether to mark the units where the model disagrees with the source's decisions. For the selected source it shows how many units are copied, sent to the model or kept as extracted.
 2. The server aligns the texts of the two versions by character (words first, then the characters inside differing words; `alignment.py`; ligatures, long s, soft hyphens and similar characters compare as their plain forms). It refuses when less than half of the source's text is found in the target.
@@ -51,12 +51,12 @@ Locking, progress, cancelling and saving a partial result work as in [Correct an
 
 ## Test model with current document
 
-Two items in the Tools menu (section "Inference") run the model probe in the editor. They are shown to reviewers and admins only.
+Two items in the AI tools menu (section "Model") run the model probe in the editor. They are shown to reviewers and admins only.
 
 **Test model with current document** tests a model on the open version. That version is the reference that the model's corrections are scored against, and the model corrects an earlier extraction of the same document, chosen as by the probe's `--doc` (see below). The item is disabled when no document is open, when the document has no machine-readable rule reference, or when no model is available.
 
 1. If the open version is not a gold version, a warning asks for confirmation, since the scores are then measured against annotations that may contain errors.
-2. A form asks for the model (preselected: the default model of Tools > Inference), the batch sizes (`units:1` to `units:32`, plus further `units:N` or `chars:N` specs; for zone documents `pages:1` to `pages:all`), the output modes, the repetitions, the requests in parallel, the retries, the temperature, a limit to the first units for a quick test, the version to correct (automatic or another version of the same variant), and whether to start even if the model is reported as busy. It shows the number of runs: batch sizes × modes × repetitions, each sending all units once.
+2. A form asks for the model (preselected: the default model of AI tools > Model), the batch sizes (`units:1` to `units:32`, plus further `units:N` or `chars:N` specs; for zone documents `pages:1` to `pages:all`), the output modes, the repetitions, the requests in parallel, the retries, the temperature, a limit to the first units for a quick test, the version to correct (automatic or another version of the same variant), and whether to start even if the model is reported as busy. It shows the number of runs: batch sizes × modes × repetitions, each sending all units once.
 3. The server checks the parameters, the model (access, key, busy status) and the documents, and starts the test as a job of the worker that received the request. Errors open an error alert. A message confirms the start, and a minimized progress widget shows the runs done; its cancel button stops the test after the request under way. Each user can run one test at a time.
 4. When the test is done or was cancelled after a finished run, its results open in the plugin result dialog. Errors (all requests of a run failed, the server restarted) open an error alert, and the results of the finished runs are kept.
 
@@ -187,13 +187,13 @@ The modules `plugin.py`, `routes.py`, `sources.py`, `models.py`, `annotation.py`
 | `alignment.py` | Character alignment of two texts that differ, by words, then by characters |
 | `transfer.py` | Transferring the annotation of another version: plan per unit (copied, model, unmatched), prompts with the source's fragment, doubts, checks of the results |
 | `correction_routes.py` | Routes of the "Correct annotations in new version" and "Transfer annotations from another version" actions, the job's lock (server) |
-| `extensions/auto-annotation.js` | The two Tools menu actions (frontend extension) |
+| `extensions/auto-annotation.js` | The two AI tools menu actions (frontend extension) |
 | `probe_store.py` | Storage of the editor's model tests: run directories, status, heartbeat, result files |
 | `probe_job.py` | Running a model test as a server job, cancelling it |
 | `probe_compare.py` | Comparing stored tests: other documents of the model (pooled scores), other models on the document |
 | `probe_views.py` | Result pages of the model tests |
 | `probe_routes.py` | Routes of "Test model with current document" (server) |
-| `extensions/auto-annotation-model-test.js` | The Tools menu items "Test model with current document" and "Model test results" (frontend extension) |
+| `extensions/auto-annotation-model-test.js` | The AI tools menu items "Test model with current document" and "Model test results" (frontend extension) |
 | `cli_common.py` | Connection options of the CLIs |
 | `api_client.py` | HTTP client and `ServerChatClient` for the CLI |
 | `probe.py` | The model probe CLI |
@@ -201,7 +201,7 @@ The modules `plugin.py`, `routes.py`, `sources.py`, `models.py`, `annotation.py`
 
 ## Routes
 
-For annotators, reviewers and admins, used by the Tools menu action (`<job>` is `{"job_id", "stable_id"}`):
+For annotators, reviewers and admins, used by the AI tools menu action (`<job>` is `{"job_id", "stable_id"}`):
 
 - `POST /api/plugins/auto-annotation/correct/start` `{"stable_id", "provider_id", "model_id", "batch"}`: checks the version and the model, takes over the lock and returns the job id, the number of units, what they are (`unit_name`: `units`, or `pages` for zone documents) and the unit indices of each batch; 423 if another session holds the lock, 422 for a zone document without layout. `batch` defaults to `units:16`, for zone documents `pages:4`.
 - `POST /api/plugins/auto-annotation/correct/batch` `{<job>, "provider_id", "model_id", "units", "retries"}`: corrects the given units; per unit its status and the corrected XML if it changed (for the pages of zone documents: their label changes in the line form). A failed request is reported in `error`. 409 if the job no longer holds the lock.

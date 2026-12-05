@@ -1,6 +1,6 @@
 # Anthropic Claude LLM Plugin
 
-Registers Anthropic's Claude API as a provider in the core LLM provider registry (`fastapi_app/lib/llm/`), so Claude models can be selected wherever the registry is used (for example Tools > Default Model, the [Annotation Review](../annotation_review/README.md) plugin and the [LLamore extractor](../llamore_extractor/README.md)).
+Registers Anthropic's Claude API as a provider in the core LLM provider registry (`fastapi_app/lib/llm/`), so Claude models can be selected wherever the registry is used (for example AI tools > Model, the [Annotation Review](../annotation_review/README.md) plugin and the [LLamore extractor](../llamore_extractor/README.md)).
 
 The plugin has no menu entries or routes of its own.
 

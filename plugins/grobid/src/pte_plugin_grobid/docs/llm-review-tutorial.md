@@ -5,7 +5,7 @@ The LLM Reviewer lets a language model read a GROBID training document and sugge
 You need:
 
 - a GROBID training document that you can edit, for example a personal version of the gold version,
-- a language model chosen under **Tools > Inference > Default Model**. If the menu lists no model, ask your administrator to set up a model provider.
+- a language model chosen under **AI tools > Model**. If the menu lists no model, ask your administrator to set up a model provider.
 
 ## 1. Start every step with a new version
 
@@ -42,11 +42,11 @@ The LLM Reviewer reviews segmentation documents (`grobid.training.segmentation`)
 
    *The page breaks are inserted where each PDF page starts.*
 
-If the enhancement says that the feature file is missing or does not match, the editor no longer has GROBID's layout information of this extraction, for example because the cache was cleared. Fetch it again with **Reload Feature File** in the plugins menu of the **Tools** group (reviewers only). This only downloads GROBID's layout information again; your annotations are not touched. Then run **Insert page breaks** again.
+If the enhancement says that the feature file is missing or does not match, the editor no longer has GROBID's layout information of this extraction, for example because the cache was cleared. Fetch it again with **Reload feature file** in the **GROBID** section of the **Tools** menu (reviewers only). This only downloads GROBID's layout information again; your annotations are not touched. Then run **Insert page breaks** again.
 
-![The plugins menu of the Tools group with the entries Download GROBID Training Data and, under GROBID, Reload Feature File](images/reload-feature-file-menu.png)
+![The Tools menu with the sections Document rules, PDF text layer, GROBID (Download training data, Import training data, Reload feature file) and Schema](images/reload-feature-file-menu.png)
 
-*Reload Feature File restores the layout information.*
+*Reload feature file restores the layout information.*
 
 ## 3. Choose the parts to review
 
@@ -87,7 +87,7 @@ The model can be wrong. Check every suggestion against the PDF and the annotatio
 
 If you spot errors of the text recognition on the page, such as misread letters or garbled footnote numbers, click **OCR auto-corrections**: the model suggests corrections of the text, which you accept or dismiss in the same way. The button of the page then becomes **Write text corrections to PDF**, which writes the accepted corrections of the page into the text layer of the PDF within seconds, without creating a new version. See [Editing with a Language Model](https://github.com/mpilhlt/pdf-tei-editor/blob/main/docs/user-manual/llm-editing-workflow.md) in the user manual.
 
-**Tools > Annotation > Review document annotations** reviews the whole document in one go. This is handy for short documents, but for long ones the review by parts is easier to check.
+**AI tools > Annotation > Review document annotations** reviews the whole document in one go. This is handy for short documents, but for long ones the review by parts is easier to check.
 
 ## 5. Save and continue
 

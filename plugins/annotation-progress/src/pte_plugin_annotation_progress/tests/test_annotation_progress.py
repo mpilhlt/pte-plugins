@@ -41,7 +41,7 @@ class TestAnnotationProgressPlugin(unittest.TestCase):
 
         endpoint = metadata["endpoints"][0]
         self.assertEqual(endpoint["name"], "show_progress")
-        self.assertEqual(endpoint["label"], "Show Annotation Progress")
+        self.assertEqual(endpoint["label"], "Annotation progress")
         self.assertIn("collection", endpoint["state_params"])
         self.assertIn("variant", endpoint["state_params"])
         self.assertTrue(endpoint["url_openable"])

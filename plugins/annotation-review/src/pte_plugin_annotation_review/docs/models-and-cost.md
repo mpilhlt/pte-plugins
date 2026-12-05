@@ -1,10 +1,10 @@
 # LLM Reviewer: models and cost
 
-This page is for administrators. It describes how to control which language models the LLM Reviewer (**Tools** > **Review document annotations** and the **Annotation auto-review** button in focus mode) can use, what a review costs, and what to tell users when a review fails. How users choose a model is described in [Choosing a language model](https://github.com/mpilhlt/pdf-tei-editor/blob/main/docs/user-manual/language-models.md).
+This page is for administrators. It describes how to control which language models the LLM Reviewer (**AI tools** > **Review document annotations** and the **Annotation auto-review** button in focus mode) can use, what a review costs, and what to tell users when a review fails. How users choose a model is described in [Choosing a language model](https://github.com/mpilhlt/pdf-tei-editor/blob/main/docs/user-manual/language-models.md).
 
 ## The default model
 
-The LLM Reviewer uses the model that is selected under **Tools** > **Inference**. When you select a model there as an administrator, the editor asks whether to make it the default model for all users. Choose a model that is good enough for the review and affordable for the number of documents your users review: the default model is the one model that users who are not administrators can use even if it costs money.
+The LLM Reviewer uses the model that is selected under **AI tools** > **Model**. When you select a model there as an administrator, the editor asks whether to make it the default model for all users. Choose a model that is good enough for the review and affordable for the number of documents your users review: the default model is the one model that users who are not administrators can use even if it costs money.
 
 ## Which models users can use
 
@@ -18,7 +18,7 @@ The server checks this on every review, not only in the menu.
 
 ## Restricting the models
 
-Two settings in the **Configuration Editor** (**Tools** menu) limit the models of providers that run on a shared key. Search for `llm.model-filter`:
+Two settings in the **Configuration Editor** (**Admin** menu) limit the models of providers that run on a shared key. Search for `llm.model-filter`:
 
 ![The Configuration Editor filtered by "llm.model-filter", with the settings llm.model-filter.exclude, set to "Flash", "Opus", and llm.model-filter.include, which is empty](images/model-filter-config.png)
 

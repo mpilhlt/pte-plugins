@@ -6,7 +6,7 @@ The MPCDF terms of use do not allow sharing an account, so every user logs in wi
 
 ## Opening the page
 
-Open the plugins menu (plug icon) in the toolbar and choose **My MPCDF endpoints** in the **Inference** section. The page has three parts for every user, numbered in the order you use them.
+Open the **AI tools** menu (stars icon) in the toolbar and choose **My MPCDF endpoints** in the **Model** section. The page has three parts for every user, numbered in the order you use them.
 
 ![The page "My MPCDF endpoints": under "1. MPCDF session" the line "Logged in as alice" with the button Log out; under "2. Start" the preset llama-3.3-70b, "Keep alive until" 06:00 PM, the hint about the missing Hugging Face read token and the progress "submitting", "queued"; under "3. My endpoints" the endpoint of the preset with the status Queued and the button Cancel](images/user-page.png)
 

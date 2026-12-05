@@ -75,7 +75,7 @@ async def backfill_options(
     user: dict[str, Any] = Depends(require_admin_user),
 ) -> HTMLResponse:
     """
-    Options dialog for the collection backfill (admin only), opened from the plugin menu entry.
+    Options dialog for the collection backfill (admin only), opened from the Admin menu entry.
     """
     import html
 
