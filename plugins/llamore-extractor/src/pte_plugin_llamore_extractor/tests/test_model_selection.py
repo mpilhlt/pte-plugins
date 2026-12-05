@@ -43,6 +43,11 @@ class FakeProvider(LLMProvider):
         return RESPONSE
 
 
+def unwrap(provider: LLMProvider) -> LLMProvider:
+    """The registered provider behind the metered wrapper that cores with usage stats return (plugin API 1.13)."""
+    return getattr(provider, "inner", provider)
+
+
 class RegistryTestCase(unittest.TestCase):
     def setUp(self):
         LLMProviderRegistry.reset_instance()
@@ -84,16 +89,19 @@ class TestResolveModel(RegistryTestCase):
 
         provider, model_id = LLamoreExtractor._resolve_model({"provider_id": "kisski", "model_id": "m1", "username": "alice"})
 
-        self.assertIs(provider, self.kisski)
+        self.assertIs(unwrap(provider), self.kisski)
         self.assertEqual(model_id, "m1")
-        mock_check.assert_called_once_with(self.kisski, "m1", user)
+        mock_check.assert_called_once()
+        checked_provider, checked_model, checked_user = mock_check.call_args.args
+        self.assertIs(unwrap(checked_provider), self.kisski)
+        self.assertEqual((checked_model, checked_user), ("m1", user))
 
     def test_falls_back_to_default_model(self, mock_default, mock_auth, mock_check):
         mock_default.return_value = ("google", "gemini-x")
 
         provider, model_id = LLamoreExtractor._resolve_model({"username": "alice"})
 
-        self.assertIs(provider, self.google)
+        self.assertIs(unwrap(provider), self.google)
         self.assertEqual(model_id, "gemini-x")
 
     def test_error_without_any_model(self, mock_default, mock_auth, mock_check):
