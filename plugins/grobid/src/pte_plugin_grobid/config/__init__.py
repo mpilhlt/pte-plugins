@@ -24,7 +24,7 @@ from pte_plugin_grobid.config.content_locations import VARIANT_CONTENT_LOCATIONS
 from pte_plugin_grobid.config.form_options import FORM_OPTIONS, FormOptions
 from pte_plugin_grobid.config.navigation import NAVIGATION_XPATH, NavigationXPath
 from pte_plugin_grobid.config.review_units import REVIEW_UNITS, SEGMENTING_VARIANTS, ZONE_FALLBACK_UNIT_PATH, ZONE_LABELS, ReviewUnits, ZoneLabels
-from pte_plugin_grobid.config.variants import PROCESSING_FLAVORS, SUPPORTED_VARIANTS
+from pte_plugin_grobid.config.variants import PROCESSING_FLAVORS, SUPPORTED_VARIANTS, VARIANT_INFO
 
 logger = logging.getLogger(__name__)
 
@@ -229,6 +229,11 @@ VARIANT_MODEL_PATHS: dict[str, str] = {
 def get_supported_variants() -> list[str]:
     """Return list of supported GROBID training variants."""
     return SUPPORTED_VARIANTS.copy()
+
+
+def get_variant_info() -> dict[str, dict[str, str]]:
+    """Return the label and description of each variant, for the Model Variant menu."""
+    return copy.deepcopy(VARIANT_INFO)
 
 
 def get_processing_flavors() -> list[str]:

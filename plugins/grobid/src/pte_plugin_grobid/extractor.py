@@ -29,6 +29,7 @@ from pte_plugin_grobid.config import (
     get_segmenting_variants,
     get_schema_url,
     get_supported_variants,
+    get_variant_info,
     is_grobid_cache_disabled,
 )
 from pte_plugin_grobid.hf_space import check_space_running
@@ -102,6 +103,7 @@ class GrobidTrainingExtractor(BaseExtractor):
             "input": ["pdf"],
             "output": ["tei-document"],
             "variants": get_supported_variants(),
+            "variantInfo": get_variant_info(),
             "options": get_form_options(),
             "navigation_xpath": get_navigation_xpath(),
             "annotationGuides": get_annotation_guides(),
