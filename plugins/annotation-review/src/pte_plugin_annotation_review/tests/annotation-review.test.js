@@ -55,7 +55,7 @@ function buildExtension(opts = {}) {
   ext._deps = {
     tools: { addMenuItems: (items, category) => menuAdds.push({ items, category }) },
     progress: {
-      show: (id, o) => { progressOpts.show = o; progressCalls.push(['show', o.label]); },
+      show: (id, o) => { progressOpts.show = o; progressOpts.ids = [...(progressOpts.ids ?? []), id]; progressCalls.push(['show', o.label]); },
       setValue: (id, v) => progressCalls.push(['value', v]),
       setLabel: (id, l) => progressCalls.push(['label', l]),
       hide: () => progressCalls.push(['hide']),
@@ -922,5 +922,112 @@ describe('plan request', () => {
     });
     assert.strictEqual(await ext.review(), null);
     assert.match(notifyCalls.at(-1)[0], /not well-formed/);
+  });
+});
+
+describe('concurrent node reviews', () => {
+  const rules = [{ category: 'p', refs: [{ target: 'x', contentType: null, subtype: 'machine' }] }];
+  const docText = '<TEI><text><bibl>One AAA</bibl><bibl>Two BBB</bibl></text></TEI>';
+  /** @param {string} xpath */
+  const rangeOf = (xpath) => {
+    const needle = xpath.endsWith('[1]') ? '<bibl>One AAA</bibl>' : '<bibl>Two BBB</bibl>';
+    const from = docText.indexOf(needle);
+    return { from, to: from + needle.length };
+  };
+
+  /** A review stub that waits until released, per node. */
+  function pendingReviews(ext) {
+    /** @type {Map<string|null, (findings: any[]) => void>} */
+    const release = new Map();
+    ext.review = (override, hooks) => new Promise(resolve => {
+      release.set(hooks.xpath, (findings) => {
+        hooks.onProgress?.(1, 1, findings);
+        resolve(findings);
+      });
+    });
+    return release;
+  }
+
+  async function setup() {
+    const state = { xml: 'doc', xpath: '//tei:bibl[1]' };
+    const built = buildExtension({ state, getEditorialDeclGuides: () => rules, defaultModel: { providerId: 'p', modelId: 'm' }, docText });
+    built.ext._deps.xmleditor.getRangeByXpath = rangeOf;
+    await built.ext.start();
+    built.handlers.editorReady();
+    return { ...built, state, release: pendingReviews(built.ext) };
+  }
+
+  it('disables the button only on the node being reviewed, and the menu item while any review runs', async () => {
+    const { ext, state, focusActions, menuAdds, release } = await setup();
+    const first = ext.runReview();
+    assert.strictEqual(focusActions['annotation-review'].disabled, true);
+    assert.strictEqual(menuAdds[0].items[0].disabled, true);
+    state.xpath = '//tei:bibl[2]';
+    ext.onXpathChange(state.xpath);
+    assert.notStrictEqual(focusActions['annotation-review'].disabled, true);
+    state.xpath = '//tei:bibl[1]';
+    ext.onXpathChange(state.xpath);
+    assert.strictEqual(focusActions['annotation-review'].disabled, true);
+    release.get('//tei:bibl[1]')([]);
+    await first;
+    assert.notStrictEqual(focusActions['annotation-review'].disabled, true);
+    assert.strictEqual(menuAdds[0].items[0].disabled, false);
+  });
+
+  it('runs reviews of different nodes at the same time, in their own progress widgets', async () => {
+    const { ext, state, release, progressOpts, focusActions, menuAdds } = await setup();
+    const first = ext.runReview();
+    state.xpath = '//tei:bibl[2]';
+    const second = ext.runReview();
+    assert.deepStrictEqual([...release.keys()], ['//tei:bibl[1]', '//tei:bibl[2]']);
+    assert.deepStrictEqual(progressOpts.ids, ['annotation-review', 'annotation-review-2']);
+    // the same node is not reviewed twice
+    await ext.runReview();
+    assert.strictEqual(release.size, 2);
+    release.get('//tei:bibl[1]')([{ id: 0, old: 'AAA', new: 'a', rationale: 'r1' }]);
+    await first;
+    // the second node is still under review
+    assert.strictEqual(focusActions['annotation-review'].disabled, true);
+    release.get('//tei:bibl[2]')([{ id: 0, old: 'BBB', new: 'b', rationale: 'r2' }]);
+    await second;
+    assert.notStrictEqual(focusActions['annotation-review'].disabled, true);
+    assert.strictEqual(menuAdds[0].items[0].disabled, false);
+    // the findings of both nodes are kept
+    assert.deepStrictEqual(ext._display.findings.map(f => f.rationale), ['r1', 'r2']);
+  });
+
+  it('a node review replaces only the earlier findings in its node', async () => {
+    const { ext, release } = await setup();
+    ext.showFindings([{ id: 0, old: 'AAA', new: 'a', rationale: 'old1' }, { id: 1, old: 'BBB', new: 'b', rationale: 'old2' }], false);
+    const run = ext.runReview();
+    release.get('//tei:bibl[1]')([]);
+    await run;
+    assert.deepStrictEqual(ext._display.findings.map(f => f.rationale), ['old2']);
+  });
+
+  it('does not start a node review while the whole document is reviewed', async () => {
+    const { ext, release, focusActions } = await setup();
+    const whole = ext.runReview(undefined, { wholeDocument: true });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepStrictEqual([...release.keys()], [null]);
+    assert.strictEqual(focusActions['annotation-review'].disabled, true);
+    await ext.runReview();
+    assert.strictEqual(release.size, 1);
+    release.get(null)([]);
+    await whole;
+  });
+});
+
+describe('chunk position after concurrent edits', () => {
+  it('finds the chunk in the current text when the header changed meanwhile', () => {
+    const { ext } = buildExtension();
+    const sent = '<TEI><teiHeader/><text><body>Page one</body></text></TEI>';
+    const now = '<TEI><teiHeader><revisionDesc/></teiHeader><text><body>Page one</body></text></TEI>';
+    const start = sent.indexOf('<body>');
+    const end = sent.indexOf('</text>');
+    assert.deepStrictEqual(ext._chunkRange(sent, sent, start, end), { start, end });
+    const moved = ext._chunkRange(sent, now, start, end);
+    assert.strictEqual(now.slice(moved.start, moved.end), sent.slice(start, end));
+    assert.strictEqual(ext._chunkRange(sent, '<TEI/>', start, end), undefined);
   });
 });

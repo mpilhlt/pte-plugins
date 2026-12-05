@@ -66,6 +66,11 @@ class TestAvailability(RegistryTestCase):
         self.assertTrue(info["uses_inference_model"])
 
 
+def _unwrap(provider):
+    """The registered provider behind the registry's usage-metering wrapper (core's MeteredProvider), if any."""
+    return getattr(provider, "inner", provider)
+
+
 @patch(f"{EXTRACTOR_MODULE}.check_model_access")
 @patch(f"{EXTRACTOR_MODULE}.get_auth_manager")
 @patch(f"{EXTRACTOR_MODULE}.get_default_model")
@@ -84,16 +89,19 @@ class TestResolveModel(RegistryTestCase):
 
         provider, model_id = LLamoreExtractor._resolve_model({"provider_id": "kisski", "model_id": "m1", "username": "alice"})
 
-        self.assertIs(provider, self.kisski)
+        self.assertIs(_unwrap(provider), self.kisski)
         self.assertEqual(model_id, "m1")
-        mock_check.assert_called_once_with(self.kisski, "m1", user)
+        mock_check.assert_called_once()
+        checked_provider, checked_model, checked_user = mock_check.call_args.args
+        self.assertIs(_unwrap(checked_provider), self.kisski)
+        self.assertEqual((checked_model, checked_user), ("m1", user))
 
     def test_falls_back_to_default_model(self, mock_default, mock_auth, mock_check):
         mock_default.return_value = ("google", "gemini-x")
 
         provider, model_id = LLamoreExtractor._resolve_model({"username": "alice"})
 
-        self.assertIs(provider, self.google)
+        self.assertIs(_unwrap(provider), self.google)
         self.assertEqual(model_id, "gemini-x")
 
     def test_error_without_any_model(self, mock_default, mock_auth, mock_check):
