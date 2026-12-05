@@ -117,7 +117,7 @@ node tests/e2e-runner.js --plugin-tests ../pte-plugins
 
 JavaScript tests that need the editor's test helpers import them through [scripts/core.js](scripts/core.js).
 
-CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)) runs all of this against the editor's `devel` branch.
+CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)) runs all of this against the editor's `devel` branch: the unit and API tests in one job, the E2E tests in 4 parallel jobs (`node tests/e2e-runner.js --plugin-tests ../pte-plugins --shard N/4`, split by file, each with its own server). The editor setup shared by these jobs is the local action [.github/actions/setup-editor](.github/actions/setup-editor/action.yml).
 
 ## Adding a plugin
 
