@@ -652,7 +652,7 @@ def _extract_annotation_info(xml_content: str, file_metadata) -> dict | None:
 
 
 # Lines connecting superseded versions to the current versions of their history, as in the
-# "Target XML" and "Compare with version" menus of the app (app/web/app.css)
+# "Target XML" and "Compare with version" menus of the app (app/public/app.css)
 LINEAGE_CSS = """
     .lineage {
         --lineage-x: 0.6em;
