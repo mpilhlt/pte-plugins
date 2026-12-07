@@ -193,12 +193,20 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     const xmleditor = this.getDependency('xmleditor');
     xmleditor.on('editorReady', () => this._updateMenuState());
     this._updateMenuState();
-
     // services.load() loads the editor content before it sets `state.xml`, so the restore
     // usually happens in onXmlChange(); attach() also restores on editorAfterLoad
     this._display.attach();
+  }
+
+  /**
+   * Startup phase `documentsLoaded`: restores the findings of the document restored at startup
+   * and checks its layout.
+   * @returns {Promise<void>}
+   */
+  async documentsLoaded() {
+    this._updateMenuState();
     this._display.restore(this.state?.xml || null);
-    this._checkLayout();
+    await this._checkLayout();
   }
 
   /**

@@ -178,6 +178,14 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     this.getDependency('tools').addMenuItems([item, transfer], 'annotation');
     this.getDependency('xmleditor').on('editorReady', () => this._updateMenuState());
     this._updateMenuState();
+  }
+
+  /**
+   * Startup phase `documentsLoaded`: checks the layout of the document restored at startup.
+   * @returns {Promise<void>}
+   */
+  async documentsLoaded() {
+    this._updateMenuState();
     await this._checkLayout();
   }
 

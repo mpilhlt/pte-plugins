@@ -18,7 +18,11 @@ export default class ArchivalHtmlViewExtension extends FrontendExtensionPlugin {
     super(context, { name: 'archival-edition-html-view', deps: ['xsl-viewer'] });
   }
 
-  async start() {
+  /**
+   * Startup phase `authenticated`: loads the stylesheet and registers the view with the XSL viewer.
+   * @returns {Promise<void>}
+   */
+  async authenticated() {
     try {
       const xslDoc = new DOMParser().parseFromString(await this.fetchText(XSLT_URL), 'application/xml');
       const parseError = xslDoc.querySelector('parsererror');

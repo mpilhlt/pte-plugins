@@ -219,6 +219,14 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
     this.getDependency('inference-settings').onProvidersChange?.(() => this._updateMenuState());
     this.getDependency('xmleditor').on?.('editorReady', () => this._updateMenuState());
     this._updateMenuState();
+  }
+
+  /**
+   * Startup phase `authenticated`: resumes tracking the running model tests, which needs a login.
+   * @returns {Promise<void>}
+   */
+  async authenticated() {
+    this._updateMenuState();
     await this._resumeJobs();
   }
 
