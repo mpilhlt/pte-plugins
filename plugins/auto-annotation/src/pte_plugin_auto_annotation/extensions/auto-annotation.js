@@ -147,7 +147,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'auto-annotation', deps: ['xmleditor', 'tools'] });
+    super(context, { name: 'auto-annotation', deps: ['xmleditor', 'tools'], lazyDeps: ['acl-utils', 'client', 'dialog', 'file-selection', 'inference-settings', 'progress', 'services', 'sl-utils', 'tei-utils', 'unit-review'] });
     /** @type {HTMLElement|undefined} The Tools-menu item, created in start(). */
     this._menuItem = undefined;
     /** @type {HTMLElement|undefined} The Tools-menu item of the transfer, created in start(). */

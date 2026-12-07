@@ -87,7 +87,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'annotation-review', deps: ['xmleditor', 'tools'] });
+    super(context, { name: 'annotation-review', deps: ['xmleditor', 'tools'], lazyDeps: ['client', 'dialog', 'inference-settings', 'lint-utils', 'llm-findings', 'progress', 'session-storage', 'sl-utils', 'tei-utils', 'unit-review'] });
     /** @type {FindingsDisplay|undefined} Created on first use, see _display. */
     this._findingsDisplay = undefined;
     /** @type {HTMLElement|undefined} The Tools-menu item, created in start(). */

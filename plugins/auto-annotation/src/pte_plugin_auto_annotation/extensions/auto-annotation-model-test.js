@@ -189,7 +189,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'auto-annotation-model-test', deps: ['tools', 'inference-settings', 'xmleditor'] });
+    super(context, { name: 'auto-annotation-model-test', deps: ['tools', 'inference-settings', 'xmleditor'], lazyDeps: ['acl-utils', 'backend-plugins', 'client', 'dialog', 'progress', 'sl-utils', 'tei-utils'] });
     /** @type {HTMLElement|undefined} */
     this._testItem = undefined;
     /** @type {HTMLElement|undefined} */

@@ -31,7 +31,7 @@ const MAX_ROWS = 3;
 
 export default class EditHistoryDashboardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'edit-history-dashboard', deps: ['backend-plugins'] });
+    super(context, { name: 'edit-history-dashboard', deps: ['backend-plugins'], lazyDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];
