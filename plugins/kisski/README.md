@@ -232,8 +232,9 @@ plugins/kisski/src/pte_plugin_kisski/
 ├── cache.py             # PDF image extraction utilities
 ├── models-and-api.md    # API documentation
 └── tests/
-    ├── .env.test        # Test environment
-    └── test_extract.test.js  # Integration tests
+    └── integration/
+        ├── .env.test        # Test environment
+        └── test_extract.integration.test.js  # Integration tests
 ```
 
 ## Error Handling

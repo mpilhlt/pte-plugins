@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev:install": "node scripts/dev-install.js",
-    "test": "node --test --experimental-test-module-mocks --disable-warning=ExperimentalWarning \"plugins/*/src/*/tests/*.test.js\" \"plugins/*/src/*/tests/*.test.mjs\" \"scripts/release/tests/*.test.js\""
+    "test": "node --test --experimental-test-module-mocks --disable-warning=ExperimentalWarning \"plugins/*/src/*/tests/*.test.js\" \"scripts/release/tests/*.test.js\""
   },
   "devDependencies": {
     "@semantic-release/commit-analyzer": "^13.0.1",

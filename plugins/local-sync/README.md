@@ -245,7 +245,7 @@ node tests/backend-test-runner.js --test-dir ../pte-plugins/plugins/local-sync/s
 - Plugin availability checks
 - Filesystem updates with and without backups
 
-**Integration tests** (`test_sync_api.test.js`):
+**Integration tests** (`test_sync_api.integration.test.js`):
 
 - Plugin availability and authentication
 - Filesystem → Collection sync scenarios:
