@@ -147,7 +147,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'auto-annotation', deps: ['xmleditor', 'tools'] });
+    super(context, { name: 'auto-annotation', deps: ['xmleditor', 'tools'], lazyDeps: ['acl-utils', 'client', 'dialog', 'file-selection', 'inference-settings', 'progress', 'services', 'sl-utils', 'tei-utils', 'unit-review'] });
     /** @type {HTMLElement|undefined} The Tools-menu item, created in start(). */
     this._menuItem = undefined;
     /** @type {HTMLElement|undefined} The Tools-menu item of the transfer, created in start(). */
@@ -175,8 +175,17 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     transfer.disabled = true;
     transfer.addEventListener('click', () => this.runTransfer());
     this._transferItem = transfer;
-    this.getDependency('tools').addMenuItems([item, transfer], 'annotation');
+    // order: before "Review document annotations" (annotation-review), whichever extension starts first
+    this.getDependency('tools').addMenuItems([item, transfer], 'annotation', { order: 10 });
     this.getDependency('xmleditor').on('editorReady', () => this._updateMenuState());
+    this._updateMenuState();
+  }
+
+  /**
+   * Startup phase `documentsLoaded`: checks the layout of the document restored at startup.
+   * @returns {Promise<void>}
+   */
+  async documentsLoaded() {
     this._updateMenuState();
     await this._checkLayout();
   }

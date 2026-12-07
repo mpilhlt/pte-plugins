@@ -557,7 +557,7 @@ export function dismissKey(diagnostic, doc) {
 export default class GrobidSyncExtension extends FrontendExtensionPlugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'grobid-sync', deps: ['xmleditor'] });
+    super(context, { name: 'grobid-sync', deps: ['xmleditor'], lazyDeps: ['lint-utils'] });
   }
 
   /**

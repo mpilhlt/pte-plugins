@@ -45,13 +45,11 @@ class TestRevisionFeedPlugin(unittest.TestCase):
             os.environ.pop("REVISION_FEED_INCLUDED_STATUSES", None)
             RevisionFeedPlugin()
 
-        mock_config.set.assert_called_once_with(
-            "plugin.revision-feed.included-statuses",
-            ["draft", "review", "published"],
-            allowed_values=None,
-            description="Lifecycle statuses whose revisionDesc changes appear in the revision feed",
-            masked=None,
-        )
+        # Only the key, the default and the description: the core adds keyword arguments over time
+        mock_config.set.assert_called_once()
+        args, kwargs = mock_config.set.call_args
+        self.assertEqual(args, ("plugin.revision-feed.included-statuses", ["draft", "review", "published"]))
+        self.assertEqual(kwargs["description"], "Lifecycle statuses whose revisionDesc changes appear in the revision feed")
 
 
 if __name__ == "__main__":

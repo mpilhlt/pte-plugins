@@ -189,7 +189,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'auto-annotation-model-test', deps: ['tools', 'inference-settings', 'xmleditor'] });
+    super(context, { name: 'auto-annotation-model-test', deps: ['tools', 'inference-settings', 'xmleditor'], lazyDeps: ['acl-utils', 'backend-plugins', 'client', 'dialog', 'progress', 'sl-utils', 'tei-utils'] });
     /** @type {HTMLElement|undefined} */
     this._testItem = undefined;
     /** @type {HTMLElement|undefined} */
@@ -218,6 +218,14 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
     this.getDependency('tools').addMenuItems([test, results], 'inference');
     this.getDependency('inference-settings').onProvidersChange?.(() => this._updateMenuState());
     this.getDependency('xmleditor').on?.('editorReady', () => this._updateMenuState());
+    this._updateMenuState();
+  }
+
+  /**
+   * Startup phase `authenticated`: resumes tracking the running model tests, which needs a login.
+   * @returns {Promise<void>}
+   */
+  async authenticated() {
     this._updateMenuState();
     await this._resumeJobs();
   }

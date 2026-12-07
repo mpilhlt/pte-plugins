@@ -26,7 +26,7 @@ const MAX_MESSAGES = 50;
 
 export default class WebdavSyncExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'webdav-sync-extension' });
+    super(context, { name: 'webdav-sync-extension', lazyDeps: ['client', 'config', 'file-selection', 'sse'] });
   }
 
   static extensionPoints = ['sync.syncFiles'];
