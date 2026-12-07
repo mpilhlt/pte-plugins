@@ -189,7 +189,8 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     item.disabled = true;
     item.addEventListener('click', () => this.runReview(undefined, { wholeDocument: true }));
     this._menuItem = item;
-    this.getDependency('tools').addMenuItems([item], 'annotation');
+    // order: after the items of auto-annotation, whichever extension starts first
+    this.getDependency('tools').addMenuItems([item], 'annotation', { order: 20 });
     const xmleditor = this.getDependency('xmleditor');
     xmleditor.on('editorReady', () => this._updateMenuState());
     this._updateMenuState();

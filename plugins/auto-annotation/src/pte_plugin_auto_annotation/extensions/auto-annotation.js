@@ -175,7 +175,8 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     transfer.disabled = true;
     transfer.addEventListener('click', () => this.runTransfer());
     this._transferItem = transfer;
-    this.getDependency('tools').addMenuItems([item, transfer], 'annotation');
+    // order: before "Review document annotations" (annotation-review), whichever extension starts first
+    this.getDependency('tools').addMenuItems([item, transfer], 'annotation', { order: 10 });
     this.getDependency('xmleditor').on('editorReady', () => this._updateMenuState());
     this._updateMenuState();
   }
