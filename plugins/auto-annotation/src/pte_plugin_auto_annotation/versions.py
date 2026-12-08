@@ -17,7 +17,7 @@ from lxml import etree
 from .units import TEI_NS
 
 # Descriptions of changes the editor records for metadata-only edits, which leave the annotation
-# as it is: renaming a version (app/src/plugins/xmleditor.js) and updating its document rules
+# as it is: renaming a version (app/src/plugins/xmleditor/plugin.js) and updating its document rules
 # (fastapi_app/lib/doc_rules/rules_refresh.py).
 METADATA_CHANGE_PREFIXES = ("Renamed to ", "Updated document rules")
 

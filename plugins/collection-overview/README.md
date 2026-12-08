@@ -37,4 +37,4 @@ The view is not scoped to the currently selected collection or document.
 - Depends on: `annotation-progress`
 - State parameters: none
 - Accessible collections are resolved via project membership (`get_user_collections()`)
-- Row data comes from `build_overview_rows()` in `fastapi_app/lib/services/statistics.py`; lifecycle stages come from the `annotation.lifecycle.order` config key
+- Row data comes from `build_overview_rows()` in `src/pte_plugin_collection_overview/statistics.py`; lifecycle stages come from the `annotation.lifecycle.order` config key
