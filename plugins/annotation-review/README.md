@@ -127,8 +127,8 @@ The display of the findings is core's `FindingsDisplay` of `app/src/modules/llm-
 
 - `fastapi_app/lib/llm/` - provider registry, `LLMModel` (with `free`), `LLMProviderError`, model filter, default model, `check_model_access()`.
 - `fastapi_app/routers/llm.py` - `GET /api/v1/llm/providers`, `GET`/`PUT /api/v1/llm/default-model`.
-- `app/src/plugins/inference-settings.js` - the AI tools > Model menu, default vs. session model, `getDefaultModel()` and `getModelLabel()`.
-- `app/src/plugins/progress.js` - the progress widget (`show`, `setValue`, `setLabel`, `hide`, `onCancel`).
+- `app/src/plugins/inference-settings/plugin.js` - the AI tools > Model menu, default vs. session model, `getDefaultModel()` and `getModelLabel()`.
+- `app/src/plugins/progress/plugin.js` - the progress widget (`show`, `setValue`, `setLabel`, `hide`, `onCancel`).
 - `fastapi_app/lib/utils/annotation_rules_utils.py` - `extract_annotation_rule_refs()` and `fetch_rule_excerpt()`.
 
 ### Extending
