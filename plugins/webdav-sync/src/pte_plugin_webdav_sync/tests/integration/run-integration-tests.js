@@ -2,7 +2,7 @@
  * Standalone integration test runner for the webdav-sync plugin.
  *
  * Starts both a FastAPI server (with WebDAV config) and a WebDAV test server,
- * runs sync.test.js, then cleans up both servers.
+ * runs sync.integration.test.js, then cleans up both servers.
  *
  * Usage:
  *   WEBDAV_BASE_URL=http://localhost:8081 node plugins/webdav-sync/src/pte_plugin_webdav_sync/tests/integration/run-integration-tests.js
@@ -73,7 +73,7 @@ try {
   process.env.E2E_BASE_URL = baseUrl;
 
   // Run tests
-  const testFile = join(__dirname, 'sync.test.js');
+  const testFile = join(__dirname, 'sync.integration.test.js');
   const stream = run({ files: [testFile] }).compose(spec);
   await pipeline(stream, process.stdout);
 
