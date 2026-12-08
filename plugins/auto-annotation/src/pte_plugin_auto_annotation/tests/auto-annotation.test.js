@@ -93,7 +93,7 @@ describe('AutoAnnotationExtension.runCorrection', () => {
       'inference-settings': { getDefaultModel: () => ({ providerId: 'kisski', modelId: 'ds' }), getModelLabel: () => 'DeepSeek' },
       xmleditor: { saveIfDirty: async () => calls.push('saveIfDirty'), getXmlTree: () => null, on() {} },
       progress: { show() {}, hide() {}, setValue() {}, setLabel() {} },
-      client: { saveXml: async (xml, id, asNew) => { calls.push(`save:${id}:${asNew}`); return { file_id: 'v2' }; }, releaseLock: async (id) => { calls.push(`releaseLock:${id}`); } },
+      client: { apiClient: { filesSave: async ({ file_id, new_version }) => { calls.push(`save:${file_id}:${new_version}`); return { file_id: 'v2' }; }, filesReleaseLock: async ({ file_id }) => { calls.push(`releaseLock:${file_id}`); } } },
       'file-selection': { reload: async () => {} },
       services: { load: async ({ xml }) => { loaded.push(xml); ext.state.xml = xml; ext.state.editorReadOnly = false; } },
     };
@@ -223,7 +223,7 @@ describe('AutoAnnotationExtension transfer', () => {
       'inference-settings': { getDefaultModel: () => ({ providerId: 'kisski', modelId: 'qwen/3' }), getModelLabel: () => 'Qwen' },
       xmleditor: { saveIfDirty: async () => {}, getXmlTree: () => null, on() {} },
       progress: { show() {}, hide() {}, setValue() {}, setLabel() {} },
-      client: { saveXml: async () => ({ file_id: 'v3' }), releaseLock: async () => {} },
+      client: { apiClient: { filesSave: async () => ({ file_id: 'v3' }), filesReleaseLock: async () => {} } },
       'file-selection': { reload: async () => {} },
       services: { load: async ({ xml }) => { ext.state.xml = xml; } },
       'unit-review': { setMarks: async (who, marks) => { recorded.push([who, marks]); return true; } },
