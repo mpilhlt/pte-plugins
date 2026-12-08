@@ -552,7 +552,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
         return;
       }
       const client = this.getDependency('client');
-      const saved = /** @type {{file_id: string}} */ (await client.saveXml(xml, sourceId, true));
+      const saved = /** @type {{file_id: string}} */ (await client.apiClient.filesSave({ xml_string: xml, file_id: sourceId, new_version: true }));
       savedId = saved.file_id;
       await this._release(jobBody);
       await this.getDependency('file-selection').reload({ refresh: true });
@@ -566,7 +566,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
         return;
       }
       // the save locked the new version for this session; it is locked again when loaded
-      await client.releaseLock(savedId).catch(() => {});
+      await client.apiClient.filesReleaseLock({ file_id: savedId }).catch(() => {});
       const load = await dialog.confirm(
         `The annotations${title ? ` of "${escapeHtml(title)}"` : ''} were ${transfer ? 'transferred' : 'corrected'} and saved as a new version (${summary}). Load it now?`,
         transfer ? 'Annotations transferred' : 'Annotations corrected'
