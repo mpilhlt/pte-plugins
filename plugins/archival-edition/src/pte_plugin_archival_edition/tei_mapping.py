@@ -305,6 +305,8 @@ class TeiMapping(Protocol):
 
     def is_structured(self, tei: etree._Element) -> bool: ...
 
+    def locate(self, tei: etree._Element) -> list[etree._Element]: ...
+
 
 class _Mapping:
     """Base class: list fields return a list of entries, others one entry."""
@@ -326,6 +328,13 @@ class _Mapping:
 
     def is_structured(self, tei: etree._Element) -> bool:
         return self.structured(Tree(tei))
+
+    def locate(self, tei: etree._Element) -> list[etree._Element]:
+        """The elements the value is read from ("Show source" in the header editor)."""
+        return self.elements(Tree(tei))
+
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        raise NotImplementedError
 
     def read_entries(self, tree: Tree) -> list[str]:
         raise NotImplementedError
@@ -366,6 +375,9 @@ class TextMapping(_Mapping):
         elem = tree.find(self.steps)
         return elem is not None and has_markup(elem)
 
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return tree.find_all(self.steps)[:1]
+
 
 class ChoiceAttrMapping(_Mapping):
     """A choice stored as an attribute value: form entry <-> attribute value."""
@@ -393,6 +405,9 @@ class ChoiceAttrMapping(_Mapping):
                 tree.prune(elem)
             return
         (elem if elem is not None else tree.ensure(self.steps)).set(self.attribute, attr_value)
+
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return [e for e in tree.find_all(self.steps)[:1] if e.get(self.attribute)]
 
 
 class DateMapping(TextMapping):
@@ -433,6 +448,9 @@ class DateEvidenceMapping(_Mapping):
             elem.set("evidence", evidence)
         else:
             elem.attrib.pop("evidence", None)
+
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return [e for e in tree.find_all(self.steps)[:1] if e.get("evidence")]
 
 
 class PlaceMapping(TextMapping):
@@ -528,6 +546,9 @@ class NamesMapping(_Mapping):
     def structured(self, tree: Tree) -> bool:
         return any(n is not None and has_markup(n, {"surname", "forename"}) for _, n in self._items(tree))
 
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return [elem for elem, _ in self._items(tree)]
+
 
 class ListMapping(_Mapping):
     """A semicolon-separated list, one element per item (keywords/term, relatedItem/bibl)."""
@@ -572,6 +593,9 @@ class ListMapping(_Mapping):
     def structured(self, tree: Tree) -> bool:
         return any(has_markup(e, {s.tag for s in self.item}) for e in tree.find_all(self.parent))
 
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return [first for container in tree.find_all(self.parent) for first in tree.children(container, self.item[0])]
+
 
 class LanguagesMapping(_Mapping):
     """profileDesc/langUsage/language/@ident, the label as text if it is not the code."""
@@ -597,6 +621,9 @@ class LanguagesMapping(_Mapping):
             lang = etree.SubElement(container, tree.q("language"), ident=code)
             if label.lower() != code:
                 lang.text = label
+
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return tree.find_all(self.parent)
 
 
 class RespStmtMapping(_Mapping):
@@ -646,6 +673,9 @@ class RespStmtMapping(_Mapping):
             tree.insert(title_stmt, stmt)
         build_name(tree, stmt, name)
 
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return self._stmts(tree)[:1]
+
 
 class DocTypeMapping(_Mapping):
     """textClass/catRef/@target (#doctype-x) plus notesStmt/note[@type="doctype"] for "other"."""
@@ -682,6 +712,9 @@ class DocTypeMapping(_Mapping):
         catref.set("target", f"#doctype-{doc_type.category}")
         if doc_type.category == "other" and doc_type.text and doc_type.text.lower() != "other":
             tree.ensure(self.note).text = doc_type.text
+
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return tree.find_all(self.catref)[:1] + tree.find_all(self.note)[:1]
 
 
 class WritingMapping(_Mapping):
@@ -728,6 +761,13 @@ class WritingMapping(_Mapping):
             kind = "typewritten" if writing != "printed" else "printed"
             note = etree.SubElement(type_desc, tree.q("typeNote"))
             note.text = f"The document is {kind}." if writing != "mixed" else "Typewritten or printed parts."
+
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        phys = tree.find(self.phys)
+        if phys is None:
+            return []
+        hands = [e for e in phys.iter(tree.q("handNote")) if e.get(XML_ID) == "hand-main"]
+        return hands + tree.children(phys, Step("typeDesc"))
 
 
 def _add_later_hand(tree: Tree, hand_desc: etree._Element, additions: etree._Element) -> None:
@@ -797,6 +837,9 @@ class MixedTextMapping(TextMapping):
         elem = elem if elem is not None else tree.ensure(self.steps)
         elem.text = value.text
         set_markers(elem, value.inferred, value.uncertain)
+
+    def elements(self, tree: Tree) -> list[etree._Element]:
+        return [e for e in tree.find_all(self.steps)[:1] if (e.text or "").strip()]
 
 
 class OrganisersMapping(NamesMapping):

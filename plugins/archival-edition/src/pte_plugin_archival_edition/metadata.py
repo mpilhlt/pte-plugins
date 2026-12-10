@@ -66,6 +66,11 @@ class FacsimileMapping:
     def is_structured(self, tei_root: etree._Element) -> bool:
         return True
 
+    def locate(self, tei_root: etree._Element) -> list[etree._Element]:
+        tree = Tree(tei_root)
+        facsimile = tei_root.find(tree.q("facsimile")) if etree.QName(tei_root).localname == "TEI" else None
+        return [facsimile] if facsimile is not None else []
+
 
 def _core_title_paths() -> tuple[tuple[Step, ...], tuple[Step, ...]]:
     return (parse_path('fileDesc/titleStmt/title[@level="a"][not(@type)]'), parse_path('fileDesc/titleStmt/title[@level="a"][@type="supplied"]'))
@@ -97,6 +102,10 @@ class CoreTitleMapping:
 
     def is_structured(self, tei_root: etree._Element) -> bool:
         return MAPPINGS["title"].is_structured(tei_root) or MAPPINGS["supplied_title"].is_structured(tei_root)
+
+    def locate(self, tei_root: etree._Element) -> list[etree._Element]:
+        elem = self._elem(Tree(tei_root))
+        return [elem] if elem is not None else []
 
 
 class CoreAuthorsMapping:
@@ -131,6 +140,9 @@ class CoreAuthorsMapping:
     def is_structured(self, tei_root: etree._Element) -> bool:
         return self.mapping.is_structured(tei_root)
 
+    def locate(self, tei_root: etree._Element) -> list[etree._Element]:
+        return self.mapping.locate(tei_root)
+
 
 def _names_key(value: Optional[FieldValue]) -> list[tuple[str, str]]:
     """Comparable form of a list of names."""
@@ -156,6 +168,9 @@ class CoreDateMapping:
 
     def is_structured(self, tei_root: etree._Element) -> bool:
         return self.mapping.is_structured(tei_root)
+
+    def locate(self, tei_root: etree._Element) -> list[etree._Element]:
+        return self.mapping.locate(tei_root)
 
 
 def _xmp(field: FormField) -> Optional[XmpProperty]:

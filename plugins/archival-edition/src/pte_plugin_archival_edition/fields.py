@@ -53,7 +53,7 @@ class FormField:
     help: str = ""  # the "What to enter" column
     required: bool = False  # bold in the form
     kind: str = "text"  # text, textarea, date, choice, languages, keywords, identifier
-    choices: tuple[str, ...] = ()  # suggested entries; "other: ..." stays possible where the help says so
+    choices: tuple[str, ...] = ()  # the entries of kind "choice"; suggestions for text fields that also take "other: ..."
     repeatable: bool = False  # a semicolon-separated list, a list of values in the XMP and the registry
     dc: str = ""  # Dublin Core property for the XMP, else ae:<id>
     xmp_type: str = "Text"  # XMP value type: Text, Seq, Bag, LangAlt
@@ -67,7 +67,7 @@ DOC_TYPE_CHOICES = (
 FORM_FIELDS: tuple[FormField, ...] = (
     # A1. Identification
     FormField("doc_id", "Document ID", "A", "A1", "Your own running number, e.g. NL-Meyer-0042", True, kind="identifier", dc="identifier"),
-    FormField("doc_type", "Document type", "A", "A1", "One of: letter, postcard, telegram, conference program, manuscript of paper or talk, printed paper or offprint, notes, other (say what)", True, kind="choice", choices=DOC_TYPE_CHOICES),
+    FormField("doc_type", "Document type", "A", "A1", "One of: letter, postcard, telegram, conference program, manuscript of paper or talk, printed paper or offprint, notes, other (say what)", True, choices=DOC_TYPE_CHOICES),
     FormField("title", "Title of document", "A", "A1", "Only if the document has one; copy it exactly, leave empty if no title", True, dc="title", xmp_type="LangAlt"),
     FormField("supplied_title", "Descriptive title", "A", "A1", 'Only if there is no title; e.g. "Letter from A to B, 12 March 1962"'),
     FormField("authors", "Author(s)", "A", "A1", 'Person(s) who wrote or created the document, or "Unknown"', True, repeatable=True, dc="creator", xmp_type="Seq"),
@@ -80,7 +80,7 @@ FORM_FIELDS: tuple[FormField, ...] = (
     FormField("shelfmark", "Shelfmark", "A", "A2", "Box, folder and item number, as used by the holder", True),
     # A3. Date and place of creation
     FormField("date", "Date", "A", "A3", "When the document was written or produced", True, kind="date", dc="date", xmp_type="Seq"),
-    FormField("date_evidence", "Source of the date", "A", "A3", "One of: on the document, postmark, inferred from content, other (say what)", True, kind="choice", choices=("on the document", "postmark", "inferred from content", "other")),
+    FormField("date_evidence", "Source of the date", "A", "A3", "One of: on the document, postmark, inferred from content, other (say what)", True, choices=("on the document", "postmark", "inferred from content", "other")),
     FormField("place", "Place", "A", "A3", 'Where the document was written or produced or "unknown"', True),
     # A4. Physical description
     FormField("extent", "Extent", "A", "A4", 'Number of leaves and written pages, e.g. "2 leaves, 3 pages written"', True),

@@ -218,6 +218,15 @@ class TestRoundTrip(unittest.TestCase):
         tei = build_tei({**LETTER, "authors": "Teszt, Elek (GND 118540238)"}, True)
         self.assertEqual(MAPPINGS["authors"].read(tei), ["Teszt, Elek (https://d-nb.info/gnd/118540238)"])
 
+    def test_locate_finds_the_source_of_every_value(self):
+        for name, fields in EXAMPLES.items():
+            tei = build_tei(fields, True)
+            for field_id, mapping in MAPPINGS.items():
+                with self.subTest(example=name, field=field_id):
+                    located = mapping.locate(tei)
+                    self.assertEqual(bool(located), mapping.read(tei) is not None)
+                    self.assertTrue(all(e.getroottree().getroot() is tei for e in located))
+
     def test_lists_are_lists(self):
         tei = build_tei(LETTER, True)
         self.assertEqual(MAPPINGS["keywords"].read(tei), ["comparative law", "conference", "offprint"])
