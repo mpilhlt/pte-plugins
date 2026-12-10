@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Archival document from images</title>
+  <script type="module" src="/components/pte-photographs.js"></script>
+  <script type="module" src="/components/pte-metadata-form.js"></script>
+  <style>
+    :root { --accent: #2a6db5; --warn: #9a6200; --error: #b3261e; --muted: #666; --border: #d6d6d6; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; color: #222; font-size: 14px; }
+    header { padding: 14px 20px 8px; border-bottom: 1px solid var(--border); }
+    header h1 { margin: 0 0 4px; font-size: 1.25em; }
+    header p { margin: 0; color: var(--muted); }
+    main { padding: 12px 20px 96px; max-width: 1100px; }
+    .card { border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; background: #fff; }
+    .card h2 { margin: 0 0 8px; font-size: 1.05em; }
+    .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    label { font-weight: 600; font-size: 0.9em; }
+    select, input[type=text] { padding: 5px 6px; border: 1px solid #bbb; border-radius: 4px; font: inherit; }
+    .hint { color: var(--muted); font-size: 0.85em; }
+    footer { position: fixed; bottom: 0; left: 0; right: 0; background: #f7f7f7; border-top: 1px solid var(--border); padding: 10px 20px; display: flex; gap: 8px; align-items: center; }
+    footer .status { flex: 1; color: var(--muted); }
+    button { padding: 6px 14px; border: 1px solid #bbb; border-radius: 4px; background: #fff; font: inherit; cursor: pointer; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    dialog { border: 1px solid var(--border); border-radius: 8px; width: min(760px, 95vw); padding: 0; }
+    dialog::backdrop { background: rgb(0 0 0 / 0.3); }
+    dialog .body { padding: 14px 18px; max-height: 70vh; overflow: auto; }
+    dialog h2 { margin: 0 0 10px; font-size: 1.15em; }
+    dialog .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--border); background: #f7f7f7; }
+    .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .thumb { width: 92px; text-align: center; font-size: 0.85em; }
+    .thumb img, .thumb .ph { width: 92px; height: 120px; object-fit: contain; background: #eee; border: 1px solid var(--border); display: block; }
+    .thumb .ph { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+    table.summary { border-collapse: collapse; margin-bottom: 10px; }
+    table.summary th { text-align: left; padding: 3px 12px 3px 0; font-weight: 600; vertical-align: top; }
+    table.summary td { padding: 3px 0; }
+    .badge { display: inline-block; font-size: 0.8em; padding: 0 6px; border-radius: 8px; background: #e3f0e3; color: #1e6b1e; margin-left: 6px; }
+    ul.warnings { margin: 6px 0; padding-left: 20px; color: var(--warn); }
+    ul.warnings li.error { color: var(--error); }
+    .progress { margin-top: 8px; }
+    .progress progress { width: 100%; }
+  </style>
+  <script type="application/json" id="context">__ARCHIVAL_UPLOAD_CONTEXT__</script>
+</head>
+<body>
+  <header>
+    <h1>Archival document from images</h1>
+    <p>Fill in the description as on the paper form and add the photographs. The PDF keeps the photographs and the description; the TEI document gets the description in its header and, if you choose, a transcription by a vision model.</p>
+  </header>
+  <main>
+    <section class="card" id="target">
+      <div class="row">
+        <div class="field">
+          <label for="collection">Collection</label>
+          <select id="collection"></select>
+        </div>
+        <div class="field">
+          <label for="load-draft">Draft</label>
+          <input type="file" id="load-draft" accept="application/json,.json" hidden>
+          <button type="button" id="load-draft-button" title="Load a description saved with Save draft">Load draft…</button>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Photographs</h2>
+      <pte-photographs id="photographs" label-scheme="recto-verso"></pte-photographs>
+      <p class="hint">In reading order, one photograph per page or opening. The labels (1r, 1v, …) become the page labels of the PDF and the <code>n</code> of the page breaks in the TEI.</p>
+    </section>
+    <pte-metadata-form id="form" toc></pte-metadata-form>
+  </main>
+  <footer>
+    <span class="status" id="status"></span>
+    <button type="button" id="new-from-this" title="Keep the fields shared by a box of letters (where it is kept, rights, photographed by, form filled in by) and clear the rest">New document from this one</button>
+    <button type="button" id="save-draft" title="Download the description and the page labels as a JSON file (the photographs are not included)">Save draft</button>
+    <button type="button" class="primary" id="create">Create PDF and TEI…</button>
+  </footer>
+
+  <dialog id="confirm">
+    <div class="body">
+      <h2>Create PDF and TEI</h2>
+      <div class="thumbs" id="confirm-thumbs"></div>
+      <table class="summary">
+        <tr><th>Document ID</th><td id="confirm-doc-id"></td></tr>
+        <tr><th>Collection</th><td id="confirm-collection"></td></tr>
+        <tr><th>Transcription</th><td><label><input type="checkbox" id="transcribe" checked> Transcribe the pages</label></td></tr>
+        <tr id="model-row"><th>Model</th><td><select id="model"></select><div class="hint">Models that read images. Leave on the default to use AI tools &gt; Model.</div></td></tr>
+      </table>
+      <p class="hint">The description is embedded in the PDF and written to the TEI header.</p>
+      <ul class="warnings" id="warnings"></ul>
+      <div class="progress" id="progress" hidden>
+        <div id="progress-text"></div>
+        <progress id="progress-bar"></progress>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="confirm-cancel">Cancel</button>
+      <button type="button" id="open-document" hidden>Open document</button>
+      <button type="button" class="primary" id="confirm-create">Create</button>
+    </div>
+  </dialog>
+
+  <script type="module">
+    /**
+     * @typedef {object} FieldInfo
+     * @property {string} id
+     * @property {string} label
+     * @property {string} kind
+     * @property {string} section
+     * @property {boolean} required
+     * @property {boolean} repeatable
+     */
+    /** @typedef {string | string[]} Value */
+
+    const BASE = '/api/plugins/archival-edition'
+    const PREFIX = 'archival.'
+    const DRAFT_KEY = 'archival-edition.upload-draft'
+    // Kept by "New document from this one": where it is kept (A2), rights (A6), who photographed and described it
+    const KEPT_FIELDS = ['country', 'city', 'repository', 'collection', 'publishable', 'restriction', 'rights_holder', 'photographed_by', 'form_filled_by']
+    const LANGUAGE_NAMES = new Set(['hungarian', 'magyar', 'ungarisch', 'english', 'englisch', 'angol', 'german', 'deutsch', 'német', 'french', 'französisch', 'francia', 'russian', 'russisch', 'orosz', 'italian', 'italienisch', 'olasz', 'latin', 'latein', 'polish', 'czech', 'slovak', 'romanian', 'serbian', 'croatian'])
+    const DATE_RE = /^\d{4}(-\d{2}(-\d{2})?)?$/
+
+    const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id))
+    const context = JSON.parse($('context').textContent)
+    /** @type {FieldInfo[]} */
+    const allFields = context.fields
+    /** @type {Record<string, string>} */
+    const parts = context.parts
+    /** @type {Record<string, string[]>} */
+    const partDocTypes = context.partDocTypes
+    const form = $('form')
+    const photographs = $('photographs')
+    let visibleParts = ''
+
+    /** @param {string} message */
+    function status (message) { $('status').textContent = message }
+
+    /** @param {Value | undefined} value @returns {string} */
+    function asEntry (value) {
+      return Array.isArray(value) ? value.map(v => String(v).trim()).filter(Boolean).join('; ') : String(value ?? '').trim()
+    }
+
+    /** Form entries by form field id, as typed (lists joined with semicolons) @returns {Record<string, string>} */
+    function entries () {
+      /** @type {Record<string, string>} */
+      const result = {}
+      for (const [id, value] of Object.entries(form.values)) {
+        const entry = asEntry(/** @type {Value} */ (value))
+        if (entry) result[id.replace(PREFIX, '')] = entry
+      }
+      return result
+    }
+
+    /** Set the form from entries by form field id @param {Record<string, string>} values */
+    function setEntries (values) {
+      /** @type {Record<string, Value>} */
+      const result = {}
+      for (const field of allFields) {
+        const entry = values[field.id.replace(PREFIX, '')]
+        if (!entry) continue
+        result[field.id] = field.repeatable ? entry.split(';').map(s => s.trim()).filter(Boolean) : entry
+      }
+      showParts(result[`${PREFIX}doc_type`])
+      form.values = result
+    }
+
+    /** The parts B, C or D that apply to a document type @param {Value | undefined} docType */
+    function partsFor (docType) {
+      const type = asEntry(docType).toLowerCase()
+      return Object.entries(partDocTypes).filter(([, types]) => types.includes(type)).map(([part]) => part).join('')
+    }
+
+    /** Show part A and the part that matches the document type, keeping the values @param {Value | undefined} docType */
+    function showParts (docType) {
+      const wanted = partsFor(docType)
+      if (wanted === visibleParts && form.fields.length) return
+      const values = form.values
+      visibleParts = wanted
+      form.fields = allFields.filter(f => parts[f.id] === 'A' || wanted.includes(parts[f.id]))
+      form.values = values
+    }
+
+    function saveLocalDraft () {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ fields: entries(), collection: $('collection').value }))
+      } catch { /* storage full or disabled: the file draft still works */ }
+    }
+
+    /** The draft as description.json of the batch script */
+    function draft () {
+      const pages = photographs.pages.map((/** @type {any} */ p) => ({ file: baseName(p.name), label: p.label, rotation: p.rotation }))
+      const options = { transcribe: $('transcribe').checked ? 'yes' : 'no' }
+      return { fields: entries(), pages, collection: $('collection').value, options }
+    }
+
+    /** @param {string} name */
+    function baseName (name) { return name.split('/').pop() || name }
+
+    /** @param {any} data */
+    function loadDraft (data) {
+      if (!data || typeof data !== 'object') throw new Error('Not a draft')
+      if (data.collection) $('collection').value = data.collection
+      setEntries(data.fields || {})
+      if (Array.isArray(data.pages) && photographs.pages.length) {
+        const byName = new Map(data.pages.map((/** @type {any} */ p) => [p.file, p]))
+        photographs.pages.forEach((/** @type {any} */ page, /** @type {number} */ index) => {
+          const saved = byName.get(baseName(page.name))
+          if (saved?.label) photographs.setLabel(index, saved.label)
+        })
+      }
+    }
+
+    /** Value checks of the form's conventions, as warnings @returns {string[]} */
+    function checkValues () {
+      const values = entries()
+      const warnings = []
+      const label = (/** @type {string} */ id) => allFields.find(f => f.id === PREFIX + id)?.label ?? id
+      for (const field of form.fields) {
+        const id = field.id.replace(PREFIX, '')
+        const value = values[id]
+        if (!value) continue
+        if (field.kind === 'date') {
+          const text = value.replace(/^\[(.*)\]$/, '$1').replace(/\?$/, '').trim()
+          const parts = text.split('/').map(s => s.trim())
+          if (!(parts.length <= 2 && parts.every(p => DATE_RE.test(p)))) warnings.push(`${label(id)}: "${value}" is not YYYY-MM-DD, YYYY-MM, YYYY or a range start/end`)
+        }
+      }
+      for (const id of ['authors', 'scribe']) {
+        for (const item of (values[id] || '').split(';').map(s => s.replace(/[[\]?]/g, '').trim()).filter(Boolean)) {
+          if (!item.includes(',') && item.toLowerCase() !== 'unknown' && /\s/.test(item)) warnings.push(`${label(id)}: write "${item}" as Surname, Forename`)
+        }
+      }
+      for (const item of (values.languages || '').split(/[;,/]| and | und | és /).map(s => s.trim()).filter(Boolean)) {
+        if (!/^[a-z]{2,3}$/i.test(item) && !LANGUAGE_NAMES.has(item.toLowerCase())) warnings.push(`${label('languages')}: "${item}" is no known language name or ISO code and is left out of the TEI`)
+      }
+      return warnings
+    }
+
+    function openConfirm () {
+      const values = entries()
+      const thumbs = $('confirm-thumbs')
+      thumbs.replaceChildren(...photographs.pages.map((/** @type {any} */ page) => {
+        const div = document.createElement('div')
+        div.className = 'thumb'
+        const image = page.preview ? Object.assign(document.createElement('img'), { src: page.preview, alt: page.name }) : Object.assign(document.createElement('div'), { className: 'ph', textContent: page.name.split('.').pop()?.toUpperCase() ?? '' })
+        if (page.rotation) image.style.transform = `rotate(${page.rotation}deg)`
+        div.append(image, Object.assign(document.createElement('div'), { textContent: page.label || '–' }))
+        return div
+      }))
+      $('confirm-doc-id').innerHTML = ''
+      $('confirm-doc-id').append(values.doc_id || '(missing)', Object.assign(document.createElement('span'), { className: 'badge', textContent: 'new' }))
+      $('confirm-collection').textContent = $('collection').selectedOptions[0]?.textContent ?? ''
+      const warnings = $('warnings')
+      /** @type {Array<[string, boolean]>} */
+      const messages = []
+      if (!values.doc_id) messages.push(['The Document ID is missing.', true])
+      if (!$('collection').value) messages.push(['Choose a collection.', true])
+      if (!photographs.pages.length) messages.push(['Add the photographs.', true])
+      for (const missing of form.validate()) messages.push([`The required field ${missing} is empty.`, false])
+      for (const warning of checkValues()) messages.push([warning, false])
+      warnings.replaceChildren(...messages.map(([text, blocking]) => Object.assign(document.createElement('li'), { textContent: text, className: blocking ? 'error' : '' })))
+      $('confirm-create').disabled = messages.some(([, blocking]) => blocking)
+      $('confirm-create').hidden = false
+      $('open-document').hidden = true
+      $('progress').hidden = true
+      $('confirm').showModal()
+    }
+
+    /** @param {string} jobId */
+    async function follow (jobId) {
+      for (;;) {
+        const response = await fetch(`${BASE}/documents/jobs/${encodeURIComponent(jobId)}`, { credentials: 'same-origin' })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const job = await response.json()
+        $('progress-text').textContent = job.phase || job.status
+        const bar = $('progress-bar')
+        if (job.total) { bar.max = job.total; bar.value = job.done ?? 0 } else bar.removeAttribute('value')
+        if (['done', 'error', 'cancelled', 'expired'].includes(job.status)) return job
+        await new Promise(resolve => setTimeout(resolve, 1500))
+      }
+    }
+
+    async function create () {
+      const data = new FormData()
+      const model = $('model').value ? JSON.parse($('model').value) : {}
+      const options = { transcribe: $('transcribe').checked ? 'yes' : 'no', ...model }
+      const pages = photographs.pages.map((/** @type {any} */ p) => ({ label: p.label, rotation: p.rotation }))
+      data.set('metadata', JSON.stringify({ collection: $('collection').value, fields: entries(), options, pages }))
+      for (const page of photographs.pages) data.append('images', page.file, baseName(page.name))
+      $('confirm-create').disabled = true
+      $('progress').hidden = false
+      $('progress-text').textContent = 'Uploading the photographs…'
+      $('progress-bar').removeAttribute('value')
+      try {
+        const response = await fetch(`${BASE}/documents`, { method: 'POST', body: data, credentials: 'same-origin' })
+        const body = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `HTTP ${response.status}`)
+        const job = await follow(body.id)
+        if (job.status !== 'done') throw new Error(job.error || `The job ended: ${job.status}`)
+        const result = job.result || {}
+        $('progress-bar').hidden = true
+        if (result.extraction_error) {
+          $('progress-text').textContent = `The PDF was created, but the extraction failed: ${result.extraction_error}`
+        } else {
+          $('progress-text').textContent = `Document ${result.doc_id} was created with ${result.pages} page(s).`
+        }
+        localStorage.removeItem(DRAFT_KEY)
+        const target = result.xml || result.stable_id
+        if (target && globalThis.sandbox) {
+          $('open-document').hidden = false
+          $('open-document').onclick = () => globalThis.sandbox.openDocument(target)
+        }
+        $('confirm-create').hidden = true
+        status(`Created ${result.doc_id}.`)
+      } catch (error) {
+        $('progress-text').textContent = error instanceof Error ? error.message : String(error)
+        $('progress-bar').hidden = true
+        $('confirm-create').disabled = false
+      }
+    }
+
+    // --- setup ---
+
+    for (const c of context.collections) $('collection').append(new Option(c.name, c.id))
+    $('model').append(new Option('Default (AI tools > Model)', ''))
+    for (const m of context.models) $('model').append(new Option(m.label, JSON.stringify({ provider_id: m.provider_id, model_id: m.model_id })))
+    $('transcribe').addEventListener('change', () => { $('model-row').hidden = !$('transcribe').checked })
+
+    showParts(undefined)
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')
+      if (saved) { loadDraft(saved); status('The last unsaved description was restored.') }
+    } catch { /* ignore a broken draft */ }
+
+    form.addEventListener('change', (/** @type {CustomEvent} */ event) => {
+      if (event.detail?.id === `${PREFIX}doc_type`) showParts(form.values[`${PREFIX}doc_type`])
+      saveLocalDraft()
+    })
+    $('collection').addEventListener('change', saveLocalDraft)
+    photographs.addEventListener('error', (/** @type {CustomEvent} */ event) => status(event.detail.message))
+    photographs.addEventListener('change', (/** @type {CustomEvent} */ event) => status(`${event.detail.count} photograph(s)`))
+
+    $('save-draft').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(draft(), null, 2)], { type: 'application/json' })
+      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${entries().doc_id || 'description'}.json` })
+      link.click()
+      URL.revokeObjectURL(link.href)
+      saveLocalDraft()
+    })
+    $('load-draft-button').addEventListener('click', () => $('load-draft').click())
+    $('load-draft').addEventListener('change', async () => {
+      const file = $('load-draft').files?.[0]
+      if (!file) return
+      try {
+        loadDraft(JSON.parse(await file.text()))
+        status(`Loaded ${file.name}.`)
+      } catch (error) {
+        status(`Cannot load ${file.name}: ${error instanceof Error ? error.message : error}`)
+      }
+      $('load-draft').value = ''
+    })
+    $('new-from-this').addEventListener('click', () => {
+      const values = entries()
+      setEntries(Object.fromEntries(KEPT_FIELDS.filter(id => values[id]).map(id => [id, values[id]])))
+      photographs.clear()
+      saveLocalDraft()
+      status('New document: the shared fields were kept.')
+    })
+    $('create').addEventListener('click', openConfirm)
+    $('confirm-cancel').addEventListener('click', () => $('confirm').close())
+    $('confirm-create').addEventListener('click', create)
+  </script>
+</body>
+</html>

@@ -18,6 +18,8 @@ def read_manifest_version() -> str:
 
 EXTRACTOR_ID = "archival-edition"
 EMBEDDED_EXTRACTOR_ID = "archival-edition-embedded"
+# Label of the first TEI version of a document created by the upload method
+UPLOAD_VERSION_LABEL = "Upload from images"
 VARIANT_ID = "archival-edition"
 PLUGIN_ID = "archival-edition"
 

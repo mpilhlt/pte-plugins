@@ -279,7 +279,11 @@ def main(argv: list[str] | None = None) -> int:
             job = client.wait(job_id)
             if job.get("status") == "done":
                 result = job.get("result") or {}
-                print(f"DONE {document.doc_id}: PDF {result.get('pdf_stable_id', '?')}, TEI {result.get('tei_stable_id', '?')}")
+                if result.get("extraction_error"):
+                    print(f"PDF ONLY {document.doc_id}: PDF {result.get('stable_id')}, extraction failed: {result['extraction_error']}", file=sys.stderr)
+                    problems += 1
+                else:
+                    print(f"DONE {document.doc_id}: PDF {result.get('stable_id')}, TEI {result.get('xml')}")
             else:
                 message = (job.get("error") or {}).get("message", job.get("status"))
                 print(f"FAILED {document.doc_id}: {message}", file=sys.stderr)

@@ -86,12 +86,25 @@ class ArchivalEditionPlugin(Plugin):
             "category": "extractor",
             "version": PLUGIN_VERSION,
             "required_roles": ["user"],
-            "endpoints": [],
+            "endpoints": [
+                {
+                    "name": "upload",
+                    "label": "Archival document from images…",
+                    "icon": "images",
+                    "category": "upload",
+                    "description": "Describe an archival document in a form and upload its photographs; creates the PDF and the TEI with a transcription",
+                    "state_params": [],
+                }
+            ],
         }
 
     def get_endpoints(self) -> dict[str, Callable]:
-        """The extractor is used through /api/v1/extract; no menu endpoints."""
-        return {}
+        """The upload method; the extractors are used through /api/v1/extract."""
+        return {"upload": self.upload}
+
+    async def upload(self, context: PluginContext, params: dict[str, Any]) -> dict[str, str]:
+        """Open the upload page."""
+        return {"outputUrl": f"/api/plugins/{PLUGIN_ID}/upload"}
 
     async def initialize(self, context: PluginContext) -> None:
         """Register the extractor and the document rules provider."""
