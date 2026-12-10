@@ -1,5 +1,5 @@
 """
-Reading and writing the fields of the Document Description Form in a TEI header.
+Reading and writing the fields of the description form in a TEI header.
 
 Each field has a mapping with `read(tei) -> value | None`, `write(tei, value)` and
 `is_structured(tei)`, the TEI mapping protocol of the editor's metadata registry.

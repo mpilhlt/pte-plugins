@@ -1,7 +1,7 @@
 """
 The metadata fields of the archival-edition variant, registered with the editor's metadata registry.
 
-- One field `archival.<id>` per field of the Document Description Form (fields.py), with its TEI
+- One field `archival.<id>` per field of the description form (fields.py), with its TEI
   mapping (tei_mapping.py) and XMP property: Dublin Core where it fits, else the plugin's namespace.
   The value is the entry as typed in the form, lists as lists of entries.
 - Overrides of the core fields `core.title`, `core.authors` and `core.date`, so that the file list
@@ -13,7 +13,7 @@ by document type, values kept for a batch, checks), the header editor, the XMP o
 images and the "Document metadata" section of the PDF information dialog. The core overrides are
 derived: the editor fills them through their TEI mappings from the form fields. The other core
 fields (journal, DOI, ...) are marked derived for this variant, so that forms show only the fields
-of the Document Description Form.
+of the description form.
 """
 
 from dataclasses import replace

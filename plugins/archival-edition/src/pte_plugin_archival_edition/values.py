@@ -1,5 +1,5 @@
 """
-Parsing of the conventions used when filling in the Document Description Form.
+Parsing of the conventions used when filling in the description form.
 
 - Inferred information is put in [square brackets]; a question mark marks it as uncertain.
 - Dates are YYYY-MM-DD, YYYY-MM or YYYY; ranges are written as start/end.

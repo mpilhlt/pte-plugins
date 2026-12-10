@@ -1,5 +1,5 @@
 """
-Checks of form entries against the conventions of the Document Description Form, shown as
+Checks of form entries against the conventions of the description form, shown as
 warnings before a document is created (`MetadataField.check` of the registry fields).
 """
 

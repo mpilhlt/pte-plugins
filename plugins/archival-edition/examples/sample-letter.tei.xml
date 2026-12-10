@@ -5,7 +5,7 @@
       <titleStmt>
         <title level="a" type="supplied">Letter from Teszt Elek to Jane Example, 12 March 1962</title>
         <author>
-          <persName>
+          <persName ref="https://d-nb.info/gnd/118540238">
             <surname>Teszt</surname>
             <forename>Elek</forename>
           </persName>
@@ -34,6 +34,7 @@
         <idno type="document-id">TEST-0001</idno>
         <availability status="unknown">
           <p>author still in copyright</p>
+          <licence>Heirs of Teszt Elek</licence>
         </availability>
       </publicationStmt>
       <notesStmt>
@@ -47,6 +48,10 @@
         <relatedItem>
           <bibl>reply to no. TEST-0000</bibl>
         </relatedItem>
+        <relatedItem>
+          <bibl ana="#inferred">draft of no. TEST-0002</bibl>
+        </relatedItem>
+        <note>Folded twice</note>
       </notesStmt>
       <sourceDesc>
         <msDesc>
@@ -60,7 +65,7 @@
           <msContents>
             <msItem>
               <author>
-                <persName>
+                <persName ref="https://d-nb.info/gnd/118540238">
                   <surname>Teszt</surname>
                   <forename>Elek</forename>
                 </persName>
@@ -72,12 +77,20 @@
               <supportDesc>
                 <support>letter paper</support>
                 <extent>1 leaf, 2 pages written</extent>
+                <foliation>2v blank</foliation>
                 <condition>small tear at the upper margin</condition>
               </supportDesc>
             </objectDesc>
             <handDesc>
               <handNote scope="major" script="handwritten" xml:id="hand-main">Main hand of the document.</handNote>
+              <handNote scope="minor" xml:id="hand-later" ana="#inferred" cert="low">Pencil note by the addressee</handNote>
             </handDesc>
+            <typeDesc>
+              <typeNote>Typewritten or printed parts.</typeNote>
+            </typeDesc>
+            <additions type="letterhead">Printed letterhead of the university</additions>
+            <additions type="later" ana="#inferred" cert="low">Pencil note by the addressee</additions>
+            <accMat>Envelope</accMat>
           </physDesc>
           <history>
             <origin>
@@ -101,10 +114,9 @@
           <label>PDF-TEI Editor</label>
           <ref target="https://github.com/mpilhlt/pdf-tei-editor"/>
         </application>
-        <application version="0.1.0" ident="archival-edition" when="2026-10-20T00:00:00Z" type="extractor">
+        <application version="0.5.0" ident="archival-edition-embedded" when="2026-10-20T00:00:00Z" type="extractor">
           <label>Archival edition</label>
           <label type="variant-id">archival-edition</label>
-          <label type="form-pages">6</label>
           <label type="provider">Example provider</label>
           <label type="model">example-model</label>
           <ref target="https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition"/>
@@ -142,7 +154,7 @@
     </encodingDesc>
     <profileDesc>
       <abstract>
-        <p>Thanks the addressee for an offprint and proposes a meeting at the conference in Vienna.</p>
+        <p>Thanks the addressee for an offprint and proposes a meeting.</p>
       </abstract>
       <langUsage>
         <language ident="hu"/>
@@ -162,26 +174,36 @@
             <surname>Teszt</surname>
             <forename>Elek</forename>
           </persName>
+          <persName role="scribe">
+            <surname>Secretary</surname>
+            <forename>Susan</forename>
+          </persName>
           <placeName>Budapest</placeName>
           <date when="1962-03-12" ana="#inferred" cert="low">1962-03-12</date>
         </correspAction>
         <correspAction type="received">
-          <persName>
+          <persName ref="http://www.wikidata.org/entity/Q42">
             <surname>Example</surname>
             <forename>Jane</forename>
           </persName>
+          <orgName>Magyar Tudományos Akadémia</orgName>
           <placeName>Vienna</placeName>
+          <date notBefore="1962-03" notAfter="1962-04">1962-03/1962-04</date>
         </correspAction>
+        <correspContext>
+          <ref type="replyTo">TEST-0000</ref>
+          <ref type="repliedBy">TEST-0003</ref>
+        </correspContext>
       </correspDesc>
     </profileDesc>
     <revisionDesc>
       <change when="2026-10-20T00:00:00Z" status="extraction">
         <note type="label">Extraction</note>
-        <desc>Header from the description form; transcription by Example provider / example-model</desc>
+        <desc>Header from the description embedded in the PDF (filled in by Tester, Tom); transcription by Example provider / example-model</desc>
       </change>
     </revisionDesc>
   </teiHeader>
-  <facsimile xmlns="http://www.tei-c.org/ns/1.0"><surface n="1r" xml:id="surface-1"><graphic url="IMG_0001"/></surface><surface n="1v" xml:id="surface-2"><graphic url="IMG_0002"/></surface></facsimile>
+  <facsimile xmlns="http://www.tei-c.org/ns/1.0"><surface n="1r" xml:id="surface-1"><graphic url="IMG_0001.jpg" width="400px" height="560px"/></surface><surface n="1v" xml:id="surface-2"><graphic url="IMG_0002.jpg" width="400px" height="560px"/></surface></facsimile>
   <text xmlns="http://www.tei-c.org/ns/1.0" xml:lang="hu"><body><div type="letter"><pb n="1r" facs="#surface-1"/><opener><dateline>Budapest, 1962. márc. 12.</dateline><lb/><salute>Kedves Jane!</salute></opener>
 <p><lb/>Köszönöm a <unclear cert="low">különlenyomatot</unclear>,<lb/>nagy örömmel olvastam. Remélem</p><pb n="1v" facs="#surface-2"/><p part="F"><lb/>Bécsben találkozunk<lb/>a konferencián.</p><closer><salute>Szívélyes üdvözlettel</salute><signed>Teszt Elek</signed></closer></div></body></text>
 </TEI>

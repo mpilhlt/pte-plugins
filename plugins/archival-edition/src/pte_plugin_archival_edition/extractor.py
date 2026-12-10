@@ -1,15 +1,11 @@
 """
-Archival edition extractors.
+Archival edition extractor.
 
-- ArchivalEditionExtractor: a PDF made of a filled-in Document Description Form
-  followed by the photographs of an archival document.
-- EmbeddedDescriptionExtractor: a PDF of photographs whose description is embedded
-  in its XMP metadata (the PDFs made by the upload method "Archival document from
-  images").
-
-Both produce a TEI document whose header holds the description and whose text is a
-diplomatic transcription of the photographs, made page by page by a multimodal model
-chosen in the extraction dialog among the models with image input.
+Reads a PDF of photographs whose description is embedded in its XMP metadata (the PDFs
+made by the upload method "Archival document from images") and produces a TEI document
+whose header holds the description and whose text is a diplomatic transcription of the
+photographs, made page by page by a multimodal model chosen in the extraction dialog
+among the models with image input.
 """
 
 import datetime
@@ -39,12 +35,9 @@ from .config import (
     ANNOTATION_TAG_EXCLUDE,
     ANNOTATION_TAG_EXPAND,
     ANNOTATION_TAG_ROOT,
-    EMBEDDED_EXTRACTOR_ID,
-    EMBEDDED_OPTIONS,
     EXTRACTOR_ID,
-    FORM_OPTIONS,
+    EXTRACTOR_OPTIONS,
     GUIDELINES_MARKDOWN_URL,
-    MAX_SCANNED_FORM_PAGES,
     NAVIGATION_XPATH,
     REPOSITORY_URL,
     SCHEMA_URL,
@@ -53,7 +46,6 @@ from .config import (
     read_manifest_version,
 )
 from .description import read_pdf_description
-from .form_parser import build_form_prompt, count_text_form_pages, parse_form_response, parse_form_tables
 from .header_builder import build_class_decl, build_facsimile, build_scaffold_header, main_language
 from .transcriber import page_image_size, plain_text, render_page_image, transcribe_page
 from .values import parse_name_and_date
@@ -80,7 +72,7 @@ CONTEXT_FIELDS: list[tuple[str, str]] = [
 
 
 def build_context(fields: dict[str, str]) -> str:
-    """Summary of the description form given to the model as context for transcription."""
+    """Summary of the description given to the model as context for transcription."""
     lines = [f"- {label}: {fields[key]}" for key, label in CONTEXT_FIELDS if fields.get(key)]
     return "\n".join(lines) if lines else "- (no description available)"
 
@@ -89,15 +81,15 @@ NO_MODEL_MESSAGE = "No model is selected for the transcription. Choose a model w
 
 
 class ArchivalEditionExtractor(BaseExtractor):
-    """Header from the description form, transcription of the photographs by a multimodal model."""
+    """Header from the description in the PDF's XMP metadata, transcription of the photographs by a multimodal model."""
 
     @classmethod
     def get_info(cls) -> dict[str, Any]:
         """Return information about the archival edition extractor."""
         return {
             "id": EXTRACTOR_ID,
-            "name": "Archival edition (description form + transcription)",
-            "description": "Reads the Document Description Form at the start of the PDF into the TEI header and transcribes the photographed pages with the selected model",
+            "name": "Archival edition (embedded description + transcription)",
+            "description": "Reads the description embedded in the PDF (made by \"Archival document from images\") into the TEI header and transcribes all pages with the selected model",
             "input": ["pdf"],
             "output": ["tei-document"],
             # the extraction dialog offers the models with image input of all providers;
@@ -105,7 +97,9 @@ class ArchivalEditionExtractor(BaseExtractor):
             "inference": {"capabilities": ["vision"]},
             "uses_inference_model": True,
             "variants": [VARIANT_ID],
-            "options": FORM_OPTIONS,
+            "options": EXTRACTOR_OPTIONS,
+            # the core takes the registered fields from the PDF's XMP into the header after extraction
+            "metadata_sync": "prefer-pdf",
             "navigation_xpath": NAVIGATION_XPATH,
             "annotationGuides": ANNOTATION_GUIDES,
             "annotationTags": {
@@ -136,32 +130,6 @@ class ArchivalEditionExtractor(BaseExtractor):
         """
         return resolve_inference_model(options, ["chat", "vision"], NO_MODEL_MESSAGE)
 
-    async def _read_form(self, doc: pymupdf.Document, pdf_path: str, options: dict[str, Any]) -> tuple[int, dict[str, str]]:
-        """
-        Read the description form: from the text layer if there is one, else with the model.
-
-        Returns:
-            (number of form pages, field id -> entry)
-        """
-        requested = str(options.get("form_pages") or "").strip()
-        form_pages = int(requested) if requested.isdigit() else count_text_form_pages(doc)
-        if form_pages > 0 and count_text_form_pages(doc) > 0:
-            return form_pages, parse_form_tables(doc, form_pages)
-
-        logger.info("Description form has no text layer, reading it with the model")
-        provider, model_id = self._resolve_model(options)
-        page_count = min(doc.page_count, max(form_pages, MAX_SCANNED_FORM_PAGES))
-        images = [render_page_image(doc[i]) for i in range(page_count)]
-        response = await provider.chat_completion_with_images(
-            model_id, "You read filled-in forms exactly.", build_form_prompt(), images, temperature=0.0
-        )
-        detected_pages, fields = parse_form_response(response)
-        return (form_pages or detected_pages), fields
-
-    def _header_source(self) -> str:
-        """First part of the revisionDesc change: where the header comes from."""
-        return "Header from the description form"
-
     async def extract(self, pdf_path: Optional[str] = None, xml_content: Optional[str] = None,
                       options: Optional[dict[str, Any]] = None) -> str:
         """
@@ -170,7 +138,7 @@ class ArchivalEditionExtractor(BaseExtractor):
         Args:
             pdf_path: Path to the PDF
             xml_content: Not used
-            options: Extraction options (variant_id, transcribe, form_pages, provider_id, model_id, username,
+            options: Extraction options (variant_id, transcribe, provider_id, model_id, username,
                 version_label: label of the revisionDesc change instead of the configured extraction label)
 
         Returns:
@@ -186,9 +154,11 @@ class ArchivalEditionExtractor(BaseExtractor):
         """Build the TEI document from the opened PDF, see extract()."""
         transcribe = str(options.get("transcribe") or "yes").lower() != "no"
         variant_id = options.get("variant_id") or VARIANT_ID
-        form_pages, fields = await self._read_form(doc, pdf_path, options)
-        photo_pages = list(range(form_pages, doc.page_count))
-        logger.info("Archival edition: %d form page(s), %d photographed page(s), %d form fields", form_pages, len(photo_pages), len(fields))
+        fields = read_pdf_description(pdf_path)
+        if not fields:
+            raise ValueError("The PDF has no embedded archival description. Create archival documents with \"Archival document from images…\" in the menu of the upload button.")
+        photo_pages = list(range(doc.page_count))
+        logger.info("Archival edition: %d photographed page(s), %d form fields", len(photo_pages), len(fields))
 
         timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
         file_id = get_file_id_from_options(options, pdf_path)
@@ -213,7 +183,7 @@ class ArchivalEditionExtractor(BaseExtractor):
             "refs": [{"target": GUIDELINES_MARKDOWN_URL, "content_type": "markdown", "subtype": "human"}],
         }]
         info = self.get_info()
-        labels = [("form-pages", str(form_pages))]
+        labels: list[tuple[str, str]] = []
         if provider is not None:
             labels += [("provider", provider.label), ("model", model_id)]
         encoding_desc = create_encoding_desc_with_extractor(
@@ -260,7 +230,7 @@ class ArchivalEditionExtractor(BaseExtractor):
         if not len(div):
             etree.SubElement(div, "ab", type="blank")
 
-        description = self._header_source()
+        description = "Header from the description embedded in the PDF"
         form_filler = parse_name_and_date(fields.get("form_filled_by"))[0]
         if form_filler:
             description += f" (filled in by {form_filler})"
@@ -289,30 +259,3 @@ class ArchivalEditionExtractor(BaseExtractor):
         except (etree.XMLSyntaxError, etree.RelaxNGParseError) as e:
             logger.warning("Could not validate archival edition output: %s", e)
 
-
-class EmbeddedDescriptionExtractor(ArchivalEditionExtractor):
-    """Header from the description in the PDF's XMP metadata; all pages are photographs."""
-
-    @classmethod
-    def get_info(cls) -> dict[str, Any]:
-        """Return information about the embedded-description extractor."""
-        info = super().get_info()
-        info.update({
-            "id": EMBEDDED_EXTRACTOR_ID,
-            "name": "Archival edition (embedded description + transcription)",
-            "description": "Reads the description embedded in the PDF (made by \"Archival document from images\") into the TEI header and transcribes all pages with the selected model",
-            "options": EMBEDDED_OPTIONS,
-            # the core takes the registered fields from the PDF's XMP into the header after extraction
-            "metadata_sync": "prefer-pdf",
-        })
-        return info
-
-    async def _read_form(self, doc: pymupdf.Document, pdf_path: str, options: dict[str, Any]) -> tuple[int, dict[str, str]]:
-        """The description from the XMP of the PDF; no form pages."""
-        fields = read_pdf_description(pdf_path)
-        if not fields:
-            raise ValueError("The PDF has no embedded archival description. Use the extractor \"Archival edition (description form + transcription)\" for PDFs that start with the filled-in form.")
-        return 0, fields
-
-    def _header_source(self) -> str:
-        return "Header from the description embedded in the PDF"

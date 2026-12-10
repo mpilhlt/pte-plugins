@@ -3,8 +3,8 @@
  *
  * The photographed pages have no text layer, so the editor cannot find the text of the selected
  * node in the PDF. This extension answers the `pdfSearch.fallback` extension point with the page
- * of the nearest preceding <pb/>: the n-th <pb/> is the n-th photograph, which follows the pages
- * of the description form (header label "form-pages") at the start of the PDF.
+ * of the nearest preceding <pb/>: the n-th <pb/> is the n-th page of the PDF, or the n-th page after
+ * the number of pages given in the header label "form-pages", if the document has one.
  *
  * @import { PluginContext } from '../../../../app/src/modules/plugin-context.js'
  */
@@ -35,7 +35,8 @@ export default class ArchivalPbSyncExtension extends FrontendExtensionPlugin {
 
   /**
    * The PDF page showing the start of a node: the photograph of the nearest preceding <pb/>
-   * (or of the first <pb/> for content before it), after the form pages. A <pb/> itself, as
+   * (or of the first <pb/> for content before it), after the pages counted by the "form-pages"
+   * label, if any. A <pb/> itself, as
    * selected by the "<pb>" navigation, maps to its own photograph.
    * @param {Node} node
    * @param {number} pageCount - number of pages of the PDF
@@ -48,8 +49,8 @@ export default class ArchivalPbSyncExtension extends FrontendExtensionPlugin {
     const labels = Array.from(doc.getElementsByTagNameNS(TEI_NS, 'label'));
     const label = (/** @type {string} */ type) => labels.find(l => l.getAttribute('type') === type)?.textContent?.trim();
     if (label('variant-id') !== VARIANT_ID) return null;
-    const formPages = parseInt(label('form-pages') ?? '', 10);
-    if (!Number.isInteger(formPages)) return null;
+    const formPages = parseInt(label('form-pages') ?? '0', 10);
+    if (!Number.isInteger(formPages) || formPages < 0) return null;
 
     const pbs = Array.from(doc.getElementsByTagNameNS(TEI_NS, 'pb'));
     if (pbs.length === 0) return null;

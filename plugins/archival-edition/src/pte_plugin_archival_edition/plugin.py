@@ -2,7 +2,7 @@
 Archival edition plugin for the PDF-TEI-Editor.
 
 Loaded from outside the editor's source tree via FASTAPI_PLUGIN_PATHS. Registers
-the archival edition extractor and the document rules provider that points
+the archival edition extractor, its metadata fields, the upload method and the document rules provider that points
 documents to the schema and annotation guidelines in this repository.
 """
 
@@ -28,9 +28,9 @@ from .config import (
     AUTHORITY_CONFIG_KEY,
     AUTHORITY_ENV_VAR,
     DEFAULT_AUTHORITY,
-    EMBEDDED_EXTRACTOR_ID,
     EXTRACTOR_ID,
     GUIDELINES_MARKDOWN_URL,
+    LEGACY_EXTRACTOR_ID,
     LEGACY_SCHEMA_URLS,
     PLUGIN_ID,
     SCHEMA_URL,
@@ -38,7 +38,7 @@ from .config import (
     UPLOAD_VERSION_LABEL,
     VARIANT_ID,
 )
-from .extractor import LOCAL_SCHEMA, PLUGIN_VERSION, ArchivalEditionExtractor, EmbeddedDescriptionExtractor
+from .extractor import LOCAL_SCHEMA, PLUGIN_VERSION, ArchivalEditionExtractor
 from .metadata import METADATA_FIELDS, field_id
 
 try:
@@ -68,7 +68,7 @@ class ArchivalEditionRulesProvider:
 
 
 class ArchivalEditionPlugin(Plugin):
-    """Header from the Document Description Form and transcription of photographed archival documents."""
+    """Description form, facsimile PDF and transcription of photographed archival documents."""
 
     def __init__(self) -> None:
         get_plugin_config(
@@ -84,7 +84,7 @@ class ArchivalEditionPlugin(Plugin):
         return {
             "id": PLUGIN_ID,
             "name": "Archival Edition",
-            "description": "Extractor for photographed archival documents with a description form, schema and annotation guidelines",
+            "description": "Upload of photographed archival documents with a description form, transcription by a vision model, schema and annotation guidelines",
             "category": "extractor",
             "version": PLUGIN_VERSION,
             "required_roles": ["user"],
@@ -99,7 +99,7 @@ class ArchivalEditionPlugin(Plugin):
                     # opens the editor's "Document from images" dialog with the fields of the variant
                     "image_upload": {
                         "variant": VARIANT_ID,
-                        "extractor": EMBEDDED_EXTRACTOR_ID,
+                        "extractor": EXTRACTOR_ID,
                         "extractor_options": {"version_label": UPLOAD_VERSION_LABEL},
                         "doc_id_field": field_id("doc_id"),
                         "label_scheme": "recto-verso",
@@ -120,10 +120,9 @@ class ArchivalEditionPlugin(Plugin):
     async def initialize(self, context: PluginContext) -> None:
         """Register the extractor and the document rules provider."""
         ExtractorRegistry.get_instance().register(ArchivalEditionExtractor)
-        ExtractorRegistry.get_instance().register(EmbeddedDescriptionExtractor)
         rules_provider = ArchivalEditionRulesProvider()
-        register_document_rules_provider(EXTRACTOR_ID, PLUGIN_ID, rules_provider)
-        register_document_rules_provider(EMBEDDED_EXTRACTOR_ID, PLUGIN_ID, rules_provider)
+        for extractor_id in (EXTRACTOR_ID, LEGACY_EXTRACTOR_ID):
+            register_document_rules_provider(extractor_id, PLUGIN_ID, rules_provider)
         register_metadata_fields([VARIANT_ID], list(METADATA_FIELDS), source=PLUGIN_ID)
         if register_bundled_schema is not None:
             # validate against the schema of the installed plugin, without depending on GitHub Pages
@@ -138,9 +137,8 @@ class ArchivalEditionPlugin(Plugin):
     async def cleanup(self) -> None:
         """Unregister the extractor and the document rules provider."""
         ExtractorRegistry.get_instance().unregister(EXTRACTOR_ID)
-        ExtractorRegistry.get_instance().unregister(EMBEDDED_EXTRACTOR_ID)
-        unregister_document_rules_provider(EXTRACTOR_ID)
-        unregister_document_rules_provider(EMBEDDED_EXTRACTOR_ID)
+        for extractor_id in (EXTRACTOR_ID, LEGACY_EXTRACTOR_ID):
+            unregister_document_rules_provider(extractor_id)
         unregister_metadata_fields(PLUGIN_ID)
         if unregister_bundled_schema is not None:
             for url in (SCHEMA_URL, *LEGACY_SCHEMA_URLS):
