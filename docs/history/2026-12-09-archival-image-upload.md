@@ -50,10 +50,10 @@ The job `archival-edition.create` calls the core service that builds the PDF fro
 
 ### Extractors
 
-Both declare `inference: { capabilities: ["vision"] }`, so the extraction dialog offers the models with image input of all configured providers; the plugin no longer creates its own Anthropic provider.
+Both declare `inference: { capabilities: ["vision"] }`, so the extraction dialog offers the models with image input of all configured providers, shared keys included (decided 2026-12-10); the plugin no longer creates its own Anthropic provider.
 
 - **Archival edition (description form + transcription)**: today's extractor for PDFs that start with the filled-in Word form.
-- **Archival edition (embedded description + transcription)**: for PDFs whose description is in the XMP (all PDFs made by the upload method). It reads the fields through the core registry, treats all pages as photographs (`form-pages` 0, so `pb-sync.js` maps the n-th `<pb/>` to page n), builds `facsimile` (one `surface` per page, `graphic/@url` the uploaded file name, pixel size) and transcribes page by page. Re-extraction with another model or rules reads the description again from the PDF.
+- **Archival edition (embedded description + transcription)**: for PDFs whose description is in the XMP (all PDFs made by the upload method). It opts in to the core's PDF metadata sync (`prefer-pdf`) and so reads the fields through the core registry, treats all pages as photographs (`form-pages` 0, so `pb-sync.js` maps the n-th `<pb/>` to page n), builds `facsimile` (one `surface` per page, `graphic/@url` the uploaded file name, pixel size) and transcribes page by page. Re-extraction with another model or rules reads the description again from the PDF.
 
 The first TEI version made by the upload job is labelled "Upload from images"; its `revisionDesc` change records the form filler, the user and the model.
 
