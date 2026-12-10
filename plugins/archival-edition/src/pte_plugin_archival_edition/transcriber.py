@@ -59,6 +59,19 @@ def render_page_image(page: pymupdf.Page) -> LLMImage:
     return {"data": pixmap.tobytes("jpeg", jpg_quality=JPEG_QUALITY), "media_type": "image/jpeg"}
 
 
+def page_image_size(page: pymupdf.Page) -> tuple[int, int] | None:
+    """
+    Pixel size (width, height) of the photograph on a page: the largest image drawn on it,
+    or None if the page has no image.
+    """
+    largest: tuple[int, int] | None = None
+    for image in page.get_images(full=True):
+        width, height = int(image[2]), int(image[3])
+        if largest is None or width * height > largest[0] * largest[1]:
+            largest = (width, height)
+    return largest
+
+
 def _strip_fences(text: str) -> str:
     """Remove code fences, XML declarations and namespace declarations from a model answer."""
     text = re.sub(r"^\s*```[a-zA-Z]*\s*|\s*```\s*$", "", text.strip())

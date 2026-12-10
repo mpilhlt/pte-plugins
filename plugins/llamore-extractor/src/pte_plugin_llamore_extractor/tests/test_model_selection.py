@@ -71,9 +71,9 @@ def _unwrap(provider):
     return getattr(provider, "inner", provider)
 
 
-@patch(f"{EXTRACTOR_MODULE}.check_model_access")
-@patch(f"{EXTRACTOR_MODULE}.get_auth_manager")
-@patch(f"{EXTRACTOR_MODULE}.get_default_model")
+@patch("fastapi_app.lib.llm.resolve.check_model_access")
+@patch("fastapi_app.lib.llm.resolve.get_auth_manager")
+@patch("fastapi_app.lib.llm.resolve.get_default_model")
 class TestResolveModel(RegistryTestCase):
     def setUp(self):
         super().setUp()

@@ -1,8 +1,34 @@
 # Editing archival documents
 
-The archival edition extractor turns photographs of archival documents, such as letters, postcards, telegrams, conference programs, manuscripts and notes, into a TEI edition. You describe the document in a form, and a Claude model transcribes the photographs page by page, diplomatically and in the languages of the document. You then check and correct the transcription in the editor.
+The archival edition turns photographs of archival documents, such as letters, postcards, telegrams, conference programs, manuscripts and notes, into a TEI edition. You describe the document in a form, and a vision model transcribes the photographs page by page, diplomatically and in the languages of the document. You then check and correct the transcription in the editor.
 
-## Preparing the PDF
+There are two ways to start: upload the photographs and fill in the description in the editor, or prepare a PDF that starts with the filled-in Word form.
+
+## Uploading photographs
+
+Open the menu of the caret next to the upload button in the **Extraction** group of the toolbar and choose **Archival document from images…**. The dialog shows the photographs at the top and below them the [Document Description Form](https://github.com/mpilhlt/pte-plugins/blob/main/plugins/archival-edition/src/pte_plugin_archival_edition/tests/fixtures/document-description-form.docx) on one page:
+
+![The dialog Archival document from images: the collection, the buttons Load draft and Save draft, the photographs card with three photographs labelled 1r, 1v and 2r, links to the sections A1 to A7 and B of the form, and the first fields of section A1 with the document ID NL-Meyer-0042 and the document type letter; at the bottom the buttons New document from this one, Cancel and Create PDF and extract](images/image-upload-dialog.png)
+
+*The dialog with the photographs of a letter and the start of the description.*
+
+1. Choose the collection of the new document.
+2. Drop the photographs, or a ZIP archive of them, on the photographs card. Put them in reading order (drag them or use the arrows, or **Sort by name**), rotate them where needed and check the page labels: the scheme `1r, 1v, 2r, 2v …` fits leaves written on both sides; you can type in other labels, such as `1v-2r` for a photographed opening. The labels become the page labels of the PDF and the `n` of the page breaks in the TEI.
+3. Fill in the form as on paper. The document ID in section A1 becomes the ID of the new document; an ID that exists already is refused. Part B, C or D appears when the document type is a letter, printed matter or a paper; the document type field suggests the types of the form. The conventions of the form apply: `[inferred]` values in square brackets, a trailing `?` for uncertain ones, dates as `YYYY-MM-DD`, persons as `Surname, Forename`.
+4. Click **Create PDF and extract…**. Empty required fields and entries that do not follow the conventions of the form are listed below the form. Only the document ID, the collection and the photographs are needed: click the button again to create the document anyway.
+
+![The end of the dialog: part B of the form with the empty required field Date of sending marked red, below it the list of warnings such as The required field Extent is empty, and in the footer the note Check the warnings below the form, then click again to create the document anyway](images/image-upload-warnings.png)
+
+*Warnings before the document is created.*
+
+The editor builds the PDF in the background. The PDF holds the photographs without loss of quality, the description and the file name of each photograph as embedded metadata, which the **PDF information** dialog of the PDF viewer shows. The extraction options then open with **Archival edition (embedded description + transcription)** chosen: choose the model and whether to transcribe the pages, and click **Extract**. The TEI document is the version "Upload from images", with the description in its header and, if you chose so, the transcription.
+
+- **Save draft** downloads the description and the page labels as a JSON file, **Load draft…** loads one. The dialog also keeps the description you are working on until the document is created.
+- **New document from this one** keeps the fields that a box of letters shares (where the original is kept, the rights, who photographed it and filled in the form) and clears the others and the photographs.
+
+To create many documents, the editor's command line tool [upload-images](https://github.com/mpilhlt/pdf-tei-editor/blob/main/docs/user-manual/cli.md#upload-images) uploads directories of photographs, each with the JSON file of **Save draft** as `description.json`, with a personal access token. For archival documents, pass `--variant archival-edition --extractor archival-edition-embedded --doc-id-field archival.doc_id`.
+
+## Preparing a PDF with the form
 
 1. Fill in the [Document Description Form](https://github.com/mpilhlt/pte-plugins/blob/main/plugins/archival-edition/src/pte_plugin_archival_edition/tests/fixtures/document-description-form.docx) for the document: who wrote it, when and where, to whom, in which languages, which persons are named, and so on. The form explains each field. Export it to PDF from Word.
 2. Append the photographs of the document to the PDF, one per page and in reading order.
@@ -13,21 +39,17 @@ If the form was printed, filled in by hand and scanned, it can be used as well: 
 
 ## Running the extractor
 
-Upload the PDF with the button for a new PDF in the **Extraction** group of the toolbar, or open it and click the button for extracting from the current PDF. Choose **Archival edition (description form + transcription)** as the extractor:
+Upload the PDF with the button for a new PDF in the **Extraction** group of the toolbar, or open it and click the button for extracting from the current PDF. Choose **Archival edition (description form + transcription)** as the extractor. For a PDF made with **Archival document from images…**, which has the description embedded, choose **Archival edition (embedded description + transcription)**, for example to transcribe it again with another model.
 
-![The Extraction options dialog with the extractor Archival edition (description form + transcription) and the fields Variant identifier (archival-edition), Claude model (claude-opus-5-5), Transcribe pages (yes) and Form pages (empty)](images/extraction-options.png)
-
-*The options of the archival edition extractor.*
-
-- **Claude model**: the model that transcribes the photographs. Leave it empty to use the default model of your installation.
+- **Model**: the model that transcribes the photographs. Only models that read images are offered; the default is the model chosen under AI tools > Model.
 - **Transcribe pages**: with `no`, the extractor only builds the header from the form and one page per photograph, without calling the model, for example to transcribe the document yourself.
 - **Form pages**: the number of pages of the form at the start of the PDF. Leave it empty to detect them: the pages of a form exported from Word have text, the photographs do not.
 
 The transcription takes a while, one request to the model per page.
 
-## Your Anthropic API key
+## Model and API key
 
-The transcription runs on your own Anthropic API key, so that its cost is billed to you. When you start the first extraction, the editor asks for the key and stores it encrypted. You can change or remove it later under **API Keys** in the user menu. A key is created in the [Anthropic Console](https://console.anthropic.com/settings/keys); the dialog links to it with **Get a key**.
+The transcription runs on the model chosen in the extraction options, through the LLM providers of your installation. If the provider needs your own API key and you have not stored it, the editor asks for it and stores it encrypted; you can change or remove it under **API Keys** in the user menu.
 
 ## Reviewing the transcription
 

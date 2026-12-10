@@ -179,7 +179,7 @@ def build_file_desc(fields: dict[str, str], file_xml_id: str, doc_type: Document
 
     # titleStmt
     title_stmt = _sub(file_desc, "titleStmt")
-    if not _text_elem(title_stmt, "title", fields.get("title"), level="a"):
+    if _text_elem(title_stmt, "title", fields.get("title"), level="a") is None:
         supplied = fields.get("supplied_title") or fields.get("doc_id") or "Untitled document"
         _text_elem(title_stmt, "title", supplied, level="a", type="supplied")
     author_names = parse_names(fields.get("authors"), person=True)
@@ -390,12 +390,14 @@ def build_corresp_desc(fields: dict[str, str]) -> etree._Element:
     return corresp
 
 
-def build_facsimile(fields: dict[str, str], page_count: int) -> tuple[etree._Element, list[tuple[str, str]]]:
+def build_facsimile(fields: dict[str, str], page_count: int,
+                    sizes: list[tuple[int, int] | None] | None = None) -> tuple[etree._Element, list[tuple[str, str]]]:
     """
     Build facsimile with one surface per photographed page.
 
     Page labels and file names come from the "Image files" field
     ("IMG_0231 = 1r; ..."); pages beyond the listed files are numbered.
+    `sizes` gives the pixel size of each page's photograph, recorded on graphic.
 
     Returns:
         (facsimile element, list of (surface xml:id, page label) per page)
@@ -408,8 +410,10 @@ def build_facsimile(fields: dict[str, str], page_count: int) -> tuple[etree._Ele
         label = label or str(i + 1)
         surface_id = f"surface-{i + 1}"
         surface = _sub(facsimile, "surface", n=label, **{XML_ID: surface_id})
+        size = sizes[i] if sizes and i < len(sizes) else None
         if file_name:
-            _sub(surface, "graphic", url=file_name)
+            _sub(surface, "graphic", url=file_name,
+                 width=f"{size[0]}px" if size else "", height=f"{size[1]}px" if size else "")
         surfaces.append((surface_id, label))
     return facsimile, surfaces
 

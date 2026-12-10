@@ -18,30 +18,28 @@ from fastapi_app.plugin_api import (
     Plugin,
     PluginContext,
     register_document_rules_provider,
+    register_metadata_fields,
     unregister_document_rules_provider,
+    unregister_metadata_fields,
 )
-from fastapi_app.lib.secrets import register_secret_service
 from fastapi_app.lib.utils.annotation_rules_utils import AnnotationRuleRef
 
 from .config import (
     AUTHORITY_CONFIG_KEY,
     AUTHORITY_ENV_VAR,
     DEFAULT_AUTHORITY,
-    DEFAULT_MODEL,
+    EMBEDDED_EXTRACTOR_ID,
     EXTRACTOR_ID,
     GUIDELINES_MARKDOWN_URL,
     LEGACY_SCHEMA_URLS,
-    MODEL_CONFIG_KEY,
-    MODEL_ENV_VAR,
     PLUGIN_ID,
-    SECRET_SERVICE_DESCRIPTION,
-    SECRET_SERVICE_HELP_URL,
-    SECRET_SERVICE_ID,
-    SECRET_SERVICE_LABEL,
     SCHEMA_URL,
+    UPLOAD_DESCRIPTION,
+    UPLOAD_VERSION_LABEL,
     VARIANT_ID,
 )
-from .extractor import LOCAL_SCHEMA, PLUGIN_VERSION, ArchivalEditionExtractor
+from .extractor import LOCAL_SCHEMA, PLUGIN_VERSION, ArchivalEditionExtractor, EmbeddedDescriptionExtractor
+from .metadata import METADATA_FIELDS, field_id
 
 try:
     # Editor versions without it download the schema from SCHEMA_URL (GitHub Pages)
@@ -79,12 +77,6 @@ class ArchivalEditionPlugin(Plugin):
             default=DEFAULT_AUTHORITY,
             description="Responsible body recorded in publicationStmt/authority of archival edition documents",
         )
-        get_plugin_config(
-            MODEL_CONFIG_KEY,
-            MODEL_ENV_VAR,
-            default=DEFAULT_MODEL,
-            description="Default Claude model for transcription when none is chosen in the extraction dialog",
-        )
 
     @property
     def metadata(self) -> dict[str, Any]:
@@ -96,18 +88,43 @@ class ArchivalEditionPlugin(Plugin):
             "category": "extractor",
             "version": PLUGIN_VERSION,
             "required_roles": ["user"],
-            "endpoints": [],
+            "endpoints": [
+                {
+                    "name": "upload",
+                    "label": "Archival document from images…",
+                    "icon": "images",
+                    "category": "upload",
+                    "description": "Describe an archival document in a form and upload its photographs; creates the PDF and the TEI with a transcription",
+                    "state_params": [],
+                    # opens the editor's "Document from images" dialog with the fields of the variant
+                    "image_upload": {
+                        "variant": VARIANT_ID,
+                        "extractor": EMBEDDED_EXTRACTOR_ID,
+                        "extractor_options": {"version_label": UPLOAD_VERSION_LABEL},
+                        "doc_id_field": field_id("doc_id"),
+                        "label_scheme": "recto-verso",
+                        "description": UPLOAD_DESCRIPTION,
+                    },
+                }
+            ],
         }
 
     def get_endpoints(self) -> dict[str, Callable]:
-        """The extractor is used through /api/v1/extract; no menu endpoints."""
+        """The upload method; the extractors are used through /api/v1/extract."""
+        return {"upload": self.upload}
+
+    async def upload(self, context: PluginContext, params: dict[str, Any]) -> dict[str, str]:
+        """The upload method opens the editor's dialog (`image_upload`); executing it has nothing to do."""
         return {}
 
     async def initialize(self, context: PluginContext) -> None:
         """Register the extractor and the document rules provider."""
-        register_secret_service(SECRET_SERVICE_ID, SECRET_SERVICE_LABEL, SECRET_SERVICE_DESCRIPTION, SECRET_SERVICE_HELP_URL)
         ExtractorRegistry.get_instance().register(ArchivalEditionExtractor)
-        register_document_rules_provider(EXTRACTOR_ID, PLUGIN_ID, ArchivalEditionRulesProvider())
+        ExtractorRegistry.get_instance().register(EmbeddedDescriptionExtractor)
+        rules_provider = ArchivalEditionRulesProvider()
+        register_document_rules_provider(EXTRACTOR_ID, PLUGIN_ID, rules_provider)
+        register_document_rules_provider(EMBEDDED_EXTRACTOR_ID, PLUGIN_ID, rules_provider)
+        register_metadata_fields([VARIANT_ID], list(METADATA_FIELDS), source=PLUGIN_ID)
         if register_bundled_schema is not None:
             # validate against the schema of the installed plugin, without depending on GitHub Pages
             for url in (SCHEMA_URL, *LEGACY_SCHEMA_URLS):
@@ -121,7 +138,10 @@ class ArchivalEditionPlugin(Plugin):
     async def cleanup(self) -> None:
         """Unregister the extractor and the document rules provider."""
         ExtractorRegistry.get_instance().unregister(EXTRACTOR_ID)
+        ExtractorRegistry.get_instance().unregister(EMBEDDED_EXTRACTOR_ID)
         unregister_document_rules_provider(EXTRACTOR_ID)
+        unregister_document_rules_provider(EMBEDDED_EXTRACTOR_ID)
+        unregister_metadata_fields(PLUGIN_ID)
         if unregister_bundled_schema is not None:
             for url in (SCHEMA_URL, *LEGACY_SCHEMA_URLS):
                 unregister_bundled_schema(url)

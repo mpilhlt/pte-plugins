@@ -8,9 +8,7 @@ import logging
 from pathlib import Path
 from lxml import etree
 
-from fastapi_app.plugin_api import BaseExtractor, get_config
-from fastapi_app.lib.llm import LLMProvider, LLMProviderRegistry, get_default_model
-from fastapi_app.lib.llm.model_access import check_model_access
+from fastapi_app.plugin_api import BaseExtractor, LLMProvider, LLMProviderRegistry, get_config, resolve_inference_model
 from fastapi_app.lib.services.metadata_extraction import get_metadata_for_document
 from fastapi_app.lib.utils.tei_utils import (
     create_tei_document,
@@ -23,7 +21,7 @@ from fastapi_app.lib.utils.tei_utils import (
 )
 from fastapi_app.lib.utils.doi_utils import encode_for_xml_id
 from fastapi_app.lib.utils.debug_utils import log_extraction_response, log_xml_parsing_error
-from fastapi_app.lib.core.dependencies import get_auth_manager, get_db, get_document_rules_store
+from fastapi_app.lib.core.dependencies import get_db, get_document_rules_store
 from fastapi_app.lib.doc_rules.extraction_contribution import ExtractionFragment, for_extraction
 from fastapi_app.lib.utils.annotation_rules_utils import AnnotationRuleRef
 from .config import (
@@ -93,21 +91,7 @@ class LLamoreExtractor(BaseExtractor):
         ValueError when neither is set or the provider is unknown, and
         ModelAccessDenied when the requesting user may not use the model.
         """
-        provider_id = options.get("provider_id")
-        model_id = options.get("model_id")
-        if not (provider_id and model_id):
-            default = get_default_model()
-            if default is None:
-                raise ValueError(NO_MODEL_MESSAGE)
-            provider_id, model_id = default
-        try:
-            provider = LLMProviderRegistry.get_instance().get_provider_for_user(provider_id, options.get("username"))
-        except KeyError as e:
-            raise ValueError(f"LLM provider '{provider_id}' is not available. {NO_MODEL_MESSAGE}") from e
-        username = options.get("username")
-        user = get_auth_manager().get_user_by_username(username) if username else None
-        check_model_access(provider, model_id, user)
-        return provider, model_id
+        return resolve_inference_model(options, ["chat"], NO_MODEL_MESSAGE)
 
     async def extract(self, pdf_path: Optional[str] = None, xml_content: Optional[str] = None,
                       options: Optional[Dict[str, Any]] = None) -> str:

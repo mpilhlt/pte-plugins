@@ -7,7 +7,6 @@ requires-python = ">=3.13"
 license = "CC0-1.0"
 dependencies = [
     "pymupdf>=1.28.2",
-    "pte-plugin-anthropic-llm",
 ]
 
 [project.urls]
@@ -27,6 +26,3 @@ pattern = '"version":\s*"(?P<version>[^"]+)"'
 [tool.hatch.build.targets.wheel]
 packages = ["src/pte_plugin_archival_edition"]
 exclude = ["src/pte_plugin_archival_edition/tests"]
-
-[tool.uv.sources]
-pte-plugin-anthropic-llm = { workspace = true }
