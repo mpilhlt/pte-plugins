@@ -179,7 +179,7 @@ def build_file_desc(fields: dict[str, str], file_xml_id: str, doc_type: Document
 
     # titleStmt
     title_stmt = _sub(file_desc, "titleStmt")
-    if not _text_elem(title_stmt, "title", fields.get("title"), level="a"):
+    if _text_elem(title_stmt, "title", fields.get("title"), level="a") is None:
         supplied = fields.get("supplied_title") or fields.get("doc_id") or "Untitled document"
         _text_elem(title_stmt, "title", supplied, level="a", type="supplied")
     author_names = parse_names(fields.get("authors"), person=True)
