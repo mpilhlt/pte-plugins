@@ -8,11 +8,11 @@
   "manual": [
     {
       "id": "archival-edition",
-      "slot": "extraction",
+      "slot": "tutorials",
       "title": "Editing archival documents",
-      "description": "Describe a letter or other archival document, upload its photographs or a PDF, let a vision model transcribe them and review the edition.",
+      "description": "Describe a handwritten letter from 1906, upload its photographs, let a vision model transcribe them and review the edition.",
       "file": "docs/archival-edition.md",
-      "order": 300
+      "order": 200
     }
   ]
 }

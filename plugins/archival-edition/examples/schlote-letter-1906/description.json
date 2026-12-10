@@ -1,0 +1,70 @@
+{
+  "variant": "archival-edition",
+  "doc_id": "EXAMPLE-1906-001",
+  "fields": {
+    "archival.doc_id": "EXAMPLE-1906-001",
+    "archival.doc_type": "letter",
+    "archival.supplied_title": "Letter from Ernst Schlote to Maria Lüdeke, Lifang (Tsingtao), 10 June 1906",
+    "archival.authors": [
+      "Schlote, Ernst"
+    ],
+    "archival.country": "Germany",
+    "archival.city": "Hannover",
+    "archival.repository": "private collection",
+    "archival.collection": "Scans: Wikimedia Commons, Category:Ernst Schlote",
+    "archival.date": "1906-06-10",
+    "archival.date_evidence": "on the document",
+    "archival.place": "Lifang (Tsingtao)",
+    "archival.extent": "1 folded sheet, 4 pages written",
+    "archival.material": "squared paper",
+    "archival.form": "original",
+    "archival.writing": "handwritten",
+    "archival.later_additions": "Chinese numerals written in ink on pages 3 and 4",
+    "archival.damage": "folds, slight staining",
+    "archival.enclosures": "Envelope (not photographed here), postmarked Tsingtau 1906-09-19, arrival stamp Linden 1906-10-30",
+    "archival.languages": [
+      "de",
+      "zh"
+    ],
+    "archival.summary": "Schlote thanks his fiancée for her letters, writes about growing potatoes in China, the German-style town of Tsingtao and the Chinese numerals he is learning to write.",
+    "archival.keywords": [
+      "Kiautschou",
+      "Tsingtao",
+      "everyday life",
+      "Chinese script"
+    ],
+    "archival.names": [
+      "Lüdeke, Maria"
+    ],
+    "archival.publishable": "yes",
+    "archival.rights_holder": "public domain (CC0 1.0 for the scans)",
+    "archival.photographed_by": "Schwabe, Bernd",
+    "archival.senders": [
+      "Schlote, Ernst"
+    ],
+    "archival.sent_place": "Lifang (Tsingtao)",
+    "archival.sent_date": "1906-06-10",
+    "archival.addressees": [
+      "Lüdeke, Maria"
+    ],
+    "archival.received_place": "Linden bei Hannover",
+    "archival.received_date": "1906-10-30"
+  },
+  "pages": [
+    {
+      "file": "schlote-1906-page-1.jpg",
+      "label": "1r",
+      "rotation": 0
+    },
+    {
+      "file": "schlote-1906-page-2-3.jpg",
+      "label": "1v-2r",
+      "rotation": 0
+    },
+    {
+      "file": "schlote-1906-page-4.jpg",
+      "label": "2v",
+      "rotation": 0
+    }
+  ]
+}

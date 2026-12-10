@@ -1,7 +1,7 @@
 """
 Reading the Document Description Form from the first pages of a PDF.
 
-The form is normally exported from Word, so its pages have a text layer and the
+The form pages normally have a text layer, so the
 values can be read from the form's tables directly. The photographs that
 follow are image-only pages. When the form itself was printed and scanned (no
 text layer), the extractor falls back to asking the model to read it, see

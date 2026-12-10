@@ -8,12 +8,13 @@ These guidelines describe how archival documents (letters, postcards, telegrams,
 ## Workflow
 
 1. **Photograph** every page of the document in the archive, in reading order, including blank pages that carry stamps or notes, the envelope and any enclosures that belong to it.
-2. **Fill in the Document Description Form** (one per document) in Word. Part A always, then the one part (B, C or D) that matches the document type.
-3. **Build the PDF**: export the form to PDF from Word (do not print and scan it if you can avoid it; the extractor reads the exported text exactly) and append the photographs, one per page, in reading order.
-4. **Extract**: upload the PDF to the PDF-TEI-Editor and run the "Archival edition" extractor with a multimodal model (Claude). The extractor fills the TEI header from the form and transcribes each photographed page.
-5. **Review** the result against the photographs, following the [review checklist](#review-checklist), and save it with the appropriate status.
+2. **Describe and upload**: in the PDF-TEI-Editor, choose "Archival document from images…" in the menu of the upload button, add the photographs with their page labels and fill in the description form (one per document): part A always, then the one part (B, C or D) that matches the document type. The editor creates a PDF of the photographs with the description embedded in its metadata.
+3. **Extract**: run the "Archival edition (embedded description + transcription)" extractor with a multimodal model. The extractor fills the TEI header from the description and transcribes each photographed page.
+4. **Review** the result against the photographs, following the [review checklist](#review-checklist), and save it with the appropriate status.
 
-The extractor never invents header content: everything in the header comes from the form or from the extractor itself (`encodingDesc`, `revisionDesc`). If the header is wrong, correct the form, or correct the header and keep both in sync.
+The user manual of the editor has a tutorial for these steps, "Editing archival documents", with an example letter.
+
+The extractor never invents header content: everything in the header comes from the description or from the extractor itself (`encodingDesc`, `revisionDesc`). Correct the description in the editor's header editor ("Edit header metadata"), which writes the fields into the header as the extractor does.
 
 ## Document structure
 
@@ -40,7 +41,7 @@ The extractor never invents header content: everything in the header comes from 
 </TEI>
 ```
 
-- One `<surface>` per photographed page. `@n` is the page label from the form's "Image files" field (`1r`, `1v`, `2r`, …), otherwise the page number.
+- One `<surface>` per photographed page. `@n` is the page label of the photograph (`1r`, `1v`, `2r`, …), otherwise the page number; `graphic/@url` is the file name of the photograph.
 - Every page of the transcription starts with `<pb n="…" facs="#surface-N"/>`.
 - `<text xml:lang>` is the first language listed in the form. Passages in other languages are marked with `<foreign xml:lang="…">`.
 - The `<div>` directly in `<body>` has the document type as `@type`: `letter`, `postcard`, `telegram`, `program`, `manuscript`, `offprint`, `notes` or `other`.

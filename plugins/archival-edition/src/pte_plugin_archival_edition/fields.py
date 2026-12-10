@@ -7,7 +7,7 @@ breaks, extra whitespace, typographic apostrophes and letter case in the PDF tex
 layer do not matter.
 
 The same definitions drive the upload form (sections, help texts from the "What to
-enter" column, required fields in bold in the .docx), the XMP description embedded in
+enter" column, required fields), the XMP description embedded in
 PDFs made from images, and the editor's metadata registry for the archival-edition
 variant (see metadata.py). The TEI mapping of each field is in tei_mapping.py.
 """
