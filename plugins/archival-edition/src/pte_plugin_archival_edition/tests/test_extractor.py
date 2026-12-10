@@ -12,7 +12,6 @@ from unittest.mock import patch
 from lxml import etree
 
 from fastapi_app.lib.llm import LLMImage, LLMModel, LLMProvider
-from fastapi_app.lib.secrets import MissingSecretError
 
 from pte_plugin_archival_edition.config import LEGACY_SCHEMA_URLS, SCHEMA_URL
 from pte_plugin_archival_edition import extractor as extractor_module
@@ -73,23 +72,24 @@ class TestExtractor(unittest.TestCase):
 
     def setUp(self):
         self.provider = FakeProvider()
-        self.api_keys: list[tuple[object, str]] = []
-        self.models: list[str] = []
+        self.requests: list[tuple[str, object]] = []
+        self.default_model: tuple[str, str] | None = ("fake", "claude-opus-5-5")
 
-        def require_user_secret(username, service):
-            self.api_keys.append((username, service))
-            if username != "alice":
-                raise MissingSecretError(service, username)
-            return "sk-test"
+        test = self
 
-        def make_provider(id, label, api_key):
-            self.assertEqual(api_key, "sk-test")
-            return self.provider
+        class FakeRegistry:
+            def get_provider_for_user(self, provider_id, username):
+                test.requests.append((provider_id, username))
+                if provider_id != "fake":
+                    raise KeyError(provider_id)
+                return test.provider
 
         self.patches = [
             patch.object(extractor_module, "get_config", return_value=unittest.mock.MagicMock(get=lambda *a, **k: ["Extraction"])),
-            patch.object(extractor_module, "require_user_secret", require_user_secret),
-            patch.object(extractor_module, "AnthropicLLMProvider", make_provider),
+            patch.object(extractor_module.LLMProviderRegistry, "get_instance", return_value=FakeRegistry()),
+            patch.object(extractor_module, "get_default_model", lambda: self.default_model),
+            patch.object(extractor_module, "get_auth_manager", return_value=unittest.mock.MagicMock(get_user_by_username=lambda u: {"username": u})),
+            patch.object(extractor_module, "check_model_access", lambda provider, model_id, user: None),
         ]
         for p in self.patches:
             p.start()
@@ -128,21 +128,26 @@ class TestExtractor(unittest.TestCase):
         self.assertEqual(tei.xpath("//tei:respStmt[tei:resp='automatic transcription']/tei:orgName/text()", namespaces=NS), ["Fake / claude-opus-5-5"])
         self.assertTrue(tei.xpath("//tei:interpretation//tei:ref[contains(@target, 'guidelines.md')]", namespaces=NS))
 
-    def test_uses_the_key_of_the_user_and_the_chosen_model(self):
-        self.extract(model="claude-sonnet-5-5")
-        self.assertEqual(set(self.api_keys), {("alice", "anthropic")})
+    def test_uses_the_chosen_provider_and_model(self):
+        tei = self.extract(provider_id="fake", model_id="vision-model")
+        self.assertEqual(self.requests, [("fake", "alice")])
+        self.assertEqual(tei.xpath("//tei:respStmt[tei:resp='automatic transcription']/tei:orgName/text()", namespaces=NS), ["Fake / vision-model"])
 
-    def test_missing_key_asks_the_editor_to_prompt(self):
-        with self.assertRaises(MissingSecretError) as ctx:
-            asyncio.run(ArchivalEditionExtractor().extract(
-                pdf_path=str(FIXTURES / "sample-letter.pdf"), options={"username": "bob", "stable_id": "abc123"},
-            ))
-        self.assertEqual(ctx.exception.service, "anthropic")
+    def test_without_a_model_the_transcription_fails(self):
+        self.default_model = None
+        with self.assertRaises(ValueError):
+            self.extract()
         self.assertEqual(self.provider.image_calls, [])
 
-    def test_header_only_needs_no_key(self):
-        self.extract(transcribe="no", username="bob")
-        self.assertEqual(self.api_keys, [])
+    def test_model_without_image_input_is_refused(self):
+        with patch.object(FakeProvider, "supports_image_input", lambda self, model_id: False):
+            with self.assertRaisesRegex(ValueError, "cannot read images"):
+                self.extract()
+
+    def test_header_only_needs_no_model(self):
+        self.default_model = None
+        self.extract(transcribe="no")
+        self.assertEqual(self.requests, [])
 
     def test_header_only(self):
         tei = self.extract(transcribe="no")
