@@ -34,10 +34,12 @@ from .config import (
     LEGACY_SCHEMA_URLS,
     PLUGIN_ID,
     SCHEMA_URL,
+    UPLOAD_DESCRIPTION,
+    UPLOAD_VERSION_LABEL,
     VARIANT_ID,
 )
 from .extractor import LOCAL_SCHEMA, PLUGIN_VERSION, ArchivalEditionExtractor, EmbeddedDescriptionExtractor
-from .metadata import METADATA_FIELDS
+from .metadata import METADATA_FIELDS, field_id
 
 try:
     # Editor versions without it download the schema from SCHEMA_URL (GitHub Pages)
@@ -94,6 +96,15 @@ class ArchivalEditionPlugin(Plugin):
                     "category": "upload",
                     "description": "Describe an archival document in a form and upload its photographs; creates the PDF and the TEI with a transcription",
                     "state_params": [],
+                    # opens the editor's "Document from images" dialog with the fields of the variant
+                    "image_upload": {
+                        "variant": VARIANT_ID,
+                        "extractor": EMBEDDED_EXTRACTOR_ID,
+                        "extractor_options": {"version_label": UPLOAD_VERSION_LABEL},
+                        "doc_id_field": field_id("doc_id"),
+                        "label_scheme": "recto-verso",
+                        "description": UPLOAD_DESCRIPTION,
+                    },
                 }
             ],
         }
@@ -103,8 +114,8 @@ class ArchivalEditionPlugin(Plugin):
         return {"upload": self.upload}
 
     async def upload(self, context: PluginContext, params: dict[str, Any]) -> dict[str, str]:
-        """Open the upload page."""
-        return {"outputUrl": f"/api/plugins/{PLUGIN_ID}/upload"}
+        """The upload method opens the editor's dialog (`image_upload`); executing it has nothing to do."""
+        return {}
 
     async def initialize(self, context: PluginContext) -> None:
         """Register the extractor and the document rules provider."""

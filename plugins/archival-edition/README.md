@@ -4,9 +4,9 @@ A plugin for the [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor) for
 
 It contains:
 
-- **an upload method** "Archival document from images…" (in the menu of the editor's upload button): a page with the form and the photographs that creates the PDF (photographs stored losslessly, description in its XMP metadata, page labels) and the TEI document; the API behind it (`POST /api/plugins/archival-edition/documents`) and [scripts/upload_documents.py](scripts/upload_documents.py) for batch uploads;
+- **an upload method** "Archival document from images…" (in the menu of the editor's upload button): the editor's "Document from images" dialog configured with the form fields of this variant and the embedded-description extractor. The editor creates the PDF (photographs stored losslessly, description and image file names in its XMP metadata, page labels) and then extracts the TEI document; the editor's command line tool `bin/upload-images.py` does the same for batches;
 - **two extractors**: `archival-edition` for PDFs made of a filled-in [Document Description Form](src/pte_plugin_archival_edition/tests/fixtures/document-description-form.docx) followed by photographs of the document, and `archival-edition-embedded` for PDFs whose description is embedded in their XMP (those of the upload method). The description goes into the TEI header; the photographs are transcribed page by page by a vision model chosen in the extraction options, diplomatically, in all languages the model supports;
-- **the metadata fields** of the form, registered with the editor's metadata registry for the variant `archival-edition` (`metadata.py`, `tei_mapping.py`): the header editor, the upload form, the PDF information dialog and the file list labels use them;
+- **the metadata fields** of the form, registered with the editor's metadata registry for the variant `archival-edition` (`metadata.py`, `tei_mapping.py`): the header editor, the upload dialog, the PDF information dialog and the file list labels use them;
 - **a schema**, [tei-archival.rng](docs/schema/tei-archival.rng): a lightweight RELAX NG schema written from scratch (no ODD), derived from the schemas of [fossil](https://github.com/mpilhlt/fossil) and extended for archival material (`msDesc`, `correspDesc`, `facsimile`, diplomatic transcription);
 - **annotation guidelines**, [docs/guidelines.md](docs/guidelines.md), which also document how each form field maps to TEI.
 
@@ -14,7 +14,7 @@ The schema and guidelines are published at <https://mpilhlt.github.io/pte-plugin
 
 ## Installation
 
-Install the package into the editor's environment (see the [repository README](../../README.md#installing-plugins)). It needs plugin API 1.16 (metadata registry, PDFs from images) and an LLM provider with vision models for the transcription, e.g. the `anthropic-llm` plugin:
+Install the package into the editor's environment (see the [repository README](../../README.md#installing-plugins)). It needs plugin API 1.17 (metadata registry with form attributes, PDFs from images, the "Document from images" dialog, model resolution) and an LLM provider with vision models for the transcription, e.g. the `anthropic-llm` plugin:
 
 ```bash
 uv pip install "pte-plugin-archival-edition @ git+https://github.com/mpilhlt/pte-plugins#subdirectory=plugins/archival-edition"
@@ -24,7 +24,7 @@ The package declares the editor versions and plugin API versions it works with i
 
 Configuration:
 
-1. The transcription uses the provider and model chosen in the extraction options or on the upload page, among the models with image input of all configured providers; the default is the model of AI tools > Model. Providers that need the user's own key ask for it.
+1. The transcription uses the provider and model chosen in the extraction options, among the models with image input of all configured providers; the default is the model of AI tools > Model. Providers that need the user's own key ask for it.
 2. Optional: set `ARCHIVAL_EDITION_AUTHORITY` (or the config key `plugin.archival-edition.authority`) to the project responsible for the edition; it goes into `publicationStmt/authority`.
 
 After a restart, "Archival Edition" appears in the Plugin Manager, the two extractors are offered in the extraction dialog and "Archival document from images…" in the menu of the upload button.
@@ -33,7 +33,7 @@ Besides the editor's own dependencies, the plugin needs PyMuPDF, which the packa
 
 ## User manual
 
-The plugin adds the page [Editing archival documents](src/pte_plugin_archival_edition/docs/archival-edition.md) to the Extraction Workflow of the editor's user manual (`manual` in `pte-plugin.json`). It describes the upload page, preparing a PDF with the form, the options of the extractors, the model, the Autosearch fallback and the reading view. The screenshot `transcription-page.png` in `docs/images/` was taken with [sample-letter.pdf](src/pte_plugin_archival_edition/tests/fixtures/sample-letter.pdf) and [examples/sample-letter.tei.xml](examples/sample-letter.tei.xml), `upload-page.png` and `upload-confirm.png` with generated photographs.
+The plugin adds the page [Editing archival documents](src/pte_plugin_archival_edition/docs/archival-edition.md) to the Extraction Workflow of the editor's user manual (`manual` in `pte-plugin.json`). It describes the upload dialog, preparing a PDF with the form, the options of the extractors, the model, the Autosearch fallback and the reading view. The screenshot `transcription-page.png` in `docs/images/` was taken with [sample-letter.pdf](src/pte_plugin_archival_edition/tests/fixtures/sample-letter.pdf) and [examples/sample-letter.tei.xml](examples/sample-letter.tei.xml), `image-upload-dialog.png` and `image-upload-warnings.png` with generated photographs.
 
 ## How it works
 
@@ -43,7 +43,7 @@ PDF ──► form pages (text layer) ──► form_parser.py ──► field v
                          with the form data and the end of the previous page as context)
                          ──► <pb/> + TEI blocks per page ──► text/body/div
 
-upload page / API ──► form entries + photographs ──► core files.from-images job:
+"Document from images" dialog / bin/upload-images.py ──► form entries + photographs ──► core files.from-images job:
    PDF (photographs, XMP description from metadata.py, page labels) ──► archival-edition-embedded
    (description from the XMP instead of the form pages, all pages photographs) ──► TEI "Upload from images"
 ```
@@ -52,10 +52,9 @@ upload page / API ──► form entries + photographs ──► core files.from
 | --- | --- |
 | [plugin.py](src/pte_plugin_archival_edition/plugin.py) | Registers the extractors, the metadata fields, the upload method and the document rules provider (schema URL, guidelines) |
 | [extractor.py](src/pte_plugin_archival_edition/extractor.py) | Assembles the TEI document (both extractors) |
-| [metadata.py](src/pte_plugin_archival_edition/metadata.py), [tei_mapping.py](src/pte_plugin_archival_edition/tei_mapping.py) | The form fields in the editor's metadata registry: XMP properties (Dublin Core, else the namespace `https://mpilhlt.github.io/pte-plugins/archival-edition/ns/description/1.0/`, prefix `ae`), reading and writing each field in the TEI header, overrides of `core.title`, `core.authors`, `core.date` |
+| [metadata.py](src/pte_plugin_archival_edition/metadata.py), [tei_mapping.py](src/pte_plugin_archival_edition/tei_mapping.py) | The form fields in the editor's metadata registry: XMP properties (Dublin Core, else the namespace `https://mpilhlt.github.io/pte-plugins/archival-edition/ns/description/1.0/`, prefix `ae`), reading and writing each field in the TEI header, overrides of `core.title`, `core.authors`, `core.date` (the other core fields are derived for this variant, so that forms show only the form fields); form attributes: parts B-D shown by document type, fields kept for a batch |
 | [description.py](src/pte_plugin_archival_edition/description.py) | Reads the description embedded in a PDF |
-| [routes.py](src/pte_plugin_archival_edition/routes.py), [static/upload.html](src/pte_plugin_archival_edition/static/upload.html) | The upload page and its API |
-| [scripts/upload_documents.py](scripts/upload_documents.py) | Batch upload of directories of photographs with a `description.json` |
+| [checks.py](src/pte_plugin_archival_edition/checks.py) | Checks of the form conventions (dates, person names, languages), shown as warnings before an upload |
 | [fields.py](src/pte_plugin_archival_edition/fields.py), [values.py](src/pte_plugin_archival_edition/values.py) | Form fields and their conventions (`[inferred]`, `?`, dates, names) |
 | [form_parser.py](src/pte_plugin_archival_edition/form_parser.py) | Reads the form's tables from the text layer, or asks the model for scanned forms |
 | [header_builder.py](src/pte_plugin_archival_edition/header_builder.py) | Maps form fields to the TEI header |

@@ -20,6 +20,7 @@ EXTRACTOR_ID = "archival-edition"
 EMBEDDED_EXTRACTOR_ID = "archival-edition-embedded"
 # Label of the first TEI version of a document created by the upload method
 UPLOAD_VERSION_LABEL = "Upload from images"
+UPLOAD_DESCRIPTION = "Fill in the description as on the paper form and add the photographs. The PDF keeps the photographs and the description; the TEI document gets the description in its header and, if you choose, a transcription by a vision model."
 VARIANT_ID = "archival-edition"
 PLUGIN_ID = "archival-edition"
 

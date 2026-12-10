@@ -8,19 +8,25 @@ The metadata fields of the archival-edition variant, registered with the editor'
   shows the title (or supplied title), the authors and the date of creation of archival documents.
   They carry the Dublin Core properties dc:title, dc:creator and dc:date of the PDF's XMP.
 
-The same definitions drive the upload form, the header editor, the XMP of PDFs made from images
-and the "Document metadata" section of the PDF information dialog.
+The same definitions drive the editor's "Document from images" dialog (sections, parts B-D shown
+by document type, values kept for a batch, checks), the header editor, the XMP of PDFs made from
+images and the "Document metadata" section of the PDF information dialog. The core overrides are
+derived: the editor fills them through their TEI mappings from the form fields. The other core
+fields (journal, DOI, ...) are marked derived for this variant, so that forms show only the fields
+of the Document Description Form.
 """
 
-from typing import Optional, Sequence
+from dataclasses import replace
+from typing import Optional
 
 from lxml import etree
 
-from fastapi_app.plugin_api import FieldValue, MetadataField, PersonName, XmpProperty
+from fastapi_app.plugin_api import FieldValue, MetadataField, PersonName, XmpProperty, get_metadata_fields
 
-from .fields import FORM_FIELDS, SECTIONS, FormField, xmp_property
+from .checks import Check, check_date, check_languages, check_person_names
+from .fields import FORM_FIELDS, PART_DOC_TYPES, SECTIONS, FormField, xmp_property
 from .tei_mapping import MAPPINGS, Step, Tree, as_text, parse_path, text_of
-from .values import parse_date, parse_image_files, parse_names, parse_value
+from .values import parse_date, parse_names, parse_value
 
 FIELD_PREFIX = "archival."
 DC = "http://purl.org/dc/elements/1.1/"
@@ -173,7 +179,30 @@ class CoreDateMapping:
         return self.mapping.locate(tei_root)
 
 
+# Kept by "New document from this one": where the documents are kept (A2), the rights (A6), who
+# photographed and described them
+SHARED_FIELDS = {"country", "city", "repository", "collection", "publishable", "restriction", "rights_holder", "photographed_by", "form_filled_by"}
+
+
+def _visible_when(field: FormField) -> Optional[tuple[str, tuple[str, ...]]]:
+    """Parts B, C and D of the form apply only to some document types."""
+    types = PART_DOC_TYPES.get(field.part)
+    return (field_id("doc_type"), types) if types else None
+
+
+def _check(field: FormField) -> Optional[Check]:
+    if field.kind == "date":
+        return check_date(field.label)
+    if field.id in ("authors", "scribe"):
+        return check_person_names(field.label)
+    if field.kind == "languages":
+        return check_languages(field.label)
+    return None
+
+
 def _xmp(field: FormField) -> Optional[XmpProperty]:
+    if field.id == "image_files":
+        return None  # the core records the image of each page (read_page_images)
     namespace, prefix, name = xmp_property(field)
     if namespace == DC and name in CORE_DC:
         # dc:title/creator/date belong to the core overrides; the form entry goes to ae:<id>
@@ -181,8 +210,6 @@ def _xmp(field: FormField) -> Optional[XmpProperty]:
     value_type = field.xmp_type if namespace == DC or field.repeatable else "Text"
     if namespace != DC and value_type == "LangAlt":
         value_type = "Text"
-    if field.id == "image_files":
-        name, value_type = "pages", "Seq"
     return XmpProperty(namespace, prefix, name, value_type)  # type: ignore[arg-type]
 
 
@@ -191,17 +218,17 @@ def build_fields() -> list[MetadataField]:
     section_order = list(SECTIONS)
     result: list[MetadataField] = [
         MetadataField(
-            id="core.title", label="Title", role="title", section=SECTIONS["A1"], order=1,
+            id="core.title", label="Title", role="title", section=SECTIONS["A1"], order=1, derived=True,
             tei=CoreTitleMapping(), xmp=XmpProperty(DC, "dc", "title", "LangAlt"),
             help="The title of the document, else its descriptive title (shown in the file list).",
         ),
         MetadataField(
-            id="core.authors", label="Authors (persons)", role="authors", kind="names", repeatable=True,
+            id="core.authors", label="Authors (persons)", role="authors", kind="names", repeatable=True, derived=True,
             section=SECTIONS["A1"], order=2, tei=CoreAuthorsMapping(), xmp=XmpProperty(DC, "dc", "creator", "Seq"),
             help="The persons among the authors (shown in the file list).",
         ),
         MetadataField(
-            id="core.date", label="Date (normalized)", role="date", kind="date", section=SECTIONS["A3"], order=301,
+            id="core.date", label="Date (normalized)", role="date", kind="date", section=SECTIONS["A3"], order=301, derived=True,
             tei=CoreDateMapping(), xmp=XmpProperty(DC, "dc", "date", "Seq"),
             help="The date of creation as YYYY-MM-DD, YYYY-MM or YYYY (shown in the file list).",
         ),
@@ -220,34 +247,18 @@ def build_fields() -> list[MetadataField]:
             repeatable=field.repeatable or field.id == "image_files",
             xmp=_xmp(field),
             choices=field.choices,
+            read_only=field.id == "image_files",
+            visible_when=_visible_when(field),
+            shared=field.id in SHARED_FIELDS,
+            check=_check(field),
         ))
+    # the other core fields are not part of the form: read from the TEI, never edited, not in the XMP
+    own = {f.id for f in result}
+    result.extend(replace(f, derived=True, xmp=None) for f in get_metadata_fields(None) if f.id not in own)
     return result
 
 
 METADATA_FIELDS: tuple[MetadataField, ...] = tuple(build_fields())
-
-
-def form_values(entries: dict[str, str], fields: Sequence[MetadataField] = METADATA_FIELDS) -> dict[str, FieldValue]:
-    """
-    Registry values (archival.<id> and the core overrides) for form entries (field id -> entry as typed),
-    e.g. for the XMP of a PDF made from images.
-    """
-    from .header_builder import build_scaffold_header
-
-    header, _ = build_scaffold_header(entries, "f", "")
-    tei = etree.Element("TEI")
-    tei.append(header)
-    values: dict[str, FieldValue] = {}
-    for field in fields:
-        if field.id == field_id("image_files"):
-            pages = [f"{name} = {label}" if label else name for name, label in parse_image_files(entries.get("image_files"))]
-            if pages:
-                values[field.id] = pages
-            continue
-        value = field.tei.read(tei)
-        if value:
-            values[field.id] = value
-    return values
 
 
 def entries_from_values(values: dict[str, FieldValue]) -> dict[str, str]:

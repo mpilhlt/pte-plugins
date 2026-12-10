@@ -20,10 +20,7 @@ from typing import Any, Optional
 import pymupdf
 from lxml import etree
 
-from fastapi_app.plugin_api import BaseExtractor, get_config, LLMProvider, LLMProviderRegistry
-from fastapi_app.lib.core.dependencies import get_auth_manager
-from fastapi_app.lib.llm import get_default_model
-from fastapi_app.lib.llm.model_access import check_model_access
+from fastapi_app.plugin_api import BaseExtractor, LLMProvider, get_config, resolve_inference_model
 from fastapi_app.lib.utils.annotation_rules_utils import AnnotationRuleRef
 from fastapi_app.lib.utils.annotation_tags import generate_annotation_tags
 from fastapi_app.lib.utils.debug_utils import log_extraction_response
@@ -88,6 +85,9 @@ def build_context(fields: dict[str, str]) -> str:
     return "\n".join(lines) if lines else "- (no description available)"
 
 
+NO_MODEL_MESSAGE = "No model is selected for the transcription. Choose a model with image input in the extraction options or under AI tools > Model."
+
+
 class ArchivalEditionExtractor(BaseExtractor):
     """Header from the description form, transcription of the photographs by a multimodal model."""
 
@@ -134,23 +134,7 @@ class ArchivalEditionExtractor(BaseExtractor):
             MissingSecretError: If the provider needs a key the user has not stored; the editor then asks for it
             ModelAccessDenied: If the user may not use the model
         """
-        provider_id = options.get("provider_id")
-        model_id = options.get("model_id")
-        if not (provider_id and model_id):
-            default = get_default_model()
-            if default is None:
-                raise ValueError("No model is selected for the transcription. Choose a model with image input in the extraction options or under AI tools > Model.")
-            provider_id, model_id = default
-        try:
-            provider = LLMProviderRegistry.get_instance().get_provider_for_user(str(provider_id), options.get("username"))
-        except KeyError as e:
-            raise ValueError(f"LLM provider '{provider_id}' is not available") from e
-        if not provider.supports_image_input(str(model_id)):
-            raise ValueError(f"The model '{model_id}' of {provider.label} cannot read images; the transcription needs a model with image input")
-        username = options.get("username")
-        user = get_auth_manager().get_user_by_username(username) if username else None
-        check_model_access(provider, str(model_id), user)
-        return provider, str(model_id)
+        return resolve_inference_model(options, ["chat", "vision"], NO_MODEL_MESSAGE)
 
     async def _read_form(self, doc: pymupdf.Document, pdf_path: str, options: dict[str, Any]) -> tuple[int, dict[str, str]]:
         """

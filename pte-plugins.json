@@ -70,7 +70,7 @@
       ],
       "engines": {
         "pte": ">=0.76.0",
-        "pte-plugin-api": "^1.16"
+        "pte-plugin-api": "^1.17"
       }
     },
     {
@@ -207,7 +207,7 @@
       ],
       "engines": {
         "pte": ">=0.76.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.17"
       }
     },
     {

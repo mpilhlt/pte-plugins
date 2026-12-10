@@ -19,9 +19,21 @@ removes the field's elements (and the containers that become empty).
 """
 
 import re
-from dataclasses import dataclass
-from typing import Protocol, Sequence
+from collections.abc import Sequence
+from typing import ClassVar
 
+from fastapi_app.plugin_api import (
+    CHILD_ORDER,
+    ChildOrder,
+    PathStep,
+    TeiMapping,
+    ensure_path,
+    find_path,
+    insert_child,
+    new_element,
+    parse_write_path,
+    prune_empty,
+)
 from lxml import etree
 
 from .header_builder import (
@@ -31,37 +43,29 @@ from .header_builder import (
     XML_ID,
     parse_doc_type,
 )
-from .values import ParsedName, parse_date, parse_languages, parse_name, parse_name_and_date, parse_names, parse_value, split_list
+from .values import (
+    ParsedName,
+    parse_date,
+    parse_languages,
+    parse_name,
+    parse_name_and_date,
+    parse_names,
+    parse_value,
+    split_list,
+)
 
 TEI_NS = "http://www.tei-c.org/ns/1.0"
 
 FieldValue = str | list[str]
 
-# Order of the children of the header elements, as header_builder writes them (and the schema allows)
-CHILD_ORDER: dict[str, list[str]] = {
-    "teiHeader": ["fileDesc", "encodingDesc", "profileDesc", "revisionDesc"],
-    "fileDesc": ["titleStmt", "editionStmt", "extent", "publicationStmt", "seriesStmt", "notesStmt", "sourceDesc"],
-    "titleStmt": ["title", "author", "editor", "respStmt"],
-    "publicationStmt": ["publisher", "authority", "distributor", "pubPlace", "idno", "availability", "date"],
-    "availability": ["p", "licence"],
-    "sourceDesc": ["msDesc", "biblStruct"],
-    "msDesc": ["msIdentifier", "msContents", "physDesc", "history", "additional"],
-    "msIdentifier": ["country", "settlement", "repository", "collection", "idno"],
-    "msContents": ["msItem"],
-    "msItem": ["author", "title", "note"],
-    "physDesc": ["objectDesc", "handDesc", "typeDesc", "additions", "accMat"],
-    "objectDesc": ["supportDesc"],
-    "supportDesc": ["support", "extent", "foliation", "condition"],
-    "history": ["origin"],
-    "origin": ["origDate", "origPlace"],
-    "additional": ["listBibl"],
-    "profileDesc": ["abstract", "creation", "langUsage", "textClass", "correspDesc"],
-    "textClass": ["catRef", "keywords"],
-    "correspDesc": ["correspAction", "correspContext"],
-    "correspAction": ["persName", "orgName", "placeName", "date"],
-    "biblStruct": ["monogr"],
-    "monogr": ["title", "respStmt", "meeting", "imprint"],
-    "imprint": ["publisher", "pubPlace"],
+# Header elements whose children header_builder writes in an order of its own (the TEI allows
+# either); the others follow the core's TEI order
+ORDER: ChildOrder = {
+    **CHILD_ORDER,
+    "publicationStmt": ("publisher", "authority", "distributor", "pubPlace", "idno", "availability", "date"),
+    "sourceDesc": ("msDesc", "biblStruct"),
+    "monogr": ("title", "respStmt", "meeting", "imprint"),
+    "imprint": ("publisher", "pubPlace"),
 }
 
 # Containers removed when a write leaves them without content
@@ -75,54 +79,12 @@ PRUNABLE = {
 # --- paths ----------------------------------------------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class Step:
-    """One step of a field path: a tag with required attribute values and attributes that must be absent."""
-
-    tag: str
-    attrs: tuple[tuple[str, str], ...] = ()
-    absent: tuple[str, ...] = ()
-
-    def matches(self, elem: etree._Element) -> bool:
-        """Whether an element matches this step."""
-        if not isinstance(elem.tag, str) or etree.QName(elem).localname != self.tag:
-            return False
-        return all(elem.get(k) == v for k, v in self.attrs) and all(elem.get(a) is None for a in self.absent)
-
-
-STEP_RE = re.compile(r"^([A-Za-z]+)((?:\[[^\]]+\])*)$")
-PRED_RE = re.compile(r"\[(?:@([\w:]+)=\"([^\"]*)\"|not\(@([\w:]+)\))\]")
-
-
-def parse_path(path: str) -> tuple[Step, ...]:
-    """
-    Parse a path relative to teiHeader: `a/b[@type="x"]/c[not(@type)]`.
-
-    Only child steps with attribute equality and absence predicates are supported.
-    """
-    steps: list[Step] = []
-    for part in path.split("/"):
-        match = STEP_RE.match(part)
-        if not match:
-            raise ValueError(f"Unsupported path step: {part}")
-        attrs: list[tuple[str, str]] = []
-        absent: list[str] = []
-        for name, value, missing in PRED_RE.findall(match.group(2)):
-            if missing:
-                absent.append(_attr_name(missing))
-            else:
-                attrs.append((_attr_name(name), value))
-        steps.append(Step(match.group(1), tuple(attrs), tuple(absent)))
-    return tuple(steps)
-
-
-def _attr_name(name: str) -> str:
-    """Attribute name with the xml: prefix expanded."""
-    return XML_ID if name == "xml:id" else name
+Step = PathStep
+parse_path = parse_write_path
 
 
 class Tree:
-    """Access to the header of a TEI document in its namespace (TEI or none)."""
+    """Access to the header of a TEI document in its namespace (TEI or none), with the core's path helpers."""
 
     def __init__(self, tei: etree._Element) -> None:
         qname = etree.QName(tei)
@@ -142,14 +104,11 @@ class Tree:
 
     def children(self, parent: etree._Element, step: Step) -> list[etree._Element]:
         """Children of an element that match a step."""
-        return [c for c in parent if step.matches(c)]
+        return [c for c in parent if isinstance(c.tag, str) and step.matches(c)]
 
     def find_all(self, steps: Sequence[Step], parent: etree._Element | None = None) -> list[etree._Element]:
         """All elements at the end of a path."""
-        current = [self.header if parent is None else parent]
-        for step in steps:
-            current = [c for p in current for c in self.children(p, step)]
-        return current
+        return find_path(self.header if parent is None else parent, steps)
 
     def find(self, steps: Sequence[Step], parent: etree._Element | None = None) -> etree._Element | None:
         """The first element at the end of a path."""
@@ -158,60 +117,30 @@ class Tree:
 
     def new(self, parent: etree._Element, step: Step, text: str | None = None) -> etree._Element:
         """Create an element for a step, inserted in schema order."""
-        elem = etree.Element(self.q(step.tag), {k: v for k, v in step.attrs})
+        elem = new_element(parent, step, ORDER)
         if text:
             elem.text = text
-        self.insert(parent, elem)
         return elem
 
     def insert(self, parent: etree._Element, elem: etree._Element) -> None:
         """Insert a child after the last sibling that comes before it in schema order."""
-        order = CHILD_ORDER.get(etree.QName(parent).localname, [])
-        tag = etree.QName(elem).localname
-        rank = order.index(tag) if tag in order else len(order)
-        position = 0
-        for i, child in enumerate(parent):
-            child_tag = etree.QName(child).localname if isinstance(child.tag, str) else ""
-            child_rank = order.index(child_tag) if child_tag in order else len(order)
-            if child_rank <= rank:
-                position = i + 1
-        parent.insert(position, elem)
+        insert_child(parent, elem, ORDER)
 
     def ensure(self, steps: Sequence[Step], parent: etree._Element | None = None) -> etree._Element:
         """The first element at the end of a path, creating missing elements."""
-        current = self.header if parent is None else parent
-        for step in steps:
-            existing = self.children(current, step)
-            current = existing[0] if existing else self.new(current, step)
-        return current
+        return ensure_path(self.header if parent is None else parent, steps, ORDER)
 
     def remove(self, elem: etree._Element) -> None:
-        """Remove an element and the containers that become empty."""
+        """Remove an element (with its tail, whitespace in the header) and the containers that become empty."""
         parent = elem.getparent()
         if parent is None:
             return
-        _remove_keep_tail(elem)
+        parent.remove(elem)
         self.prune(parent)
 
     def prune(self, elem: etree._Element) -> None:
-        """Remove an empty container and its empty ancestors."""
-        while elem is not None and elem is not self.header:
-            if etree.QName(elem).localname not in PRUNABLE or len(elem) or (elem.text or "").strip():
-                return
-            if any(name != "type" for name in elem.attrib):
-                return  # e.g. objectDesc/@form, availability/@status carry a value of their own
-            parent = elem.getparent()
-            if parent is None:
-                return
-            _remove_keep_tail(elem)
-            elem = parent
-
-
-def _remove_keep_tail(elem: etree._Element) -> None:
-    """Remove an element; its tail is whitespace in the header and is dropped with it."""
-    parent = elem.getparent()
-    if parent is not None:
-        parent.remove(elem)
+        """Remove an empty container and its empty ancestors; @type is no content, other attributes (objectDesc/@form) are."""
+        prune_empty(elem, self.header, prunable=PRUNABLE, ignore_attrs=("type",))
 
 
 def text_of(elem: etree._Element) -> str:
@@ -294,18 +223,6 @@ def join_entries(entries: Sequence[str]) -> str:
 
 
 # --- mappings -------------------------------------------------------------------------------------------------------
-
-
-class TeiMapping(Protocol):
-    """Read and write one field in a TEI document."""
-
-    def read(self, tei: etree._Element) -> FieldValue | None: ...
-
-    def write(self, tei: etree._Element, value: FieldValue | None) -> None: ...
-
-    def is_structured(self, tei: etree._Element) -> bool: ...
-
-    def locate(self, tei: etree._Element) -> list[etree._Element]: ...
 
 
 class _Mapping:
@@ -430,7 +347,7 @@ class DateEvidenceMapping(_Mapping):
     """The source of the date: origDate/@evidence, "other" for free text."""
 
     steps = parse_path("fileDesc/sourceDesc/msDesc/history/origin/origDate")
-    labels = {v: k for k, v in DATE_EVIDENCE.items()}
+    labels: ClassVar[dict[str, str]] = {v: k for k, v in DATE_EVIDENCE.items()}
 
     def read_entries(self, tree: Tree) -> list[str]:
         elem = tree.find(self.steps)
@@ -578,10 +495,10 @@ class ListMapping(_Mapping):
         container = tree.ensure(self.parent)
         for item in items:
             value = parse_value(item)
-            first = etree.Element(tree.q(self.item[0].tag), dict(self.item[0].attrs))
+            first = etree.Element(tree.q(self.item[0].name), dict(self.item[0].attrs))
             leaf = first
             for step in self.item[1:]:
-                leaf = etree.SubElement(leaf, tree.q(step.tag), dict(step.attrs))
+                leaf = etree.SubElement(leaf, tree.q(step.name), dict(step.attrs))
             leaf.text = value.text
             set_markers(leaf, value.inferred, value.uncertain)
             existing = tree.children(container, self.item[0])
@@ -591,7 +508,7 @@ class ListMapping(_Mapping):
                 tree.insert(container, first)
 
     def structured(self, tree: Tree) -> bool:
-        return any(has_markup(e, {s.tag for s in self.item}) for e in tree.find_all(self.parent))
+        return any(has_markup(e, {s.name for s in self.item}) for e in tree.find_all(self.parent))
 
     def elements(self, tree: Tree) -> list[etree._Element]:
         return [first for container in tree.find_all(self.parent) for first in tree.children(container, self.item[0])]
@@ -682,7 +599,7 @@ class DocTypeMapping(_Mapping):
 
     catref = parse_path('profileDesc/textClass/catRef[@scheme="#doctype"]')
     note = parse_path('fileDesc/notesStmt/note[@type="doctype"]')
-    entries = {
+    entries: ClassVar[dict[str, str]] = {
         "letter": "letter", "postcard": "postcard", "telegram": "telegram", "program": "conference program",
         "manuscript": "manuscript of paper or talk", "offprint": "printed paper or offprint", "notes": "notes",
     }

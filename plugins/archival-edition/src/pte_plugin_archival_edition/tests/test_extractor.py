@@ -9,6 +9,8 @@ import unittest.mock
 from pathlib import Path
 from unittest.mock import patch
 
+from fastapi_app.lib.llm import resolve as resolve_module
+
 from lxml import etree
 
 from fastapi_app.lib.llm import LLMImage, LLMModel, LLMProvider
@@ -86,10 +88,10 @@ class TestExtractor(unittest.TestCase):
 
         self.patches = [
             patch.object(extractor_module, "get_config", return_value=unittest.mock.MagicMock(get=lambda *a, **k: ["Extraction"])),
-            patch.object(extractor_module.LLMProviderRegistry, "get_instance", return_value=FakeRegistry()),
-            patch.object(extractor_module, "get_default_model", lambda: self.default_model),
-            patch.object(extractor_module, "get_auth_manager", return_value=unittest.mock.MagicMock(get_user_by_username=lambda u: {"username": u})),
-            patch.object(extractor_module, "check_model_access", lambda provider, model_id, user: None),
+            patch.object(resolve_module.LLMProviderRegistry, "get_instance", return_value=FakeRegistry()),
+            patch.object(resolve_module, "get_default_model", lambda: self.default_model),
+            patch.object(resolve_module, "get_auth_manager", return_value=unittest.mock.MagicMock(get_user_by_username=lambda u: {"username": u})),
+            patch.object(resolve_module, "check_model_access", lambda provider, model_id, user: None),
         ]
         for p in self.patches:
             p.start()
