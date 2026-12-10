@@ -33,7 +33,7 @@ Besides the editor's own dependencies, the plugin needs PyMuPDF, which the packa
 
 ## User manual
 
-The plugin adds the page [Editing archival documents](src/pte_plugin_archival_edition/docs/archival-edition.md) to the Extraction Workflow of the editor's user manual (`manual` in `pte-plugin.json`). It describes the upload dialog, preparing a PDF with the form, the options of the extractors, the model, the Autosearch fallback and the reading view. The screenshot `transcription-page.png` in `docs/images/` was taken with [sample-letter.pdf](src/pte_plugin_archival_edition/tests/fixtures/sample-letter.pdf) and [examples/sample-letter.tei.xml](examples/sample-letter.tei.xml), `image-upload-dialog.png` and `image-upload-warnings.png` with generated photographs.
+The plugin adds the page [Editing archival documents](src/pte_plugin_archival_edition/docs/archival-edition.md) to the Extraction Workflow of the editor's user manual (`manual` in `pte-plugin.json`). It describes the upload dialog, preparing a PDF with the form, the options of the extractors, the model, the Autosearch fallback and the reading view. The screenshot `transcription-page.png` in `docs/images/` was taken with [sample-letter.pdf](src/pte_plugin_archival_edition/tests/fixtures/sample-letter.pdf) and [examples/sample-letter.tei.xml](examples/sample-letter.tei.xml), `image-upload-dialog.png` and `image-upload-check.png` with generated photographs.
 
 ## How it works
 
