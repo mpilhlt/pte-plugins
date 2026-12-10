@@ -14,7 +14,7 @@ The schema and guidelines are published at <https://mpilhlt.github.io/pte-plugin
 
 ## Installation
 
-Install the package into the editor's environment (see the [repository README](../../README.md#installing-plugins)). It needs plugin API 1.15 (metadata registry, PDFs from images) and an LLM provider with vision models for the transcription, e.g. the `anthropic-llm` plugin:
+Install the package into the editor's environment (see the [repository README](../../README.md#installing-plugins)). It needs plugin API 1.16 (metadata registry, PDFs from images) and an LLM provider with vision models for the transcription, e.g. the `anthropic-llm` plugin:
 
 ```bash
 uv pip install "pte-plugin-archival-edition @ git+https://github.com/mpilhlt/pte-plugins#subdirectory=plugins/archival-edition"

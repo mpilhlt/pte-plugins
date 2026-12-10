@@ -3,7 +3,7 @@
   "readme": "https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition#readme",
   "engines": {
     "pte": ">=0.76.0",
-    "pte-plugin-api": "^1.15"
+    "pte-plugin-api": "^1.16"
   },
   "manual": [
     {
