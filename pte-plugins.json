@@ -64,15 +64,13 @@
       "path": "plugins/archival-edition",
       "version": "0.4.0",
       "description": "Extractor for photographed archival documents with a description form, schema and annotation guidelines",
-      "requires": [
-        "anthropic-llm"
-      ],
+      "requires": [],
       "dependencies": [
         "pymupdf>=1.28.2"
       ],
       "engines": {
         "pte": ">=0.76.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.15"
       }
     },
     {

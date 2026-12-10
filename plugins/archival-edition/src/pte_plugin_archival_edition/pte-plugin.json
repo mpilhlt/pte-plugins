@@ -3,18 +3,15 @@
   "readme": "https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition#readme",
   "engines": {
     "pte": ">=0.76.0",
-    "pte-plugin-api": "^1.0"
+    "pte-plugin-api": "^1.15"
   },
   "manual": [
     {
       "id": "archival-edition",
       "slot": "extraction",
       "title": "Editing archival documents",
-      "description": "Describe a letter or other archival document in a form, let Claude transcribe its photographs and review the edition.",
+      "description": "Describe a letter or other archival document, upload its photographs or a PDF, let a vision model transcribe them and review the edition.",
       "file": "docs/archival-edition.md",
-      "requires": [
-        "anthropic-llm"
-      ],
       "order": 300
     }
   ]
