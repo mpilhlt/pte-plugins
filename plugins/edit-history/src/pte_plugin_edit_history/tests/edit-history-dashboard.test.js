@@ -12,6 +12,7 @@ class FakeFrontendExtensionPlugin {
     this._deps = {};
   }
   getDependency(name) { return this._deps[name]; }
+  hasDependency(name) { return name in this._deps; }
 }
 global.FrontendExtensionPlugin = FakeFrontendExtensionPlugin;
 
@@ -72,5 +73,11 @@ describe('EditHistoryDashboardExtension', () => {
     await box.action.onClick();
     assert.deepStrictEqual(calls, ['close', 'execute']);
     assert.deepStrictEqual(executed, [['edit-history', 'show_all', {}]]);
+  });
+
+  it('contributes nothing without the dashboard plugin', async () => {
+    const { ext } = buildExtension({ edits: [edit] });
+    delete ext._deps.dashboard;
+    assert.deepStrictEqual(await ext.getContributions(), []);
   });
 });

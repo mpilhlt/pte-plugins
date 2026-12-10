@@ -31,7 +31,7 @@ const MAX_ROWS = 3;
 
 export default class EditHistoryDashboardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'edit-history-dashboard', deps: ['backend-plugins'], lazyDeps: ['dashboard'] });
+    super(context, { name: 'edit-history-dashboard', deps: ['backend-plugins'], optionalDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];
@@ -51,6 +51,9 @@ export default class EditHistoryDashboardExtension extends FrontendExtensionPlug
    * @returns {Promise<DashboardContribution[]>} An empty array if there are no changes
    */
   async getContributions() {
+    if (!this.hasDependency('dashboard')) {
+      return [];
+    }
     /** @type {{ edits: RecentEdit[] }} */
     const data = await this.callPluginApi(`/api/plugins/edit-history/recent?limit=${EDIT_COUNT}`);
     const edits = data.edits || [];
@@ -88,7 +91,9 @@ export default class EditHistoryDashboardExtension extends FrontendExtensionPlug
    * Closes the dashboard and opens the edit history of all accessible projects.
    */
   async showAll() {
-    await this.getDependency('dashboard').close();
+    if (this.hasDependency('dashboard')) {
+      await this.getDependency('dashboard').close();
+    }
     await this.getDependency('backend-plugins').execute('edit-history', 'show_all', {});
   }
 }

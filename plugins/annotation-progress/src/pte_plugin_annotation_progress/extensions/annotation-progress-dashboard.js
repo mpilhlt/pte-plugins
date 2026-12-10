@@ -119,7 +119,7 @@ function renderRing(fraction) {
 
 export default class AnnotationProgressDashboardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'annotation-progress-dashboard', deps: ['backend-plugins'], lazyDeps: ['dashboard'] });
+    super(context, { name: 'annotation-progress-dashboard', deps: ['backend-plugins'], optionalDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];
@@ -163,7 +163,9 @@ export default class AnnotationProgressDashboardExtension extends FrontendExtens
    * @param {string} variant
    */
   async openProgressView(collection, variant) {
-    this.getDependency('dashboard').close();
+    if (this.hasDependency('dashboard')) {
+      this.getDependency('dashboard').close();
+    }
     await this.getDependency('backend-plugins').execute('annotation-progress', 'show_progress', { collection, variant });
   }
 
