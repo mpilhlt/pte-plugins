@@ -1,18 +1,12 @@
 """
-Fields of the Document Description Form.
+Fields of the archival description.
 
-Each field is identified by a stable id and found in the filled-in form by its label
-(the text of the "Field" column). Labels are matched after normalization, so line
-breaks, extra whitespace, typographic apostrophes and letter case in the PDF text
-layer do not matter.
-
-The same definitions drive the upload form (sections, help texts from the "What to
+Each field is identified by a stable id. The definitions drive the upload form (sections, help texts from the "What to
 enter" column, required fields), the XMP description embedded in
 PDFs made from images, and the editor's metadata registry for the archival-edition
 variant (see metadata.py). The TEI mapping of each field is in tei_mapping.py.
 """
 
-import re
 from dataclasses import dataclass
 
 # Namespace of the plugin's XMP properties, one per field id
@@ -44,7 +38,7 @@ PART_DOC_TYPES: dict[str, tuple[str, ...]] = {
 
 @dataclass(frozen=True)
 class FormField:
-    """One row of the Document Description Form."""
+    """One field of the description form."""
 
     id: str
     label: str
@@ -141,11 +135,3 @@ def xmp_property(field: FormField) -> tuple[str, str, str]:
         return DC_NAMESPACE, DC_PREFIX, field.dc
     return AE_NAMESPACE, AE_PREFIX, field.id
 
-
-def normalize_label(label: str) -> str:
-    """Normalize a field label for matching: lower case, single spaces, straight apostrophes."""
-    label = label.replace("’", "'").replace("‘", "'")
-    return re.sub(r"\s+", " ", label).strip().lower()
-
-
-FIELDS_BY_LABEL: dict[str, FormField] = {normalize_label(f.label): f for f in FORM_FIELDS}

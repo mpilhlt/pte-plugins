@@ -1,6 +1,6 @@
 """
 The archival-edition fields in the editor's metadata registry: TEI and XMP round trips, the core
-overrides for the file list, and the embedded-description extractor on a PDF with an XMP description.
+overrides for the file list, and the extractor on a PDF with an XMP description.
 """
 
 import asyncio
@@ -13,24 +13,18 @@ from unittest.mock import patch
 import pymupdf
 from lxml import etree
 
-from fastapi_app.plugin_api import ImagePage, apply_metadata, build_pdf, build_xmp, check_field_values, merge_pdf_metadata, normalize_values, read_tei, read_xmp, to_doc_metadata, write_tei
+from fastapi_app.plugin_api import build_xmp, check_field_values, merge_pdf_metadata, read_tei, read_xmp, to_doc_metadata, write_tei
 
 from pte_plugin_archival_edition import extractor as extractor_module
 from pte_plugin_archival_edition.description import read_pdf_description
-from pte_plugin_archival_edition.extractor import EmbeddedDescriptionExtractor
+from pte_plugin_archival_edition.extractor import ArchivalEditionExtractor
 from pte_plugin_archival_edition.metadata import METADATA_FIELDS, entries_from_values, field_id
+from pte_plugin_archival_edition.tests.pdfs import dialog_values, make_letter_pdf
 from pte_plugin_archival_edition.tests.test_tei_mapping import EXAMPLES, LETTER, build_tei, expected
 
-FIXTURES = Path(__file__).parent / "fixtures"
 SCHEMA = Path(__file__).parent.parent / "static" / "schema" / "tei-archival.rng"
 NS = {"tei": "http://www.tei-c.org/ns/1.0"}
 FIELDS = list(METADATA_FIELDS)
-
-
-def dialog_values(entries: dict[str, str]) -> dict[str, object]:
-    """The values the editor stores for form entries: sent by field id, normalized through the TEI mappings."""
-    sent = {field_id(k): v for k, v in entries.items() if k != "image_files"}
-    return normalize_values(sent, FIELDS)
 
 
 class TestRegistryFields(unittest.TestCase):
@@ -105,29 +99,14 @@ class TestRegistryFields(unittest.TestCase):
         self.assertEqual(values[field_id("supplied_title")], "A new title")
 
 
-def make_image_pdf(path: Path, entries: dict[str, str]) -> None:
-    """
-    A PDF as the editor builds it from photographs (the last two pages of sample-letter.pdf as
-    IMG_0001.jpg and IMG_0002.jpg, labelled 1r and 1v), with the description in its XMP.
-    """
-    pages = []
-    with pymupdf.open(FIXTURES / "sample-letter.pdf") as source:
-        for index, page in enumerate(source.pages(source.page_count - 2)):
-            image = path.parent / f"IMG_000{index + 1}.jpg"
-            page.get_pixmap(dpi=100).save(str(image))
-            pages.append(ImagePage(image, image.name))
-    built = build_pdf(pages, entries["doc_id"], ["1r", "1v"])
-    path.write_bytes(apply_metadata(built.pdf, dialog_values(entries), FIELDS))
-
-
 @patch.object(extractor_module, "get_authority", lambda: "Test project")
-class TestEmbeddedDescriptionExtractor(unittest.TestCase):
+class TestExtractorWithEmbeddedDescription(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.pdf = Path(self.tmp.name) / "doc.pdf"
         self.entries = {**LETTER, "image_files": "IMG_0001.jpg = 1r; IMG_0002.jpg = 1v"}
-        make_image_pdf(self.pdf, self.entries)
+        make_letter_pdf(self.pdf, self.entries)
         self.config = patch.object(extractor_module, "get_config", return_value=unittest.mock.MagicMock(get=lambda *a, **k: ["Extraction"]))
         self.config.start()
 
@@ -139,7 +118,7 @@ class TestEmbeddedDescriptionExtractor(unittest.TestCase):
         self.assertEqual(read_pdf_description(str(self.pdf)), {**expected(LETTER), "image_files": self.entries["image_files"]})
 
     def test_header_and_facsimile_from_the_xmp(self):
-        xml = asyncio.run(EmbeddedDescriptionExtractor().extract(
+        xml = asyncio.run(ArchivalEditionExtractor().extract(
             pdf_path=str(self.pdf), options={"transcribe": "no", "stable_id": "abc", "version_label": "Upload from images", "username": "alice"},
         ))
         tei = etree.fromstring(xml.encode("utf-8"))
@@ -148,18 +127,22 @@ class TestEmbeddedDescriptionExtractor(unittest.TestCase):
         self.assertEqual(tei.xpath("//tei:pb/@n", namespaces=NS), ["1r", "1v"])
         self.assertEqual(tei.xpath("//tei:surface/tei:graphic/@url", namespaces=NS), ["IMG_0001.jpg", "IMG_0002.jpg"])
         self.assertTrue(all(w.endswith("px") for w in tei.xpath("//tei:graphic/@width", namespaces=NS)))
-        self.assertEqual(tei.xpath("//tei:label[@type='form-pages']/text()", namespaces=NS), ["0"])
+        self.assertEqual(tei.xpath("//tei:label[@type='form-pages']", namespaces=NS), [])
         self.assertEqual(tei.xpath("//tei:application[@type='extractor']/@ident", namespaces=NS), ["archival-edition-embedded"])
         self.assertEqual(tei.xpath("//tei:revisionDesc/tei:change/tei:note[@type='label']/text()", namespaces=NS), ["Upload from images"])
         desc = tei.xpath("string(//tei:revisionDesc/tei:change/tei:desc)", namespaces=NS)
         self.assertIn("embedded in the PDF", desc)
         self.assertIn("Tester, Tom", desc)
         self.assertEqual(read_tei(tei, list(METADATA_FIELDS))[field_id("shelfmark")], LETTER["shelfmark"])
-        self.assertEqual(EmbeddedDescriptionExtractor.get_info()["metadata_sync"], "prefer-pdf")
+        self.assertEqual(ArchivalEditionExtractor.get_info()["metadata_sync"], "prefer-pdf")
 
     def test_pdf_without_description_is_refused(self):
+        pdf = Path(self.tmp.name) / "plain.pdf"
+        with pymupdf.open() as doc:
+            doc.new_page()
+            doc.save(str(pdf))
         with self.assertRaisesRegex(ValueError, "no embedded archival description"):
-            asyncio.run(EmbeddedDescriptionExtractor().extract(pdf_path=str(FIXTURES / "sample-letter.pdf"), options={"transcribe": "no"}))
+            asyncio.run(ArchivalEditionExtractor().extract(pdf_path=str(pdf), options={"transcribe": "no"}))
 
 
 if __name__ == "__main__":

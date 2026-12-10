@@ -32,7 +32,7 @@ Each row of the form is a `FormField` in `fields.py`:
 | Attribute | Meaning |
 | --- | --- |
 | `id` | Stable id; the registry id is `archival.<id>`, the XMP property of the plugin's namespace is `ae:<id>` |
-| `label` | Label in the form; the extractor `archival-edition` also finds the field in a PDF form by this label |
+| `label` | Label in the form |
 | `part`, `section` | Part A applies to all documents; parts B, C and D only to some document types (`PART_DOC_TYPES`); `section` is a key of `SECTIONS` |
 | `help` | Help text below the field ("What to enter") |
 | `required` | Required field: marked in the form, missing ones listed before an upload; a document can still be created without them |
@@ -182,7 +182,7 @@ A change to the schema usually needs changes in these places, too:
 
 ## Adapting the plugin to another use case
 
-1. Copy the plugin and give it its own ids: `PLUGIN_ID`, `VARIANT_ID`, the extractor ids, the field prefix (`FIELD_PREFIX` in `metadata.py`), the XMP namespace and prefix (`AE_NAMESPACE`, `AE_PREFIX` in `fields.py`) and the schema and guideline URLs in `config.py`.
+1. Copy the plugin and give it its own ids: `PLUGIN_ID`, `VARIANT_ID`, the extractor id (`EXTRACTOR_ID` in `config.py`), the field prefix (`FIELD_PREFIX` in `metadata.py`), the XMP namespace and prefix (`AE_NAMESPACE`, `AE_PREFIX` in `fields.py`) and the schema and guideline URLs in `config.py`.
 2. Define the form in `fields.py`: `SECTIONS`, `PART_DOC_TYPES` and `FORM_FIELDS`. Choose Dublin Core properties where they fit, so that other tools can read the PDF's metadata.
 3. Give every field a TEI location in `MAPPINGS` (`tei_mapping.py`) and build the same markup in `header_builder.py`. The tests `test_every_field_except_images_has_a_mapping`, `test_write_built_header_is_identical` and `test_xmp_round_trip` show whether both sides agree.
 4. Adapt the conventions (`values.py`) and the checks (`checks.py`) if the form uses others, and `SHARED_FIELDS` for the fields a batch of documents shares.

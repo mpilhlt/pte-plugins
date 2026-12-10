@@ -1,5 +1,5 @@
 """
-Building the TEI header from the values of the Document Description Form.
+Building the TEI header from the values of the description form.
 
 The mapping follows the "TEI path" column of the form. Elements are created
 without namespace, like the PDF-TEI-Editor's own tei_utils, and get the TEI

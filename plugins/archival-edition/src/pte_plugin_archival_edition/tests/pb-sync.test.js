@@ -20,23 +20,30 @@ const doc = new dom.window.DOMParser().parseFromString(xml, 'application/xml');
 const TEI = 'http://www.tei-c.org/ns/1.0';
 const first = (name) => doc.getElementsByTagNameNS(TEI, name)[0];
 
-test('content on the first photograph follows the form pages', () => {
-  assert.equal(pageForNode(first('salute'), 8), 7);
+test('content on the first photograph is on the first page', () => {
+  assert.equal(pageForNode(first('salute'), 2), 1);
 });
 
 test('content after the second <pb/> is on the second photograph', () => {
   const closer = first('closer');
-  assert.equal(pageForNode(closer, 8), 8);
+  assert.equal(pageForNode(closer, 2), 2);
 });
 
 test('a <pb/> maps to its own photograph', () => {
   const pbs = doc.getElementsByTagNameNS(TEI, 'pb');
-  assert.equal(pageForNode(pbs[0], 8), 7);
-  assert.equal(pageForNode(pbs[1], 8), 8);
+  assert.equal(pageForNode(pbs[0], 2), 1);
+  assert.equal(pageForNode(pbs[1], 2), 2);
 });
 
 test('a page outside the PDF is rejected', () => {
-  assert.equal(pageForNode(first('closer'), 7), null);
+  assert.equal(pageForNode(first('closer'), 1), null);
+});
+
+test('pages counted by the "form-pages" label come before the photographs', () => {
+  const withForm = new dom.window.DOMParser().parseFromString(xml.replace('<label type="variant-id">', '<label type="form-pages">6</label><label type="variant-id">'), 'application/xml');
+  const closer = withForm.getElementsByTagNameNS(TEI, 'closer')[0];
+  assert.equal(pageForNode(closer, 8), 8);
+  assert.equal(pageForNode(withForm.getElementsByTagNameNS(TEI, 'salute')[0], 8), 7);
 });
 
 test('other documents are ignored', () => {

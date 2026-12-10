@@ -16,8 +16,9 @@ def read_manifest_version() -> str:
         return "0.0.0"
 
 
-EXTRACTOR_ID = "archival-edition"
-EMBEDDED_EXTRACTOR_ID = "archival-edition-embedded"
+EXTRACTOR_ID = "archival-edition-embedded"
+# Extractor id recorded in older documents of the variant; the document rules provider also answers for it
+LEGACY_EXTRACTOR_ID = "archival-edition"
 # Label of the first TEI version of a document created by the upload method
 UPLOAD_VERSION_LABEL = "Upload from images"
 UPLOAD_DESCRIPTION = "Fill in the description as on the paper form and add the photographs. The PDF keeps the photographs and the description; the TEI document gets the description in its header and, if you choose, a transcription by a vision model."
@@ -42,10 +43,7 @@ AUTHORITY_CONFIG_KEY = "plugin.archival-edition.authority"
 AUTHORITY_ENV_VAR = "ARCHIVAL_EDITION_AUTHORITY"
 DEFAULT_AUTHORITY = "Unpublished archival edition"
 
-# Pages read by the model when the form has no text layer (scanned form)
-MAX_SCANNED_FORM_PAGES = 6
-
-FORM_OPTIONS = {
+EXTRACTOR_OPTIONS = {
     "variant_id": {
         "type": "string",
         "label": "Variant identifier",
@@ -60,16 +58,7 @@ FORM_OPTIONS = {
         "required": False,
         "options": ["yes", "no"],
     },
-    "form_pages": {
-        "type": "string",
-        "label": "Form pages",
-        "description": "Number of description form pages at the start of the PDF; leave empty to detect them",
-        "required": False,
-    },
 }
-
-# All pages of a PDF with an embedded description are photographs
-EMBEDDED_OPTIONS = {k: v for k, v in FORM_OPTIONS.items() if k != "form_pages"}
 
 NAVIGATION_XPATH = {
     VARIANT_ID: [

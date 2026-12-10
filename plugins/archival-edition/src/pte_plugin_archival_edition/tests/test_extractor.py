@@ -4,6 +4,7 @@ the plugin from FASTAPI_PLUGIN_PATHS.
 """
 
 import asyncio
+import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -18,9 +19,10 @@ from fastapi_app.lib.llm import LLMImage, LLMModel, LLMProvider
 from pte_plugin_archival_edition.config import LEGACY_SCHEMA_URLS, SCHEMA_URL
 from pte_plugin_archival_edition import extractor as extractor_module
 from pte_plugin_archival_edition.extractor import ArchivalEditionExtractor
+from pte_plugin_archival_edition.tests.pdfs import make_example_pdf, make_letter_pdf
+from pte_plugin_archival_edition.tests.test_tei_mapping import LETTER
 from pte_plugin_archival_edition.transcriber import parse_fragment, plain_text
 
-FIXTURES = Path(__file__).parent / "fixtures"
 PLUGIN_DIR = Path(__file__).parent.parent
 SCHEMA = PLUGIN_DIR / "static" / "schema" / "tei-archival.rng"
 NS = {"tei": "http://www.tei-c.org/ns/1.0"}
@@ -95,14 +97,18 @@ class TestExtractor(unittest.TestCase):
         ]
         for p in self.patches:
             p.start()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.letter_pdf = Path(self.tmp.name) / "letter.pdf"
+        make_letter_pdf(self.letter_pdf, LETTER)
 
     def tearDown(self):
         for p in self.patches:
             p.stop()
+        self.tmp.cleanup()
 
-    def extract(self, pdf: str = "sample-letter.pdf", **options: str) -> etree._Element:
+    def extract(self, pdf: Path | None = None, **options: str) -> etree._Element:
         xml = asyncio.run(ArchivalEditionExtractor().extract(
-            pdf_path=str(FIXTURES / pdf),
+            pdf_path=str(pdf or self.letter_pdf),
             options={"username": "alice", "stable_id": "abc123", **options},
         ))
         self.assertTrue(xml.startswith(f"<?xml-model href=\"{SCHEMA_URL}\""))
@@ -125,7 +131,7 @@ class TestExtractor(unittest.TestCase):
         self.assertEqual(tei.xpath("//tei:pb/@facs", namespaces=NS), ["#surface-1", "#surface-2"])
         self.assertEqual(tei.xpath("//tei:pb/@n", namespaces=NS), ["1r", "1v"])
         self.assertEqual(tei.xpath("//tei:closer/tei:signed/text()", namespaces=NS), ["Teszt Elek"])
-        self.assertEqual(tei.xpath("//tei:application[@type='extractor']/@ident", namespaces=NS), ["archival-edition"])
+        self.assertEqual(tei.xpath("//tei:application[@type='extractor']/@ident", namespaces=NS), ["archival-edition-embedded"])
         self.assertEqual(tei.xpath("//tei:label[@type='variant-id']/text()", namespaces=NS), ["archival-edition"])
         self.assertEqual(tei.xpath("//tei:respStmt[tei:resp='automatic transcription']/tei:orgName/text()", namespaces=NS), ["Fake / claude-opus-5-5"])
         self.assertTrue(tei.xpath("//tei:interpretation//tei:ref[contains(@target, 'guidelines.md')]", namespaces=NS))
@@ -158,7 +164,9 @@ class TestExtractor(unittest.TestCase):
         self.assertEqual(len(tei.xpath("//tei:pb", namespaces=NS)), 2)
 
     def test_handwritten_example(self):
-        tei = self.extract("schlote-letter-1906.pdf", transcribe="no")
+        pdf = Path(self.tmp.name) / "schlote.pdf"
+        make_example_pdf(pdf)
+        tei = self.extract(pdf, transcribe="no")
         self.assert_valid(tei)
         self.assertEqual(tei.xpath("//tei:pb/@n", namespaces=NS), ["1r", "1v-2r", "2v"])
         self.assertEqual(tei.xpath("//tei:text/@xml:lang", namespaces=NS), ["de"])
