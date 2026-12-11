@@ -139,16 +139,17 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
    * Extension point handler for `toolbar.menuItems`.
    * Called by ToolbarPlugin during start() to collect this plugin's user-menu contribution.
    * Delegates to {@link RevisionFeedExtension#getMenuItems}.
-   * @returns {Array<{element: HTMLElement}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   ['toolbar.menuItems']() {
     return this.getMenuItems();
   }
 
   /**
-   * @returns {Array<{element: HTMLElement}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   getMenuItems() {
-    return [{ element: this.#menuItem }];
+    // In the user section after messages (10) and bookmarks (20)
+    return [{ element: this.#menuItem, section: 'user', order: 30 }];
   }
 }
