@@ -160,14 +160,10 @@ class TestEditHistoryExport(unittest.IsolatedAsyncioTestCase):
                     <resp>Annotator</resp>
                 </respStmt>
             </titleStmt>
-            <editionStmt>
-                <edition>
-                    <title>Test Edition</title>
-                </edition>
-            </editionStmt>
         </fileDesc>
         <revisionDesc>
             <change when="2025-01-15T10:30:00" who="test-user">
+                <note type="label">Test Edition</note>
                 <desc>Test change</desc>
             </change>
         </revisionDesc>
@@ -256,10 +252,9 @@ class TestEditHistoryExport(unittest.IsolatedAsyncioTestCase):
     <teiHeader>
         <fileDesc>
             <titleStmt><title>Test</title></titleStmt>
-            <editionStmt><edition><title>Test</title></edition></editionStmt>
         </fileDesc>
         <revisionDesc>
-            <change when="2025-01-15" who="user">Test</change>
+            <change when="2025-01-15" who="user"><note type="label">Test</note>Test</change>
         </revisionDesc>
     </teiHeader>
 </TEI>"""

@@ -59,14 +59,10 @@ class TestAnnotationHistoryPlugin(unittest.IsolatedAsyncioTestCase):
             <titleStmt>
                 <title level="a">Main Title</title>
             </titleStmt>
-            <editionStmt>
-                <edition>
-                    <title>Test Document v1</title>
-                </edition>
-            </editionStmt>
         </fileDesc>
         <revisionDesc>
             <change when="2024-01-15" who="annotator1" status="draft">
+                <note type="label">Test Document v1</note>
                 <desc>Initial annotation</desc>
             </change>
             <change when="2024-01-20T10:30:00" who="annotator2" status="checked">
@@ -437,14 +433,10 @@ class TestAnnotationHistoryRoutes(unittest.TestCase):
             <titleStmt>
                 <title level="a">Test Document</title>
             </titleStmt>
-            <editionStmt>
-                <edition>
-                    <title>Test Document v1</title>
-                </edition>
-            </editionStmt>
         </fileDesc>
         <revisionDesc>
             <change when="2024-01-15" who="annotator1" status="draft">
+                <note type="label">Test Document v1</note>
                 <desc>Initial annotation</desc>
             </change>
             <change when="2024-01-20" who="annotator2" status="checked">
@@ -524,14 +516,10 @@ class TestAnnotationHistoryRoutes(unittest.TestCase):
             <titleStmt>
                 <title level="a">Test Document</title>
             </titleStmt>
-            <editionStmt>
-                <edition>
-                    <title>Test Document v1</title>
-                </edition>
-            </editionStmt>
         </fileDesc>
         <revisionDesc>
             <change when="2024-01-15" who="annotator1" status="draft">
+                <note type="label">Test Document v1</note>
                 <desc>Initial annotation</desc>
             </change>
             <change when="2024-01-20" who="annotator2" status="checked">
@@ -589,11 +577,6 @@ class TestAnnotationHistoryRoutes(unittest.TestCase):
             <titleStmt>
                 <title level="a">Test Document</title>
             </titleStmt>
-            <editionStmt>
-                <edition>
-                    <title>Test Document</title>
-                </edition>
-            </editionStmt>
         </fileDesc>
         <revisionDesc>
             <change when="2024-01-15" who="annotator1" status="draft">
@@ -679,11 +662,6 @@ class TestAnnotationHistoryRoutes(unittest.TestCase):
             <titleStmt>
                 <title level="a">Test Document</title>
             </titleStmt>
-            <editionStmt>
-                <edition>
-                    <title>Test Document</title>
-                </edition>
-            </editionStmt>
         </fileDesc>
         <revisionDesc>
             <change when="2024-01-15" who="annotator1" status="draft">
