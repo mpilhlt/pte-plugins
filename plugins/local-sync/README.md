@@ -17,7 +17,7 @@ The Local Sync plugin performs bidirectional synchronization between documents i
 ## Sync Logic
 
 1. **Scan filesystem** recursively for `*.tei.xml` files
-2. **Match documents** using fileref from `/TEI/teiHeader/fileDesc/editionStmt/edition/idno[@type='fileref']`
+2. **Match documents** using the document identifier `/TEI/teiHeader/fileDesc/@xml:id`
 3. **Compare content** using SHA-256 hash
 4. **Resolve conflicts** using timestamp from `/TEI/teiHeader/revisionDesc/change[last()]/@when`:
    - Collection newer → Update filesystem (with optional backup)
@@ -165,10 +165,10 @@ Format: `<filename>.<YYYYmmdd_HHMMSS>.backup`
 
 ## Version Management
 
-When importing newer versions from filesystem, the plugin creates annotation versions with descriptive names:
+When importing newer versions from filesystem, the plugin creates annotation versions and records the import as a `revisionDesc/change` ("Imported from the local sync folder"). Its label, the version label, is the label of the imported document followed by the import time, or the import time alone:
 
-```
-"Imported at 2025-01-08 15:30:45"
+```text
+Imported at 2025-01-08 15:30:45
 ```
 
 These versions appear in the version history and can be accessed like any other annotation version.
@@ -179,17 +179,13 @@ These versions appear in the version history and can be accessed like any other 
 
 For the plugin to work, TEI documents must include:
 
-1. **Fileref** for matching:
+1. **Document identifier** for matching:
 
    ```xml
    <TEI>
      <teiHeader>
-       <fileDesc>
-         <editionStmt>
-           <edition>
-             <idno type="fileref">document-identifier</idno>
-           </edition>
-         </editionStmt>
+       <fileDesc xml:id="document-identifier">
+         ...
        </fileDesc>
      </teiHeader>
    </TEI>

@@ -99,7 +99,7 @@ def _tei(source_desc: str = "", profile_desc: str = "", text: str = ENGLISH, tex
         <title level="a">Existing Title</title>
       </titleStmt>
       <publicationStmt>
-        <publisher>Existing Publisher</publisher>
+        <availability/>
       </publicationStmt>
       <sourceDesc>{source_desc}</sourceDesc>
     </fileDesc>{profile_desc}
@@ -158,10 +158,9 @@ class TestMissingFields(unittest.TestCase):
 
     def test_empty_source_desc(self):
         missing = get_missing_fields(_root(_tei()))
-        # title and publisher exist in titleStmt/publicationStmt (legacy locations)
+        # the title exists in titleStmt
         self.assertNotIn("title", missing)
-        self.assertNotIn("publisher", missing)
-        for name in ("authors", "date", "journal", "volume", "issue", "pages", "doi", "issn", "isbn", "url", "language"):
+        for name in ("publisher", "authors", "date", "journal", "volume", "issue", "pages", "doi", "issn", "isbn", "url", "language"):
             self.assertIn(name, missing)
 
     def test_existing_values(self):
@@ -188,9 +187,8 @@ class TestFillMissingFields(unittest.TestCase):
         missing = get_missing_fields(root)
         filled = fill_missing_fields(root, CROSSREF, missing)
         self.assertNotIn("title", filled)
-        self.assertNotIn("publisher", filled)
         self.assertEqual(
-            filled, ["authors", "date", "journal", "volume", "issue", "pages", "doi", "issn", "url"]
+            filled, ["authors", "date", "journal", "volume", "issue", "pages", "publisher", "doi", "issn", "url"]
         )
         bibl = "//tei:sourceDesc/tei:biblStruct"
         self.assertEqual(_values(root, f"{bibl}/tei:analytic/tei:title/text()"), [])

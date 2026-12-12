@@ -72,38 +72,6 @@ function findTeiByAttr(parent, localName, attrName, attrValue) {
 }
 
 /**
- * Build a formatted citation string from metadata fields.
- * Mirrors the logic in create_tei_header() from tei_utils.py.
- * @param {Object} meta
- * @returns {string}
- */
-function buildCitation(meta) {
-  const authorsStr = (meta.authors || [])
-    .map(a => `${a.given || ""} ${a.family || ""}`.trim())
-    .join(", ");
-  const parts = [`${authorsStr}. (${meta.date || ""}). ${meta.title || ""}.`];
-  if (meta.journal) {
-    let volIssue = meta.journal;
-    if (meta.volume) {
-      volIssue += `, ${meta.volume}`;
-      if (meta.issue) {
-        volIssue += `(${meta.issue})`;
-      }
-    }
-    if (meta.pages) {
-      volIssue += `, ${meta.pages}`;
-    }
-    parts.push(`${volIssue}.`);
-  }
-  if (meta.doi) {
-    parts.push(`DOI: ${meta.doi}`);
-  } else if (meta.id) {
-    parts.push(meta.id);
-  }
-  return parts.join(" ");
-}
-
-/**
  * Fetches metadata from the backend and enriches the TEI header.
  * Only fills in fields that are currently empty or missing.
  *
@@ -128,12 +96,17 @@ export async function execute(xmlDoc, currentState, configMap) {
     throw new Error("No teiHeader element found in document");
   }
 
+  // The DOI of the source is in sourceDesc/biblStruct (directly or in analytic/monogr)
   let existingDoi = "";
-  const publicationStmt = findTei(teiHeader, "publicationStmt");
-  if (publicationStmt) {
-    const doiElem = findTeiByAttr(publicationStmt, "idno", "type", "DOI");
-    if (doiElem) {
-      existingDoi = textOf(doiElem);
+  const existingFileDesc = findTei(teiHeader, "fileDesc");
+  const existingSourceDesc = existingFileDesc ? findTei(existingFileDesc, "sourceDesc") : null;
+  const existingStruct = existingSourceDesc ? findTei(existingSourceDesc, "biblStruct") : null;
+  if (existingStruct) {
+    for (const idno of existingStruct.getElementsByTagNameNS(TEI_NS, "idno")) {
+      if (idno.getAttribute("type") === "DOI" && textOf(idno)) {
+        existingDoi = textOf(idno);
+        break;
+      }
     }
   }
 
@@ -172,113 +145,12 @@ export async function execute(xmlDoc, currentState, configMap) {
     }
   }
 
-  // Authors - only add if no authors exist yet
-  if (meta.authors && meta.authors.length > 0) {
-    const existingAuthors = titleStmt.getElementsByTagNameNS(TEI_NS, "author");
-    if (existingAuthors.length === 0) {
-      for (const author of meta.authors) {
-        const authorElem = createTei(xmlDoc, "author");
-        const persName = createTei(xmlDoc, "persName");
-        const forename = createTei(xmlDoc, "forename");
-        forename.textContent = author.given || "";
-        const surname = createTei(xmlDoc, "surname");
-        surname.textContent = author.family || "";
-        persName.appendChild(forename);
-        persName.appendChild(surname);
-        authorElem.appendChild(persName);
-        titleStmt.appendChild(authorElem);
-      }
-    }
-  }
-
-  // --- publicationStmt ---
-  const pubStmt = findTei(fileDesc, "publicationStmt") || fileDesc.appendChild(createTei(xmlDoc, "publicationStmt"));
-
-  // Publisher
-  if (meta.publisher) {
-    let publisherElem = findTei(pubStmt, "publisher");
-    if (!publisherElem) {
-      publisherElem = pubStmt.insertBefore(createTei(xmlDoc, "publisher"), pubStmt.firstChild);
-    }
-    if (!textOf(publisherElem)) {
-      publisherElem.textContent = meta.publisher;
-    }
-  }
-
-  // Date
-  if (meta.date) {
-    let dateElem = findTeiByAttr(pubStmt, "date", "type", "publication");
-    if (!dateElem) {
-      dateElem = pubStmt.appendChild(createTei(xmlDoc, "date", { type: "publication" }));
-    }
-    if (!textOf(dateElem)) {
-      dateElem.textContent = String(meta.date);
-    }
-  }
-
-  // Identifier (DOI or other)
+  // The bibliographic data of the source goes only into sourceDesc/biblStruct
   const doi = meta.doi;
   const id = meta.id;
-  if (doi) {
-    let doiElem = findTeiByAttr(pubStmt, "idno", "type", "DOI");
-    if (!doiElem) {
-      doiElem = pubStmt.appendChild(createTei(xmlDoc, "idno", { type: "DOI" }));
-    }
-    if (!textOf(doiElem)) {
-      doiElem.textContent = doi;
-    }
-  } else if (id) {
-    // Check if any idno already exists (besides fileref)
-    const existingIdnos = pubStmt.getElementsByTagNameNS(TEI_NS, "idno");
-    let hasNonFilerefIdno = false;
-    for (const idno of existingIdnos) {
-      if (idno.getAttribute("type") !== "fileref") {
-        hasNonFilerefIdno = true;
-        break;
-      }
-    }
-    if (!hasNonFilerefIdno) {
-      const idType = id.includes(":") ? id.split(":")[0] : "";
-      if (idType) {
-        const idValue = id.substring(idType.length + 1);
-        const idnoElem = createTei(xmlDoc, "idno", { type: idType });
-        idnoElem.textContent = idValue;
-        pubStmt.appendChild(idnoElem);
-      } else {
-        const idnoElem = createTei(xmlDoc, "idno");
-        idnoElem.textContent = id;
-        pubStmt.appendChild(idnoElem);
-      }
-    }
-  }
 
-  // URL
-  if (meta.url) {
-    const existingPtr = findTei(pubStmt, "ptr");
-    if (!existingPtr || !existingPtr.getAttribute("target")) {
-      if (!existingPtr) {
-        pubStmt.appendChild(createTei(xmlDoc, "ptr", { target: meta.url }));
-      } else {
-        existingPtr.setAttribute("target", meta.url);
-      }
-    }
-  }
-
-  // --- sourceDesc/bibl ---
-  if (meta.title) {
-    const sourceDesc = findTei(fileDesc, "sourceDesc") || fileDesc.appendChild(createTei(xmlDoc, "sourceDesc"));
-    let biblElem = findTei(sourceDesc, "bibl");
-    if (!biblElem) {
-      biblElem = sourceDesc.appendChild(createTei(xmlDoc, "bibl"));
-    }
-    if (!textOf(biblElem)) {
-      biblElem.textContent = buildCitation(meta);
-    }
-  }
-
-  // --- sourceDesc/biblStruct (canonical structured metadata) ---
-  // Only create biblStruct if we have substantial metadata
-  const hasSubstantialMetadata = meta.title || meta.journal || (meta.authors && meta.authors.length > 0);
+  // --- sourceDesc/biblStruct ---
+  const hasSubstantialMetadata = meta.title || meta.journal || (meta.authors && meta.authors.length > 0) || meta.date || meta.publisher || doi || id || meta.url;
   if (hasSubstantialMetadata) {
     const sourceDesc = findTei(fileDesc, "sourceDesc") || fileDesc.appendChild(createTei(xmlDoc, "sourceDesc"));
     let biblStruct = findTei(sourceDesc, "biblStruct");
