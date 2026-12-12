@@ -105,9 +105,9 @@ describe('KISSKI Extraction API', () => {
 
     const result = await response.json();
     assert.strictEqual(result.type, 'pdf', 'Should be detected as PDF');
-    assert.ok(result.filename, 'Should have filename (stable_id)');
+    assert.ok(result.stable_id, 'Should have stable_id');
 
-    uploadedStableId = result.filename;
+    uploadedStableId = result.stable_id;
     console.log(`Uploaded PDF with stable_id: ${uploadedStableId}`);
   });
 
