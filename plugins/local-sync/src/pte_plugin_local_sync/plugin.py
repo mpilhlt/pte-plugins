@@ -6,7 +6,7 @@ from fastapi_app.plugin_api import Plugin
 from typing import Any
 from pathlib import Path
 import hashlib
-from datetime import datetime
+from datetime import datetime, timezone
 from lxml import etree
 
 
@@ -474,13 +474,17 @@ class LocalSyncPlugin(Plugin):
         """
         Create new annotation version from filesystem content.
 
-        Imports the filesystem content as-is without adding revision changes.
+        The import is recorded as a revisionDesc change whose label (the version label) is the
+        label of the imported document with the import time, which also makes the content unique.
         """
         import logging
         from fastapi_app.lib.models.models import FileCreate
         from fastapi_app.lib.utils.tei_utils import (
+            add_revision_change,
             extract_tei_metadata,
             extract_processing_instructions,
+            get_artifact_label,
+            get_last_status,
             serialize_tei_with_formatted_header
         )
 
@@ -496,16 +500,18 @@ class LocalSyncPlugin(Plugin):
         # Format current date
         import_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-        # Update edition title to mark as imported and make content unique
-        ns = {'tei': 'http://www.tei-c.org/ns/1.0'}
-        edition_title_elems = root.xpath('//tei:editionStmt/tei:edition/tei:title', namespaces=ns)
-        if edition_title_elems:
-            edition_title_elem = edition_title_elems[0]
-            original_title = edition_title_elem.text or ""
-            edition_title_elem.text = f"{original_title} (imported at {import_date})"
-            version_name = edition_title_elem.text
-        else:
-            version_name = f"Imported at {import_date}"
+        # Record the import as a revision change labelled with the import time
+        original_label = get_artifact_label(root)
+        version_name = f"{original_label} (imported at {import_date})" if original_label else f"Imported at {import_date}"
+        if root.find('{http://www.tei-c.org/ns/1.0}teiHeader') is not None:
+            add_revision_change(
+                root,
+                when=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+                status=get_last_status(root) or "draft",
+                who=str(user.get("username") or "local-sync") if isinstance(user, dict) else "local-sync",
+                desc="Imported from the local sync folder",
+                label=version_name,
+            )
 
         # Serialize modified content with pretty-printing, preserving processing instructions
         from fastapi_app.lib.utils.xml_utils import apply_entity_encoding_from_config

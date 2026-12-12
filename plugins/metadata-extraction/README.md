@@ -2,7 +2,7 @@
 
 Retrieves bibliographic metadata for documents and adds it to their TEI headers.
 
-- **TEI wizard enhancement** "Enrich TEI Header from PDF Metadata" ([enrich-tei-header.js](src/pte_plugin_metadata_extraction/enhancements/enrich-tei-header.js)): fills missing `teiHeader` fields of the open document, using `GET /api/plugins/metadata-extraction/extract` (DOI lookup, LLM extraction as fallback).
+- **TEI wizard enhancement** "Enrich TEI Header from PDF Metadata" ([enrich-tei-header.js](src/pte_plugin_metadata_extraction/enhancements/enrich-tei-header.js)): fills missing fields of the open document (the title in `titleStmt`, the bibliographic data of the source in `sourceDesc/biblStruct`), using `GET /api/plugins/metadata-extraction/extract` (DOI lookup, LLM extraction as fallback).
 - **Collection backfill** (admin only): fills missing metadata for all documents of a collection, see below.
 
 The plugin's `required_roles` is `["admin"]`, which only restricts the menu entry: the enhancement and the `/extract` route remain available to all logged-in users.
@@ -35,13 +35,13 @@ Only data points that **do not exist yet** are added; existing values are never 
 | journal | `biblStruct/monogr/title[@level="j"]` | same |
 | ISSN, ISBN | `biblStruct/monogr/idno[@type]` | any `sourceDesc//idno` of that type |
 | volume, issue, pages | `biblStruct/monogr/imprint/biblScope[@unit]` | same |
-| date | `biblStruct/monogr/imprint/date` | same, `publicationStmt/date[@type="publication"]` |
-| publisher | `biblStruct/monogr/imprint/publisher` | same, `publicationStmt/publisher` |
+| date | `biblStruct/monogr/imprint/date` | same |
+| publisher | `biblStruct/monogr/imprint/publisher` | same |
 | DOI | `biblStruct/idno[@type="DOI"]` | any `idno[@type="DOI"]` in the `teiHeader` |
-| URL | `biblStruct/ptr/@target` | same, `publicationStmt/ptr` |
+| URL | `biblStruct/ptr/@target` | same |
 | language | `profileDesc/langUsage/language/@ident` | a declaration other than `und` |
 
-The "counts as existing" locations include the legacy places read by `extract_tei_metadata()`, so values are not duplicated. Missing structure (`sourceDesc`, `biblStruct`, `analytic`, `monogr`, `imprint`, `profileDesc`) is created. The rest of the document keeps its formatting.
+The bibliographic data of the source is kept only in `sourceDesc/biblStruct`; the title also counts as existing in `titleStmt/title`, which the editor reads when the biblStruct has none. Missing structure (`sourceDesc`, `biblStruct`, `analytic`, `monogr`, `imprint`, `profileDesc`) is created. The rest of the document keeps its formatting.
 
 All TEI files of a document (gold standard, versions, variants) are processed. Files locked by another session are skipped and reported. Missing keys of the PDF's `doc_metadata` (title, authors, date, journal, volume, issue, pages, publisher, DOI, URL) are filled from the retrieved metadata as well.
 

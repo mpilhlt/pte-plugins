@@ -132,26 +132,6 @@ class TestLocalSyncPlugin(unittest.TestCase):
         fileref = extract_fileref(tei_content)
         self.assertEqual(fileref, "10.5771__2699-1284-2024-3-149")
 
-    def test_extract_fileref_legacy_fallback(self):
-        """Test fileref extraction from deprecated editionStmt/idno[@type='fileref'] fallback."""
-        tei_content = b"""<?xml version="1.0"?>
-<TEI xmlns="http://www.tei-c.org/ns/1.0">
-    <teiHeader>
-        <fileDesc>
-            <editionStmt>
-                <edition>
-                    <idno type="fileref">test-doc-123</idno>
-                </edition>
-            </editionStmt>
-        </fileDesc>
-    </teiHeader>
-</TEI>"""
-
-        from fastapi_app.lib.utils.tei_utils import extract_fileref
-
-        fileref = extract_fileref(tei_content)
-        self.assertEqual(fileref, "test-doc-123")
-
     def test_extract_fileref_no_match(self):
         """Test fileref extraction with missing element."""
         tei_content = b"""<?xml version="1.0"?>
@@ -298,13 +278,10 @@ class TestLocalSyncPlugin(unittest.TestCase):
 <?xml-model href="http://example.com/schema.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
     <teiHeader>
-        <fileDesc>
-            <editionStmt>
-                <edition>
-                    <title>Test Edition</title>
-                </edition>
-            </editionStmt>
-        </fileDesc>
+        <fileDesc xml:id="test-doc"/>
+        <revisionDesc>
+            <change when="2026-01-01T00:00:00Z" status="draft"><note type="label">Test Edition</note><desc>Test</desc></change>
+        </revisionDesc>
     </teiHeader>
     <text><body><p>Test content</p></body></text>
 </TEI>"""
@@ -358,6 +335,11 @@ class TestLocalSyncPlugin(unittest.TestCase):
         # Verify processing instruction is preserved
         self.assertIn('<?xml-model href="http://example.com/schema.rng"', saved_content_str)
         self.assertIn('schematypens="http://relaxng.org/ns/structure/1.0"?>', saved_content_str)
+
+        # The import is recorded as a revision change labelled with the import time
+        self.assertIn('<note type="label">Test Edition (imported at ', saved_content_str)
+        self.assertIn('who="#testuser"', saved_content_str)
+        self.assertIn('Test Edition (imported at ', mock_file_repo.insert_file.call_args[0][0].label)
 
 
 if __name__ == '__main__':

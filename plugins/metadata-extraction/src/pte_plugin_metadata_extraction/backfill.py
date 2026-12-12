@@ -69,12 +69,12 @@ PDF_METADATA_FIELDS: tuple[str, ...] = (
 _BIBL = "tei:fileDesc/tei:sourceDesc/tei:biblStruct"
 
 # Places in the teiHeader where an existing value counts as "data point exists", relative to teiHeader.
-# Includes the legacy locations read by extract_tei_metadata(), so that values are never duplicated.
+# The title of the document (titleStmt/title) is the title core reads when the biblStruct has none.
 _FIELD_LOCATIONS: dict[str, tuple[str, ...]] = {
     "title": (f"{_BIBL}/tei:analytic/tei:title", "tei:fileDesc/tei:titleStmt/tei:title[@level='a']"),
     "authors": (f"{_BIBL}/tei:analytic/tei:author", f"{_BIBL}/tei:monogr/tei:author"),
-    "date": (f"{_BIBL}/tei:monogr/tei:imprint/tei:date", "tei:fileDesc/tei:publicationStmt/tei:date[@type='publication']"),
-    "publisher": (f"{_BIBL}/tei:monogr/tei:imprint/tei:publisher", "tei:fileDesc/tei:publicationStmt/tei:publisher"),
+    "date": (f"{_BIBL}/tei:monogr/tei:imprint/tei:date"),
+    "publisher": (f"{_BIBL}/tei:monogr/tei:imprint/tei:publisher"),
     "journal": (f"{_BIBL}/tei:monogr/tei:title[@level='j']",),
     "volume": (f"{_BIBL}/tei:monogr/tei:imprint/tei:biblScope[@unit='volume']",),
     "issue": (f"{_BIBL}/tei:monogr/tei:imprint/tei:biblScope[@unit='issue']",),
@@ -82,7 +82,7 @@ _FIELD_LOCATIONS: dict[str, tuple[str, ...]] = {
     "doi": (".//tei:idno[@type='DOI']",),
     "issn": ("tei:fileDesc/tei:sourceDesc//tei:idno[@type='ISSN']",),
     "isbn": ("tei:fileDesc/tei:sourceDesc//tei:idno[@type='ISBN']",),
-    "url": (f"{_BIBL}/tei:ptr", "tei:fileDesc/tei:publicationStmt/tei:ptr"),
+    "url": (f"{_BIBL}/tei:ptr"),
 }
 
 

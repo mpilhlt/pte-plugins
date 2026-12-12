@@ -44,7 +44,7 @@ The environment variable sets the initial value when the key is not yet in `conf
 - Requires: User role or higher
 - State parameters: `collection`, `variant`
 - Uses DataTables for a searchable table display
-- Extracts edition title from TEI `<editionStmt>` or falls back to main title
+- Shows the version label (`revisionDesc/change/note[@type="label"]`) or falls back to the main title
 - Counts all `<change>` elements in `<revisionDesc>` for revision count
 
 ## Dashboard box

@@ -27,7 +27,7 @@ const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 const createTeiXml = (fileref, variant, timestamp, content = 'Test content') => `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${fileref}">
       <titleStmt>
         <title level="a">Test Document ${fileref}</title>
         <respStmt>
@@ -35,12 +35,6 @@ const createTeiXml = (fileref, variant, timestamp, content = 'Test content') => 
           <resp>Annotator</resp>
         </respStmt>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <title>Test Edition</title>
-          <idno type="fileref">${fileref}</idno>
-        </edition>
-      </editionStmt>
     </fileDesc>
     <encodingDesc>
       <appInfo>

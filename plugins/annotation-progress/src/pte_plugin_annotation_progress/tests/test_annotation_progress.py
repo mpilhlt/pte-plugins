@@ -86,20 +86,15 @@ class TestAnnotationProgressPlugin(unittest.TestCase):
       <titleStmt>
         <title level="a">Test Document</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <title>Test Annotation</title>
-        </edition>
-      </editionStmt>
       <publicationStmt>
-        <publisher>Test</publisher>
+        <availability/>
       </publicationStmt>
       <sourceDesc>
         <bibl>Test</bibl>
       </sourceDesc>
     </fileDesc>
     <revisionDesc>
-      <change when="2024-01-01T10:00:00Z" status="created">First version</change>
+      <change when="2024-01-01T10:00:00Z" status="created"><note type="label">Test Annotation</note>First version</change>
       <change when="2024-01-02T10:00:00Z" status="updated">Second version</change>
       <change when="2024-01-03T10:00:00Z" status="reviewed">Third version</change>
     </revisionDesc>
