@@ -196,7 +196,7 @@ function renderRow(row) {
       </div>
     </td>
     <td class="action">
-      <a href="#" data-progress-url="${escapeHtml(progressUrl)}" onclick="event.preventDefault(); sandbox.openControlledWindow(this.dataset.progressUrl).catch((err) => alert('Could not open Annotation Progress: ' + err.message));" title="Open Annotation Progress for ${escapeHtml(row.collection_name)} / ${row.variant ? escapeHtml(row.variant) : 'default'}">
+      <a href="#" data-progress-url="${escapeHtml(progressUrl)}" onclick="event.preventDefault(); sandbox.openControlledWindow(this.dataset.progressUrl).catch((err) => pteDialog.alert('Could not open Annotation Progress: ' + err.message, 'Error'));" title="Open Annotation Progress for ${escapeHtml(row.collection_name)} / ${row.variant ? escapeHtml(row.variant) : 'default'}">
         Open progress
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>

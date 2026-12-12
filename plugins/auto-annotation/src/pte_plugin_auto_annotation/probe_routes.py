@@ -30,7 +30,7 @@ from fastapi_app.lib.core.url_cache import UrlCache
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.secrets import secret_required_detail
 from fastapi_app.lib.storage.file_storage import FileStorage
-from fastapi_app.plugin_api import get_settings
+from fastapi_app.plugin_api import get_settings, wrap_html_with_sandbox_client
 
 from .batching import BatchSpec
 from .correction import ProviderChatClient, RetryPolicy
@@ -290,7 +290,9 @@ def view(
     same_model = runs_of_model(store, model_key(stored.meta), runs)
     pooled = pooled_summaries(store, latest_complete_per_reference(same_model, stored.meta.get("prompt_version")))
     same_document = runs_on_reference(store, str(stored.meta.get("reference_stable_id")), runs)
-    return HTMLResponse(render_run_page(item, same_model, pooled, same_document, _may_manage(current_user, stored.meta)))
+    # the sandbox client script provides pteDialog for the delete button
+    html = render_run_page(item, same_model, pooled, same_document, _may_manage(current_user, stored.meta))
+    return HTMLResponse(wrap_html_with_sandbox_client(html))
 
 
 @router.get("/history", response_class=HTMLResponse)

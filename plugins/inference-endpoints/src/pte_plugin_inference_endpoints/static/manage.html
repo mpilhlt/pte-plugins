@@ -201,7 +201,7 @@
       const id = row.dataset.id;
       const name = row.cells[0].textContent;
       if (button.dataset.action === 'delete') {
-        if (!confirm(`Delete the endpoint "${name}"? Its models will no longer be available.`)) return;
+        if (!await pteDialog.confirm(`Delete the endpoint "${name}"? Its models will no longer be available.`, 'Delete endpoint', { okLabel: 'Delete', danger: true })) return;
         button.disabled = true;
         try {
           await sandbox.callPluginApi(`${BASE}/endpoints/${encodeURIComponent(id)}`, 'DELETE');

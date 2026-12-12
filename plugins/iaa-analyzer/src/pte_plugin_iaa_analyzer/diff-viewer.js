@@ -337,7 +337,7 @@
         function addClickHandler(lineDiv, stableId, lineNumber) {
             lineDiv.addEventListener('click', async () => {
                 if (!window.sandbox) {
-                    alert('Sandbox API not available - open this page via plugin');
+                    await window.pteDialog.alert('Sandbox API not available - open this page via plugin', 'Error');
                     return;
                 }
 
@@ -345,7 +345,7 @@
                     await window.sandbox.openDocumentAtLine(stableId, lineNumber, 0);
                 } catch (error) {
                     console.error('Failed to open document:', error);
-                    alert('Failed to open document: ' + error.message);
+                    await window.pteDialog.alert('Failed to open document: ' + error.message, 'Error');
                 }
             });
 

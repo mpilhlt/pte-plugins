@@ -809,7 +809,7 @@ def _share_link_html(collection: str, variant: str | None) -> str:
                     await navigator.clipboard.writeText(link);
                     status.textContent = 'Link copied to clipboard';
                 }} catch (e) {{
-                    window.prompt('Copy this link:', link);
+                    await pteDialog.prompt('Copy this link:', 'Share link', link);
                     status.textContent = '';
                 }}
                 setTimeout(function () {{ status.textContent = ''; }}, 3000);
