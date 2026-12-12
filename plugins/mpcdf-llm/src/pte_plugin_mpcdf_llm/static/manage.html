@@ -295,7 +295,7 @@
         const td = el('td', null, { class: 'actions' });
         const cancel = el('button', 'Cancel', { type: 'button', class: 'danger' });
         cancel.addEventListener('click', async () => {
-          if (!confirm(`Cancel endpoint ${ep.id}?`)) return;
+          if (!await pteDialog.confirm(`Cancel endpoint ${ep.id}?`, 'Cancel endpoint', { okLabel: 'Cancel endpoint', danger: true })) return;
           cancel.disabled = true;
           const r = await api(`/endpoints/${encodeURIComponent(ep.id)}`, 'DELETE');
           if (!r.ok) showMsg('endpoints-msg', errorText(r), 'error');
@@ -327,7 +327,7 @@
         dup.addEventListener('click', () => openForm(p, { duplicate: true }));
         const del = el('button', 'Delete', { type: 'button', class: 'danger' });
         del.addEventListener('click', async () => {
-          if (!confirm(`Delete preset "${p.name}"?`)) return;
+          if (!await pteDialog.confirm(`Delete preset "${p.name}"?`, 'Delete preset', { okLabel: 'Delete', danger: true })) return;
           const r = await api(`/presets/${encodeURIComponent(p.name)}`, 'DELETE');
           if (!r.ok) notify(errorText(r), 'danger', 'exclamation-triangle');
           await loadPresets();
@@ -640,7 +640,7 @@
           if (i === 0 && user.has_session) {
             const remove = el('button', 'Remove session', { type: 'button', class: 'danger' });
             remove.addEventListener('click', async () => {
-              if (!confirm(`Remove the stored MPCDF session of ${user.username}? The server then no longer renews or uses their endpoints.`)) return;
+              if (!await pteDialog.confirm(`Remove the stored MPCDF session of ${user.username}? The server then no longer renews or uses their endpoints.`, 'Remove session', { okLabel: 'Remove session', danger: true })) return;
               remove.disabled = true;
               const r = await api(`/users/${encodeURIComponent(user.username)}/session`, 'DELETE', null, PLUGIN_BASE);
               if (!r.ok) showMsg('overview-msg', errorText(r), 'error');

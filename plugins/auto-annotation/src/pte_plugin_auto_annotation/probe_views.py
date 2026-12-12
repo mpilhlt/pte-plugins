@@ -315,10 +315,10 @@ def render_run_page(
             "<script>"
             "const button = document.getElementById('delete-run');"
             "if (button) button.addEventListener('click', async () => {"
-            "  if (!window.confirm('Delete this model test and its results?')) return;"
+            "  if (!await pteDialog.confirm('Delete this model test and its results?', 'Delete model test', {okLabel: 'Delete', danger: true})) return;"
             f"  const response = await fetch('{BASE}/delete', {{method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify({{run_id: {run_id!r}}})}});"
             f"  if (response.ok) window.location.href = '{history_url()}';"
-            "  else window.alert('The test could not be deleted: ' + (await response.text()));"
+            "  else await pteDialog.alert('The test could not be deleted: ' + (await response.text()), 'Error');"
             "});"
             "</script>"
         )
