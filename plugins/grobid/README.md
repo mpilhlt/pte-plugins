@@ -248,7 +248,7 @@ The resulting ZIP mirrors `grobid-trainer/resources/dataset/` and can be unpacke
 
 Raw GROBID training packages (the ZIP from `/api/createTraining`) are stored in `data/plugins/grobid/extractions/` keyed by `{doc_id}_{grobid_revision}`, plus the flavor and the PDF's content hash (see [Cache location](#cache-location)). The revision string comes from GROBID's `/api/version` endpoint, ensuring that a model update invalidates existing cache entries. When the GROBID version cannot be determined, the key falls back to `{doc_id}` alone.
 
-Cache entries are cleaned up automatically via the `file.deleted` event bus handler when a PDF is deleted and no other TEI files for the same document remain.
+Unreferenced cache entries are removed by the plugin's garbage collection task (`cache_gc.py`, task `plugin:grobid`), which runs with the core's garbage collection. Entries of documents in the trash are kept, since these documents can be restored; once a document is purged from the trash, the next garbage collection removes its entries.
 
 ### Page layout of segmentation documents (`layout.py`)
 
