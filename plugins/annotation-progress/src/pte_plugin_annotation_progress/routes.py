@@ -80,11 +80,7 @@ async def view_progress(
         # Filter to TEI files only
         tei_files = [f for f in all_files if f.file_type == "tei"]
 
-        # Filter by variant if specified
-        if variant and variant not in ("all", ""):
-            tei_files = [
-                f for f in tei_files if getattr(f, "variant", None) == variant
-            ]
+        tei_files = _filter_by_variant(tei_files, variant)
 
         # Build map of doc_id -> PDF (first PDF found per doc_id)
         pdf_files = [f for f in all_files if f.file_type == "pdf"]
@@ -201,7 +197,9 @@ async def view_progress(
 
         # Generate HTML page
         title = f"Annotation Progress - {collection}"
-        if variant and variant != "all":
+        if variant == NO_VARIANT:
+            title += " (no variant)"
+        elif variant and variant != "all":
             title += f" ({variant})"
 
         html = generate_datatable_page(
@@ -436,11 +434,7 @@ async def export_csv(
         # Filter to TEI files only
         tei_files = [f for f in all_files if f.file_type == "tei"]
 
-        # Filter by variant if specified
-        if variant and variant not in ("all", ""):
-            tei_files = [
-                f for f in tei_files if getattr(f, "variant", None) == variant
-            ]
+        tei_files = _filter_by_variant(tei_files, variant)
 
         # Group annotations by doc_id
         doc_annotations = defaultdict(list)
@@ -763,6 +757,28 @@ HISTORY_TABLE_JS = """
         table.draw();
     });
 """
+
+
+NO_VARIANT = "none"
+"""Variant filter value for TEI files without a variant, as the application's "none" variant"""
+
+
+def _filter_by_variant(tei_files: list[FileMetadata], variant: str | None) -> list[FileMetadata]:
+    """
+    Filter TEI files by the variant filter of the view.
+
+    Args:
+        tei_files: TEI files
+        variant: No filter if empty or "all", files without a variant if "none", else files of that variant
+
+    Returns:
+        The files that match the filter
+    """
+    if not variant or variant == "all":
+        return tei_files
+    if variant == NO_VARIANT:
+        return [f for f in tei_files if not getattr(f, "variant", None)]
+    return [f for f in tei_files if getattr(f, "variant", None) == variant]
 
 
 def _share_link_html(collection: str, variant: str | None) -> str:
