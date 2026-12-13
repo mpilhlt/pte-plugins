@@ -2,15 +2,20 @@
 Checks across all plugin packages: every package is installed and found through its
 ``pte.plugins`` entry point, loads, survives initialize -> cleanup -> initialize -> cleanup, and
 its frontend extensions follow the editor's extension code conventions (which the editor only
-warns about when serving them).
+warns about when serving them), and no plugin page loads files from public CDNs.
 """
 
 import json
+import re
 import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INDEX = json.loads((REPO_ROOT / "pte-plugins.json").read_text(encoding="utf-8"))
+
+
+CDN_URL = re.compile(r"https?://(?:cdn\.|code\.jquery\.com|unpkg\.com|cdnjs\.|esm\.sh|ajax\.googleapis\.com|fonts\.googleapis\.com)")
+"""Public CDNs that plugin pages must not load scripts or stylesheets from."""
 
 
 def package_dirs() -> list[Path]:
@@ -58,6 +63,18 @@ class TestPackages(unittest.IsolatedAsyncioTestCase):
             with self.subTest(file=str(js_file.relative_to(REPO_ROOT))):
                 valid, warnings = validate_javascript_content(js_file.read_text(encoding="utf-8"), js_file.name)
                 self.assertTrue(valid, "; ".join(warnings))
+
+    def test_no_files_loaded_from_cdns(self):
+        # Pages must work without internet access: use the libraries the editor serves
+        # (fastapi_app.plugin_api.VENDOR_URLS) or ship the files in the plugin's static/ folder
+        offenders = [
+            str(f.relative_to(REPO_ROOT))
+            for d in package_dirs()
+            for f in sorted(d.rglob("*"))
+            if f.suffix in (".py", ".js", ".mjs", ".html", ".css") and "tests" not in f.relative_to(d).parts
+            and CDN_URL.search(f.read_text(encoding="utf-8", errors="replace"))
+        ]
+        self.assertEqual(offenders, [])
 
 
 if __name__ == "__main__":

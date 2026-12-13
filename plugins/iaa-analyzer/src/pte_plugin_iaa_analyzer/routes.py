@@ -35,6 +35,8 @@ router = APIRouter(
 _PLUGIN_DIR = Path(__file__).parent
 _DIFF_VIEWER_JS = (_PLUGIN_DIR / "diff-viewer.js").read_text(encoding="utf-8")
 _DIFF_VIEWER_CSS = (_PLUGIN_DIR / "diff-viewer.css").read_text(encoding="utf-8")
+_THIRD_PARTY_URL = "/api/plugins/iaa-analyzer/static/third-party"
+"""URL of static/third-party/: the diff (5.2.0, BSD-3-Clause) and Prism.js (1.30.0, MIT) files of the diff viewer, shipped with the plugin so that it works without access to public CDNs."""
 
 
 @router.get("/export")
@@ -237,13 +239,11 @@ def _generate_diff_html(
     <!-- Sandbox client for parent window communication -->
     <script>{sandbox_script}</script>
 
-    <!-- Load diff library from CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/diff@5.2.0/dist/diff.min.js"></script>
-
-    <!-- Load Prism.js for syntax highlighting -->
-    <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markup.min.js"></script>
+    <!-- diff and Prism.js, shipped with the plugin (static/third-party/) -->
+    <script src="{_THIRD_PARTY_URL}/diff.min.js"></script>
+    <link href="{_THIRD_PARTY_URL}/prism.min.css" rel="stylesheet" />
+    <script src="{_THIRD_PARTY_URL}/prism-core.min.js"></script>
+    <script src="{_THIRD_PARTY_URL}/prism-markup.min.js"></script>
 
     <!-- Diff viewer styles -->
     <style>
