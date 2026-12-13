@@ -7,7 +7,7 @@ Backend plugin that shows gold-standard coverage and annotation lifecycle progre
 - One row per collection and annotation variant, with document count, gold-standard count and average lifecycle progress
 - Summary figures: collections in scope, documents tracked, combinations, rows needing attention
 - Facet filters for collection and variant, and a "needs attention only" toggle (low average progress or no dominant lifecycle stage)
-- "Open progress" link per row that opens the [Annotation Progress](../annotation_progress/README.md) view for that collection and variant
+- "Open progress" link per row that shows the [Annotation Progress](../annotation-progress/README.md) view for that collection and variant in the same dialog, with a Back button to the overview (in a window of its own, the overview opens it in another window); rows without a variant show the documents without a variant
 - CSV export of the full, unfiltered overview
 
 ## Usage

@@ -10,7 +10,7 @@ Backend plugin that provides an overview of annotation progress for documents in
 - Groups annotations by document ID
 - Clickable annotation labels to open documents
 - Includes documents without annotations
-- Filters by variant when specified
+- Filters by variant; `none` shows the documents without a variant
 
 ## User manual
 

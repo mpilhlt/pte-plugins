@@ -7,6 +7,7 @@ by analyzing revision information from TEI artifacts.
 
 import logging
 from pathlib import Path
+from urllib.parse import urlencode
 from typing import Any, Callable
 
 from fastapi_app.plugin_api import FrontendExtensionRegistry, get_plugin_config, Plugin, PluginContext
@@ -87,15 +88,17 @@ class AnnotationProgressPlugin(Plugin):
 
         variant_filter = params.get("variant")
 
-        if not variant_filter or variant_filter in ("all", "none"):
+        # "none" shows the documents without a variant
+        if not variant_filter or variant_filter == "all":
             return {
                 "error": "Please select a specific variant before generating the annotation progress report.",
                 "notify": True,
             }
 
         # Build URLs
-        view_url = f"/api/plugins/annotation-progress/view?collection={collection_id}&variant={variant_filter}"
-        export_url = f"/api/plugins/annotation-progress/export?collection={collection_id}&variant={variant_filter}"
+        query = urlencode({"collection": collection_id, "variant": variant_filter})
+        view_url = f"/api/plugins/annotation-progress/view?{query}"
+        export_url = f"/api/plugins/annotation-progress/export?{query}"
 
         return {
             "outputUrl": view_url,

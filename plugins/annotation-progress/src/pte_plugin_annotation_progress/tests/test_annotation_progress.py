@@ -75,6 +75,28 @@ class TestAnnotationProgressPlugin(unittest.TestCase):
         self.assertEqual(result["collection"], "test-collection")
         self.assertEqual(result["variant"], "test-variant")
 
+    def test_show_progress_without_variant_tag(self):
+        """Variant "none" shows the documents without a variant; "all" and no variant are refused."""
+        context = MagicMock()
+
+        result = asyncio.run(self.plugin.show_progress(context, {"collection": "c1", "variant": "none"}))
+        self.assertEqual(result["outputUrl"], "/api/plugins/annotation-progress/view?collection=c1&variant=none")
+
+        for variant in ("all", None):
+            result = asyncio.run(self.plugin.show_progress(context, {"collection": "c1", "variant": variant}))
+            self.assertIn("error", result)
+
+    def test_filter_by_variant(self):
+        """The variant filter keeps all files, untagged files or files of one variant."""
+        from types import SimpleNamespace
+        from pte_plugin_annotation_progress.routes import _filter_by_variant
+
+        files = [SimpleNamespace(variant=None), SimpleNamespace(variant=""), SimpleNamespace(variant="v1")]
+        self.assertEqual(len(_filter_by_variant(files, None)), 3)
+        self.assertEqual(len(_filter_by_variant(files, "all")), 3)
+        self.assertEqual(_filter_by_variant(files, "none"), files[:2])
+        self.assertEqual(_filter_by_variant(files, "v1"), files[2:])
+
     def test_extract_annotation_info(self):
         """Test annotation info extraction from TEI XML."""
         from datetime import datetime

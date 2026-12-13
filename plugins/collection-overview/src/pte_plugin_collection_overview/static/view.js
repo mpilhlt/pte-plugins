@@ -15,6 +15,8 @@ let attentionOnly = false;
 let sortState = { col: null, dir: 1 };
 
 const ATTENTION_PROGRESS_THRESHOLD = 45;
+/** Variant filter of Annotation Progress for documents without a variant */
+const NO_VARIANT = 'none';
 
 // -- Ordinal color ramp ------------------------------------------------------
 // Lifecycle stage is a position in an ordered sequence, not an identity, so
@@ -169,7 +171,7 @@ function renderRow(row) {
     ? `<span class="variant-pill">${escapeHtml(row.variant)}</span>`
     : `<span class="variant-pill none">— none —</span>`;
   const progressUrl = `/api/plugins/annotation-progress/view?collection=${encodeURIComponent(row.collection_id)}` +
-    (row.variant ? `&variant=${encodeURIComponent(row.variant)}` : '');
+    `&variant=${encodeURIComponent(row.variant || NO_VARIANT)}`;
 
   return `<tr class="${attention ? 'attention' : ''}" data-attn="${attention ? 1 : 0}"
             data-collection="${escapeHtml(row.collection_id)}" data-variant="${row.variant ? escapeHtml(row.variant) : '__none__'}">
@@ -196,7 +198,7 @@ function renderRow(row) {
       </div>
     </td>
     <td class="action">
-      <a href="#" data-progress-url="${escapeHtml(progressUrl)}" title="Open Annotation Progress for ${escapeHtml(row.collection_name)} / ${row.variant ? escapeHtml(row.variant) : 'default'}">
+      <a href="#" data-progress-url="${escapeHtml(progressUrl)}" data-collection="${escapeHtml(row.collection_id)}" data-variant="${row.variant ? escapeHtml(row.variant) : NO_VARIANT}" title="Open Annotation Progress for ${escapeHtml(row.collection_name)} / ${row.variant ? escapeHtml(row.variant) : 'default'}">
         Open progress
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
@@ -209,13 +211,21 @@ function render() {
   applyFilters();
 }
 
-// "Open progress" links open the Annotation Progress page in a window the application controls
+// "Open progress" links show Annotation Progress in the application's dialog in place of this page
+// (with a Back button to it), or, when this page has a window of its own, in another window the
+// application controls
 document.getElementById('rows').addEventListener('click', (e) => {
   const link = e.target.closest('a[data-progress-url]');
   if (!link) return;
   e.preventDefault();
-  sandbox.openControlledWindow(link.dataset.progressUrl)
-    .catch((err) => pteDialog.alert('Could not open Annotation Progress: ' + err.message, 'Error'));
+  const shownInDialog = window.parent !== window;
+  const opened = shownInDialog
+    ? sandbox.executePlugin('annotation-progress', 'show_progress', {
+        collection: link.dataset.collection,
+        variant: link.dataset.variant
+      })
+    : sandbox.openControlledWindow(link.dataset.progressUrl);
+  opened.catch((err) => pteDialog.alert('Could not open Annotation Progress: ' + err.message, 'Error'));
 });
 
 // -- Sorting ---------------------------------------------------------------
