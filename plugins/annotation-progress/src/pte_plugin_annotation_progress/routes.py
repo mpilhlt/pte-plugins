@@ -712,7 +712,8 @@ HISTORY_TABLE_JS = """
 
     var pageLength = table.page.len();
     table.destroy();
-    $('#annotationProgressTable thead th').removeClass('sorting sorting_asc sorting_desc');
+    // Ordering classes of DataTables 1.x and of DataTables 2 and later
+    $('#annotationProgressTable thead th').removeClass('sorting sorting_asc sorting_desc dt-orderable-asc dt-orderable-desc dt-ordering-asc dt-ordering-desc');
 
     var groupOf = [];
     var groupStage = [];
@@ -735,7 +736,8 @@ HISTORY_TABLE_JS = """
 
     table = $('#annotationProgressTable').DataTable({ ordering: false, pageLength: pageLength });
 
-    $('#annotationProgressTable_filter input').off().on('input', function () {
+    // The search field of DataTables 1.x and of DataTables 2 and later
+    $('#annotationProgressTable_filter input, #annotationProgressTable_wrapper .dt-search input').off().on('input', function () {
         var query = this.value.trim().toLowerCase();
         if (!query) {
             matchedGroups = null;
