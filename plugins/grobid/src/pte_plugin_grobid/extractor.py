@@ -100,6 +100,7 @@ class GrobidTrainingExtractor(BaseExtractor):
             "id": "grobid",
             "name": "GROBID Extraction",
             "description": "Extract TEI from PDF using remote GROBID server (training data or full documents)",
+            "i18n_prefix": "plugin.grobid:extractor",
             "input": ["pdf"],
             "output": ["tei-document"],
             "variants": get_supported_variants(),

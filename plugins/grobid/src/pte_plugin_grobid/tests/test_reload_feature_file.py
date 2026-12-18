@@ -446,8 +446,14 @@ class RenderHtmlTestCase(unittest.TestCase):
     def test_preview_html_marks_the_messages_for_translation(self):
         target = self._make_target(revision="rev-1")
         html = render_preview_html(target, live_revision="rev-2", live_error=None)
-        self.assertIn("plugin.grobid:reload.preview.label_updated", html)
-        self.assertIn("pteI18n.translateServerMessage", html)
+        self.assertIn('data-i18n="plugin.grobid:reload.preview.label_updated"', html)
+        self.assertIn("pteI18n.ready", html)
+
+    def test_preview_html_gives_the_message_parameters(self):
+        target = self._make_target(revision="rev-1")
+        html = render_preview_html(target, live_revision=None, live_error="Connection refused")
+        self.assertIn('data-i18n="plugin.grobid:reload.preview.unreachable"', html)
+        self.assertIn('data-i18n-params="{&quot;error&quot;: &quot;Connection refused&quot;}"', html)
 
     def test_preview_html_reports_no_pending_update_when_revision_matches(self):
         target = self._make_target(revision="rev-2")

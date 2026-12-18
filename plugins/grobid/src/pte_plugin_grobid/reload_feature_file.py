@@ -243,17 +243,11 @@ th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid #ddd; }
 .success { color: #0f5132; background: #d1e7dd; border: 1px solid #badbcc; padding: 12px; border-radius: 4px; }
 """
 
-# Translates the texts rendered in English with a message code (`data-i18n-msg`, see `_text()`) into
-# the locale of the page (window.pteI18n of the sandbox client), then runs the `onTranslated` callbacks
+# The sandbox client translates the `data-i18n` marks (see `_text()`) into the locale of the page;
+# then the title follows the translated heading and the `onTranslated` callbacks run
 _TRANSLATE_SCRIPT = """<script>
 (window.pteI18n ? pteI18n.ready : Promise.resolve()).then(function () {
-  if (window.pteI18n) {
-    document.documentElement.lang = pteI18n.locale;
-    document.querySelectorAll('[data-i18n-msg]').forEach(function (element) {
-      element.textContent = pteI18n.translateServerMessage(JSON.parse(element.getAttribute('data-i18n-msg')));
-    });
-    document.title = document.querySelector('h2').textContent;
-  }
+  if (window.pteI18n) document.title = document.querySelector('h2').textContent;
   window.onTranslated.forEach(function (callback) { callback(); });
 });
 </script>"""
@@ -261,12 +255,16 @@ _TRANSLATE_SCRIPT = """<script>
 
 def _text(message: UserMessage | str, tag: str = "span", css: str = "") -> str:
     """
-    An element with a message: its English text, and its code and parameters for the translation
-    in the browser (`_TRANSLATE_SCRIPT`); a plain string (e.g. an exception text) as it is.
+    An element with a message: its English text, marked with its key (`data-i18n`) and parameters
+    (`data-i18n-params`) for the translation in the browser; a plain string (e.g. an exception text)
+    as it is.
     """
     attrs = f" class='{css}'" if css else ""
     if isinstance(message, UserMessage):
-        attrs += f" data-i18n-msg=\"{escape_html(json.dumps(message.model_dump()))}\""
+        key = message.code if ":" in message.code else f"server:{message.code}"
+        attrs += f" data-i18n=\"{escape_html(key)}\""
+        if message.params:
+            attrs += f" data-i18n-params=\"{escape_html(json.dumps(message.params))}\""
         text = message.message
     else:
         text = message
