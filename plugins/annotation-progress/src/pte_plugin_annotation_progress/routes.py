@@ -42,14 +42,16 @@ def _marked(key: str, tag: str = "span", attrs: str = "") -> str:
     """An element with the English message of a key, marked with data-i18n so that the page translates it."""
     from fastapi_app.lib.plugins.plugin_tools import escape_html
 
-    return f'<{tag}{attrs} data-i18n="{NAMESPACE}:{key}">{escape_html(_text(key))}</{tag}>'
+    full_key = f"{NAMESPACE}:{key}"
+    return f'<{tag}{attrs} data-i18n="{full_key}">{escape_html(_text(key))}</{tag}>'
 
 
 def _status_label_html(status: str, attrs: str = "") -> str:
     """The name of a lifecycle status; translated by the page if the catalog has it (status.<status>), else the status itself."""
     from fastapi_app.lib.plugins.plugin_tools import escape_html
 
-    return f'<span{attrs} data-i18n="{escape_html(NAMESPACE)}:status.{escape_html(status)}">{escape_html(status)}</span>'
+    key = f"{NAMESPACE}:status.{status}"
+    return f'<span{attrs} data-i18n="{escape_html(key)}">{escape_html(status)}</span>'
 
 router = APIRouter(prefix="/api/plugins/annotation-progress", tags=["annotation-progress"])
 
@@ -223,17 +225,14 @@ async def view_progress(
             lifecycle_order
         )
 
-        # Generate HTML page; the browser translates the title (PAGE_I18N_JS)
+        # Generate HTML page; the page script translates the title, which has parameters (HISTORY_TABLE_JS)
         title_key, title_params = "title", {"collection": collection}
         if variant == NO_VARIANT:
             title_key = "title_no_variant"
         elif variant and variant != "all":
             title_key, title_params = "title_variant", {"collection": collection, "variant": variant}
         title = _text(title_key, **title_params)
-        page_texts = {
-            "title": {"key": f"{NAMESPACE}:{title_key}", "params": title_params},
-            "columns": [f"{NAMESPACE}:columns.{column}" for column in COLUMNS],
-        }
+        page_texts = {"title": {"key": f"{NAMESPACE}:{title_key}", "params": title_params}}
         page_texts_json = json.dumps(page_texts).replace("</", "<\\/")
 
         html = generate_datatable_page(
@@ -245,6 +244,7 @@ async def view_progress(
             default_sort_col=0,
             default_sort_dir="asc",
             enable_sandbox_client=True,
+            header_keys=[f"{NAMESPACE}:columns.{column}" for column in COLUMNS],
             custom_css="""
                 table { font-size: 0.9em; }
                 .summary-card {
@@ -745,22 +745,15 @@ HISTORY_TABLE_JS = """
     };
 
     var pageLength = table.page.len();
-    // translated texts are needed before the table is initialized again
-    pteI18n.ready.then(function () {
+    // generate_datatable_page() runs this script after the page is translated; the title has parameters
     var t = pteI18n.t;
-    // texts that the server cannot mark: the title and the column headers (see view_progress)
     document.title = t(pageTexts.title.key, pageTexts.title.params);
     $('h1').first().text(document.title);
-    $('#annotationProgressTable thead th').each(function (index) {
-        if (pageTexts.columns[index]) $(this).text(t(pageTexts.columns[index]));
-    });
     $('.stat-value[data-percent]').each(function () {
         this.textContent = new Intl.NumberFormat(pteI18n.locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(this.dataset.percent) / 100);
     });
 
     table.destroy();
-    // all rows are in the document again: translate the marks of those that were not on the first page
-    pteI18n.translateElement(document.getElementById('annotationProgressTable'));
     // the name of a status in the tooltip of its indicator
     $('.status-indicator[data-position]').each(function () {
         this.title = $(this).find('.status-label').text() + ' (' + this.dataset.position + ')';
@@ -790,15 +783,7 @@ HISTORY_TABLE_JS = """
     table = $('#annotationProgressTable').DataTable({
         ordering: false,
         pageLength: pageLength,
-        language: {
-            search: t('plugin.annotation-progress:table.search'),
-            lengthMenu: t('plugin.annotation-progress:table.length_menu'),
-            info: t('plugin.annotation-progress:table.info'),
-            infoEmpty: t('plugin.annotation-progress:table.info_empty'),
-            infoFiltered: t('plugin.annotation-progress:table.info_filtered'),
-            emptyTable: t('plugin.annotation-progress:table.empty'),
-            zeroRecords: t('plugin.annotation-progress:table.zero_records'),
-        },
+        language: options.language,
     });
 
     // The search field of DataTables 1.x and of DataTables 2 and later
@@ -822,7 +807,6 @@ HISTORY_TABLE_JS = """
         this.setAttribute('aria-pressed', active ? 'false' : 'true');
         if (active) hiddenStages.add(stage); else hiddenStages.delete(stage);
         table.draw();
-    });
     });
 """
 
@@ -878,7 +862,7 @@ def _share_link_html(collection: str, variant: str | None) -> str:
     return f"""
     <div class="share-bar">
         <span class="share-status" id="shareStatus" aria-live="polite"></span>
-        <button type="button" id="shareLinkBtn" title="{escape_html(_text("share.tooltip"))}" data-i18n="{NAMESPACE}:share.button" data-i18n-attr="title={NAMESPACE}:share.tooltip">{escape_html(_text("share.button"))}</button>
+        <button type="button" id="shareLinkBtn" title="{escape_html(_text("share.tooltip"))}" data-i18n="plugin.annotation-progress:share.button" data-i18n-attr="title=plugin.annotation-progress:share.tooltip">{escape_html(_text("share.button"))}</button>
     </div>
     <script>
         (function () {{
@@ -1131,7 +1115,7 @@ def _stage_badge_html(stage: str, label_html: str, count: int) -> str:
     """
     from fastapi_app.lib.plugins.plugin_tools import escape_html
 
-    return f'<button type="button" class="stage-badge" data-stage="{escape_html(stage)}" aria-pressed="true" title="{escape_html(_text("summary.badge_title"))}" data-i18n-attr="title={NAMESPACE}:summary.badge_title"><strong>{count}</strong> {label_html}</button>'
+    return f'<button type="button" class="stage-badge" data-stage="{escape_html(stage)}" aria-pressed="true" title="{escape_html(_text("summary.badge_title"))}" data-i18n-attr="title=plugin.annotation-progress:summary.badge_title"><strong>{count}</strong> {label_html}</button>'
 
 
 def _create_summary_card(
@@ -1186,7 +1170,7 @@ def _create_summary_card(
             </div>
         </div>
         <div class="stage-distribution">
-            <div class="stat-label"><span data-i18n="{NAMESPACE}:summary.distribution">{_text("summary.distribution")}</span>{hint_html}</div>
+            <div class="stat-label"><span data-i18n="plugin.annotation-progress:summary.distribution">{_text("summary.distribution")}</span>{hint_html}</div>
             <div class="stage-list">
                 {stage_badges_html}
             </div>

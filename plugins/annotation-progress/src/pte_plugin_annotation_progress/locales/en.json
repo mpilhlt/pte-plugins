@@ -9,6 +9,8 @@
    "description": "Display annotation overview for current collection"
   }
  },
+ "select_collection": "Please select a collection first.",
+ "select_variant": "Please select a specific variant before generating the annotation progress report.",
  "access_denied": "Access denied to collection",
  "title": "Annotation Progress - {{collection}}",
  "title_no_variant": "Annotation Progress - {{collection}} (no variant)",
@@ -52,15 +54,6 @@
   "tooltip": "Copy a link that opens this view",
   "copied": "Link copied to clipboard",
   "prompt": "Copy this link:"
- },
- "table": {
-  "search": "Search:",
-  "length_menu": "Show _MENU_ entries",
-  "info": "Showing _START_ to _END_ of _TOTAL_ entries",
-  "info_empty": "Showing 0 to 0 of 0 entries",
-  "info_filtered": "(filtered from _MAX_ total entries)",
-  "empty": "No data available in table",
-  "zero_records": "No matching records found"
  },
  "dashboard": {
   "title": "Annotation progress ({{status}} or later)",

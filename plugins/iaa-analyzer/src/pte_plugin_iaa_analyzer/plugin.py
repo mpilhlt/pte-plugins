@@ -32,7 +32,8 @@ def text(key: str, **params: ParamValue) -> str:
 
 def marked(key: str, tag: str = "span", attrs: str = "") -> str:
     """An element with the English message of a key (without parameters), marked with data-i18n so that the page translates it."""
-    return f'<{tag}{attrs} data-i18n="{NAMESPACE}:{key}">{_escape(text(key))}</{tag}>'
+    full_key = f"{NAMESPACE}:{key}"
+    return f'<{tag}{attrs} data-i18n="{full_key}">{_escape(text(key))}</{tag}>'
 
 
 def _escape(value: str) -> str:

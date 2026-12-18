@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from typing import Any, Callable
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import FrontendExtensionRegistry, get_plugin_config, Plugin, PluginContext
 
 logger = logging.getLogger(__name__)
@@ -82,7 +83,7 @@ class AnnotationProgressPlugin(Plugin):
         collection_id = params.get("collection")
         if not collection_id:
             return {
-                "error": "Please select a collection first.",
+                "error": user_message("plugin.annotation-progress:select_collection").model_dump(),
                 "notify": True,
             }
 
@@ -91,7 +92,7 @@ class AnnotationProgressPlugin(Plugin):
         # "none" shows the documents without a variant
         if not variant_filter or variant_filter == "all":
             return {
-                "error": "Please select a specific variant before generating the annotation progress report.",
+                "error": user_message("plugin.annotation-progress:select_variant").model_dump(),
                 "notify": True,
             }
 

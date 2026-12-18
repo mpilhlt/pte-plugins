@@ -9,6 +9,8 @@
    "description": "Übersicht der Annotationen der aktuellen Sammlung anzeigen"
   }
  },
+ "select_collection": "Bitte wählen Sie zuerst eine Sammlung aus.",
+ "select_variant": "Bitte wählen Sie eine bestimmte Variante aus, bevor Sie den Bericht zum Annotationsfortschritt erstellen.",
  "access_denied": "Kein Zugriff auf die Sammlung",
  "title": "Annotationsfortschritt – {{collection}}",
  "title_no_variant": "Annotationsfortschritt – {{collection}} (ohne Variante)",
@@ -52,15 +54,6 @@
   "tooltip": "Einen Link kopieren, der diese Ansicht öffnet",
   "copied": "Link in die Zwischenablage kopiert",
   "prompt": "Kopieren Sie diesen Link:"
- },
- "table": {
-  "search": "Suchen:",
-  "length_menu": "_MENU_ Einträge anzeigen",
-  "info": "_START_ bis _END_ von _TOTAL_ Einträgen",
-  "info_empty": "0 bis 0 von 0 Einträgen",
-  "info_filtered": "(gefiltert aus _MAX_ Einträgen)",
-  "empty": "Keine Daten vorhanden",
-  "zero_records": "Keine passenden Einträge gefunden"
  },
  "dashboard": {
   "title": "Annotationsfortschritt ({{status}} oder später)",
