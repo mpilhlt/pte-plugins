@@ -6,10 +6,368 @@
  "endpoints": {
   "upload": {
    "label": "Archivdokument aus Bildern …",
-   "description": "Ein Archivdokument in einem Formular beschreiben und seine Fotos hochladen; erzeugt das PDF und das TEI-Dokument mit einer Transkription"
+   "description": "Ein Archivdokument in einem Formular beschreiben und seine Fotos hochladen; erzeugt das PDF und das TEI-Dokument mit einer Transkription",
+   "image_upload": {
+    "description": "Füllen Sie die Beschreibung wie auf dem Papierformular aus und fügen Sie die Fotos hinzu. Das PDF enthält die Fotos und die Beschreibung; das TEI-Dokument erhält die Beschreibung im Header und, wenn Sie es wünschen, eine Transkription durch ein Sprachmodell mit Bildeingabe."
+   }
   }
  },
  "html_view": {
   "label": "Archivedition (Seiten)"
+ },
+ "manual": {
+  "archival-edition": {
+   "title": "Archivdokumente edieren",
+   "description": "Beschreiben Sie einen handschriftlichen Brief von 1906, laden Sie seine Fotos hoch, lassen Sie sie von einem Sprachmodell mit Bildeingabe transkribieren und prüfen Sie die Edition."
+  }
+ },
+ "fields": {
+  "doc_id": {
+   "label": "Dokument-ID",
+   "help": "Ihre eigene laufende Nummer, z. B. NL-Meyer-0042",
+   "section": "A1. Identifikation"
+  },
+  "doc_type": {
+   "label": "Dokumenttyp",
+   "help": "Eines von: letter (Brief), postcard (Postkarte), telegram (Telegramm), conference program (Tagungsprogramm), manuscript of paper or talk (Manuskript eines Aufsatzes oder Vortrags), printed paper or offprint (gedruckter Aufsatz oder Sonderdruck), notes (Notizen), other (Sonstiges, mit Angabe)",
+   "section": "A1. Identifikation"
+  },
+  "title": {
+   "label": "Titel des Dokuments",
+   "help": "Nur wenn das Dokument einen hat; genau abschreiben, ohne Titel leer lassen",
+   "section": "A1. Identifikation"
+  },
+  "supplied_title": {
+   "label": "Beschreibender Titel",
+   "help": "Nur wenn es keinen Titel gibt; z. B. „Brief von A an B, 12. März 1962“",
+   "section": "A1. Identifikation"
+  },
+  "authors": {
+   "label": "Autor(en)",
+   "help": "Person(en), die das Dokument geschrieben oder erstellt haben, oder „Unknown“",
+   "section": "A1. Identifikation"
+  },
+  "corporate_author": {
+   "label": "Körperschaft als Autor",
+   "help": "Institution, Gesellschaft oder Ausschuss, wenn der Autor keine Person ist",
+   "section": "A1. Identifikation"
+  },
+  "country": {
+   "label": "Land",
+   "help": "Land der besitzenden Institution",
+   "section": "A2. Aufbewahrungsort des Originals"
+  },
+  "city": {
+   "label": "Ort",
+   "help": "Ort der besitzenden Institution",
+   "section": "A2. Aufbewahrungsort des Originals"
+  },
+  "repository": {
+   "label": "Besitzende Institution",
+   "help": "Archiv, Bibliothek oder privater Eigentümer",
+   "section": "A2. Aufbewahrungsort des Originals"
+  },
+  "collection": {
+   "label": "Nachlass oder Sammlung",
+   "help": "Name, wie ihn die besitzende Institution verwendet, z. B. „Nachlass Meyer“",
+   "section": "A2. Aufbewahrungsort des Originals"
+  },
+  "shelfmark": {
+   "label": "Signatur",
+   "help": "Karton-, Mappen- und Stücknummer, wie sie die besitzende Institution verwendet",
+   "section": "A2. Aufbewahrungsort des Originals"
+  },
+  "date": {
+   "label": "Datum",
+   "help": "Wann das Dokument geschrieben oder hergestellt wurde",
+   "section": "A3. Datum und Ort der Entstehung"
+  },
+  "date_evidence": {
+   "label": "Quelle des Datums",
+   "help": "Eines von: on the document (auf dem Dokument), postmark (Poststempel), inferred from content (aus dem Inhalt erschlossen), other (Sonstiges, mit Angabe)",
+   "section": "A3. Datum und Ort der Entstehung"
+  },
+  "place": {
+   "label": "Ort",
+   "help": "Wo das Dokument geschrieben oder hergestellt wurde, oder „unknown“",
+   "section": "A3. Datum und Ort der Entstehung"
+  },
+  "extent": {
+   "label": "Umfang",
+   "help": "Anzahl der Blätter und beschriebenen Seiten, z. B. „2 Blätter, 3 Seiten beschrieben“",
+   "section": "A4. Physische Beschreibung"
+  },
+  "material": {
+   "label": "Material und Format",
+   "help": "Z. B. Briefpapier, Postkarte, gedruckte Broschüre; die Größe angeben, wenn sie ungewöhnlich ist",
+   "section": "A4. Physische Beschreibung"
+  },
+  "form": {
+   "label": "Original oder Kopie",
+   "help": "Eines von: Original, Durchschlag, Fotokopie, Entwurf, Abschrift von anderer Hand",
+   "section": "A4. Physische Beschreibung",
+   "values": {
+    "original": "Original",
+    "carbon copy": "Durchschlag",
+    "photocopy": "Fotokopie",
+    "draft": "Entwurf",
+    "transcript by someone else": "Abschrift von anderer Hand"
+   }
+  },
+  "writing": {
+   "label": "Schrift",
+   "help": "Eines von: handschriftlich, maschinenschriftlich, gedruckt, gemischt",
+   "section": "A4. Physische Beschreibung",
+   "values": {
+    "handwritten": "handschriftlich",
+    "typewritten": "maschinenschriftlich",
+    "printed": "gedruckt",
+    "mixed": "gemischt"
+   }
+  },
+  "letterhead": {
+   "label": "Briefkopf, Stempel, Siegel",
+   "help": "Kurze Beschreibung",
+   "section": "A4. Physische Beschreibung"
+  },
+  "later_additions": {
+   "label": "Spätere Zusätze",
+   "help": "Später hinzugefügte handschriftliche Notizen, Unterstreichungen oder Randbemerkungen, und von wem, falls bekannt",
+   "section": "A4. Physische Beschreibung"
+  },
+  "damage": {
+   "label": "Schäden",
+   "help": "Risse, Verblassen, fehlende Seiten, Textverlust",
+   "section": "A4. Physische Beschreibung"
+  },
+  "enclosures": {
+   "label": "Beilagen",
+   "help": "Umschlag, Zeitungsausschnitte, Fotografien. Geben Sie an, ob sie hier oder als eigenes Dokument fotografiert sind (mit dessen ID)",
+   "section": "A4. Physische Beschreibung"
+  },
+  "languages": {
+   "label": "Sprache(n)",
+   "help": "Alle im Dokument verwendeten Sprachen",
+   "section": "A5. Inhalt"
+  },
+  "summary": {
+   "label": "Zusammenfassung",
+   "help": "Zwei bis vier Sätze: Wovon handelt das Dokument?",
+   "section": "A5. Inhalt"
+  },
+  "keywords": {
+   "label": "Schlagwörter",
+   "help": "Drei bis sechs Themen, durch Semikolons getrennt",
+   "section": "A5. Inhalt"
+  },
+  "names": {
+   "label": "Erwähnte Namen",
+   "help": "Personen, Institutionen und Ereignisse, die ein Annotator erkennen sollte",
+   "section": "A5. Inhalt"
+  },
+  "related": {
+   "label": "Verwandte Dokumente",
+   "help": "Z. B. „Antwort auf Nr. 0041“, „Entwurf von Nr. 0050“",
+   "section": "A5. Inhalt"
+  },
+  "publishable": {
+   "label": "Darf es veröffentlicht werden?",
+   "help": "Ja, nein oder unklar",
+   "section": "A6. Rechte und Schutzwürdigkeit",
+   "values": {
+    "yes": "ja",
+    "no": "nein",
+    "unclear": "unklar"
+   }
+  },
+  "restriction": {
+   "label": "Grund für eine Einschränkung",
+   "help": "Z. B. Urheberrecht des Autors besteht noch, lebende Personen werden erwähnt, privater Inhalt, Auflage des Archivs",
+   "section": "A6. Rechte und Schutzwürdigkeit"
+  },
+  "rights_holder": {
+   "label": "Rechteinhaber",
+   "help": "Erben, Archiv oder Verlag, falls bekannt",
+   "section": "A6. Rechte und Schutzwürdigkeit"
+  },
+  "image_files": {
+   "label": "Bilddateien",
+   "help": "Dateinamen in Lesereihenfolge mit Seite oder Blattseite, z. B. IMG_0231 = 1r",
+   "section": "A7. Bilder und Verantwortlichkeit"
+  },
+  "not_photographed": {
+   "label": "Nicht fotografierte Seiten",
+   "help": "Leere oder fehlende Seiten, falls vorhanden",
+   "section": "A7. Bilder und Verantwortlichkeit"
+  },
+  "photographed_by": {
+   "label": "Fotografiert von",
+   "help": "Name und Datum",
+   "section": "A7. Bilder und Verantwortlichkeit"
+  },
+  "form_filled_by": {
+   "label": "Formular ausgefüllt von",
+   "help": "Name und Datum",
+   "section": "A7. Bilder und Verantwortlichkeit"
+  },
+  "remarks": {
+   "label": "Weitere Bemerkungen",
+   "help": "Alles andere, was erwähnenswert ist",
+   "section": "A7. Bilder und Verantwortlichkeit"
+  },
+  "senders": {
+   "label": "Absender",
+   "help": "Person oder Institution, die den Brief gesendet hat",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "sent_place": {
+   "label": "Absendeort",
+   "help": "Wie im Brief oder auf dem Poststempel angegeben",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "sent_date": {
+   "label": "Absendedatum",
+   "help": "Wie im Brief oder auf dem Poststempel angegeben",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "addressees": {
+   "label": "Empfänger",
+   "help": "Person oder Institution, an die der Brief gerichtet ist",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "received_place": {
+   "label": "Empfangsort",
+   "help": "Adresse, an die der Brief gesendet wurde",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "received_date": {
+   "label": "Empfangsdatum",
+   "help": "Nur wenn vermerkt, z. B. durch einen Eingangsstempel",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "replies_to": {
+   "label": "Antwort auf welchen Brief?",
+   "help": "ID oder Beschreibung des früheren Briefs",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "replied_by": {
+   "label": "Beantwortet durch welchen Brief?",
+   "help": "ID oder Beschreibung des späteren Briefs",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "scribe": {
+   "label": "Im Auftrag geschrieben?",
+   "help": "Name der Sekretärin, des Sekretärs oder einer anderen Person, die ihn geschrieben hat, wenn nicht der Absender",
+   "section": "B. Briefe, Postkarten und Telegramme"
+  },
+  "event": {
+   "label": "Name der Veranstaltung",
+   "help": "Tagung, Kongress, Workshop oder Vortragsreihe",
+   "section": "C. Tagungsprogramme und andere Drucksachen"
+  },
+  "event_dates": {
+   "label": "Datum der Veranstaltung",
+   "help": "Erster und letzter Tag",
+   "section": "C. Tagungsprogramme und andere Drucksachen"
+  },
+  "event_place": {
+   "label": "Ort der Veranstaltung",
+   "help": "Stadt und Veranstaltungsort",
+   "section": "C. Tagungsprogramme und andere Drucksachen"
+  },
+  "organisers": {
+   "label": "Veranstalter",
+   "help": "Gesellschaft, Institut oder Personen",
+   "section": "C. Tagungsprogramme und andere Drucksachen"
+  },
+  "publisher": {
+   "label": "Verlag oder Druckerei",
+   "help": "Name und Ort, falls gedruckt",
+   "section": "C. Tagungsprogramme und andere Drucksachen"
+  },
+  "creator_role": {
+   "label": "Rolle des Nachlassgebers",
+   "help": "Eines von: Vortragende(r), Vorsitz, Veranstalter, Teilnehmer(in), unbekannt",
+   "section": "C. Tagungsprogramme und andere Drucksachen",
+   "values": {
+    "speaker": "Vortragende(r)",
+    "chair": "Vorsitz",
+    "organiser": "Veranstalter",
+    "participant": "Teilnehmer(in)",
+    "unknown": "unbekannt"
+   }
+  },
+  "stage": {
+   "label": "Stadium des Textes",
+   "help": "Eines von: Notizen, Entwurf, Reinschrift, zur Veröffentlichung eingereichte Fassung, gedruckter Sonderdruck",
+   "section": "D. Aufsätze, Vorträge und Manuskripte",
+   "values": {
+    "notes": "Notizen",
+    "draft": "Entwurf",
+    "fair copy": "Reinschrift",
+    "version sent for publication": "zur Veröffentlichung eingereichte Fassung",
+    "printed offprint": "gedruckter Sonderdruck"
+   }
+  },
+  "occasion": {
+   "label": "Anlass",
+   "help": "Tagung, Vortragsreihe oder Zeitschrift, für die er geschrieben wurde",
+   "section": "D. Aufsätze, Vorträge und Manuskripte"
+  },
+  "published_as": {
+   "label": "Später veröffentlicht?",
+   "help": "Vollständige bibliographische Angabe, falls bekannt",
+   "section": "D. Aufsätze, Vorträge und Manuskripte"
+  },
+  "differs": {
+   "label": "Abweichungen von der veröffentlichten Fassung?",
+   "help": "Eines von: unbekannt, geringe Abweichungen, erhebliche Abweichungen",
+   "section": "D. Aufsätze, Vorträge und Manuskripte",
+   "values": {
+    "unknown": "unbekannt",
+    "minor differences": "geringe Abweichungen",
+    "substantial differences": "erhebliche Abweichungen"
+   }
+  },
+  "core": {
+   "title": {
+    "label": "Titel",
+    "help": "Der Titel des Dokuments, sonst sein beschreibender Titel (in der Dateiliste angezeigt).",
+    "section": "A1. Identifikation"
+   },
+   "authors": {
+    "label": "Autoren (Personen)",
+    "help": "Die Personen unter den Autoren (in der Dateiliste angezeigt).",
+    "section": "A1. Identifikation"
+   },
+   "date": {
+    "label": "Datum (normalisiert)",
+    "help": "Das Entstehungsdatum als JJJJ-MM-TT, JJJJ-MM oder JJJJ (in der Dateiliste angezeigt).",
+    "section": "A3. Datum und Ort der Entstehung"
+   }
+  }
+ },
+ "checks": {
+  "date": "{{label}}: „{{entry}}“ ist nicht im Format JJJJ-MM-TT, JJJJ-MM, JJJJ oder ein Zeitraum Anfang/Ende",
+  "person_name": "{{label}}: Schreiben Sie „{{name}}“ als Nachname, Vorname",
+  "language": "{{label}}: „{{name}}“ ist kein bekannter Sprachname oder ISO-Code und wird im TEI weggelassen"
+ },
+ "extractor": {
+  "name": "Archivedition (eingebettete Beschreibung + Transkription)",
+  "description": "Übernimmt die im PDF eingebettete Beschreibung (erstellt mit „Archivdokument aus Bildern …“) in den TEI-Header und transkribiert alle Seiten mit dem ausgewählten Modell",
+  "options": {
+   "variant_id": {
+    "label": "Varianten-ID",
+    "description": "Variante des Schemas der Archivedition"
+   },
+   "transcribe": {
+    "label": "Seiten transkribieren",
+    "description": "„nein“ erzeugt nur den Header und das Faksimile, ohne das Modell für die Fotos aufzurufen",
+    "values": {
+     "yes": "ja",
+     "no": "nein"
+    }
+   }
+  }
  }
 }
