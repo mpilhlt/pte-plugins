@@ -7,6 +7,7 @@ This plugin converts TEI XML documents to RelaxNG schemas.
 import logging
 from typing import Any, Callable
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import Plugin, PluginContext
 
 logger = logging.getLogger(__name__)
@@ -59,10 +60,8 @@ class RngConverterPlugin(Plugin):
         """
         xml_file_id = params.get("xml")
         if not xml_file_id:
-            return {
-                "error": "No TEI document selected",
-                "html": "<p>Please open a TEI document first.</p>",
-            }
+            # shown in the user's language by the editor
+            return {"error": user_message("plugin.rng-converter:errors.no_document").model_dump()}
 
         variant = params.get("variant", "rng-schema")
 

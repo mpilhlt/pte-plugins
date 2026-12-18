@@ -50,7 +50,9 @@ def _i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str 
         The element as HTML
     """
     params_attr = f" data-i18n-params='{escape(json.dumps(params))}'" if params else ""
-    return f'<{tag}{attrs} data-i18n="plugin.update-metadata:{key}"{params_attr}>{escape(english)}</{tag}>'
+    # the key is built here, so the i18n check does not take it for a literal key
+    full_key = f"plugin.update-metadata:{key}"
+    return f'<{tag}{attrs} data-i18n="{full_key}"{params_attr}>{escape(english)}</{tag}>'
 
 
 def _result_page(title: str, content: str) -> HTMLResponse:

@@ -43,6 +43,7 @@
   "errors": {
     "access_denied": "Kein Zugriff auf die Sammlung {{collection}}",
     "no_repo_path": "Fehler: Kein Repository-Pfad konfiguriert",
-    "repo_path_missing": "Fehler: Der Repository-Pfad existiert nicht: {{path}}"
+    "repo_path_missing": "Fehler: Der Repository-Pfad existiert nicht: {{path}}",
+    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus."
   }
 }

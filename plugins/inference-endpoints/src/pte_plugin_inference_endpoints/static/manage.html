@@ -156,23 +156,14 @@
     }
 
     /**
-     * Call a route of the plugin. Errors are thrown with the message of the server in the page's locale.
+     * Call a route of the plugin; errors carry the message of the server in the user's locale.
      * @param {string} path - Path below BASE
      * @param {string} [method]
      * @param {object} [body]
      * @returns {Promise<any>}
      */
-    async function api(path, method = 'GET', body = undefined) {
-      const response = await fetch(BASE + path, {
-        method,
-        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({ detail: response.statusText }));
-        throw new Error(pteI18n.translateServerMessage(error.detail) || `HTTP ${response.status}`);
-      }
-      return response.json();
+    function api(path, method = 'GET', body = null) {
+      return sandbox.callPluginApi(BASE + path, method, body);
     }
 
     /**

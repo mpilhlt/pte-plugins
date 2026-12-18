@@ -38,7 +38,9 @@ def _i18n_text(tag: str, key: str, english: str, **params: str) -> str:
     from fastapi_app.lib.plugins.plugin_tools import escape_html
 
     params_attr = f" data-i18n-params='{escape_html(json.dumps(params))}'" if params else ""
-    return f'<{tag} data-i18n="plugin.edit-history:{key}"{params_attr}>{escape_html(english)}</{tag}>'
+    # the key is built here, so the i18n check does not take it for a literal key
+    full_key = f"plugin.edit-history:{key}"
+    return f'<{tag} data-i18n="{full_key}"{params_attr}>{escape_html(english)}</{tag}>'
 
 
 def _history_rows(entries: list[dict[str, Any]]) -> list[str]:

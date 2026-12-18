@@ -43,6 +43,7 @@
   "errors": {
     "access_denied": "Access denied to collection {{collection}}",
     "no_repo_path": "Error: Repository path not configured",
-    "repo_path_missing": "Error: Repository path does not exist: {{path}}"
+    "repo_path_missing": "Error: Repository path does not exist: {{path}}",
+    "no_collection": "Please select a collection first."
   }
 }

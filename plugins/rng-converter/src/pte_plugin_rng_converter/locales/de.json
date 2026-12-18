@@ -19,6 +19,7 @@
     "not_tei": "Die Datei muss ein TEI-Dokument sein",
     "access_denied": "Zugriff verweigert",
     "content_not_found": "Dateiinhalt nicht gefunden",
-    "failed": "Das Schema konnte nicht erzeugt werden: {{error}}"
+    "failed": "Das Schema konnte nicht erzeugt werden: {{error}}",
+    "no_document": "Bitte öffnen Sie zuerst ein TEI-Dokument."
   }
 }

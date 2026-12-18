@@ -39,6 +39,7 @@
     "no_versions": "Keine Annotationsversionen gefunden",
     "no_versions_filter": "Keine Annotationsversionen entsprechen dem Filter",
     "view_failed": "Die Ansicht konnte nicht erstellt werden: {{error}}",
-    "export_failed": "Export fehlgeschlagen: {{error}}"
+    "export_failed": "Export fehlgeschlagen: {{error}}",
+    "no_pdf": "Bitte wählen Sie zuerst ein PDF-Dokument aus."
   }
 }

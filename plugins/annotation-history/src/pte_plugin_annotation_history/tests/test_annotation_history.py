@@ -47,7 +47,7 @@ class TestAnnotationHistoryPlugin(unittest.IsolatedAsyncioTestCase):
         result = await self.plugin.analyze(context, params)
 
         self.assertIn("error", result)
-        self.assertEqual(result["error"], "No PDF document selected")
+        self.assertEqual(result["error"]["code"], "plugin.annotation-history:errors.no_pdf")
 
     def test_parse_tei_document_info_with_multiple_revisions(self):
         """Test parsing TEI XML with multiple revisions."""

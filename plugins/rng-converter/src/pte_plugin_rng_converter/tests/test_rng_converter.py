@@ -27,8 +27,8 @@ class TestRngConverterPlugin(unittest.TestCase):
     def test_convert_to_rng_no_file(self):
         """Test convert_to_rng with no file ID."""
         result = asyncio.run(self.plugin.convert_to_rng(self.mock_context, {}))
-        self.assertIn("error", result)
-        self.assertIn("html", result)
+        self.assertEqual(result["error"]["code"], "plugin.rng-converter:errors.no_document")
+        self.assertEqual(result["error"]["message"], "Please open a TEI document first.")
 
     def test_convert_to_rng_with_file(self):
         """Test convert_to_rng with valid file ID."""

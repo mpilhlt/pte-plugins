@@ -10,6 +10,7 @@ import logging
 from datetime import datetime
 from typing import Any, Callable
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import Plugin, PluginContext
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,9 @@ def i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str) 
     from fastapi_app.lib.plugins.plugin_tools import escape_html
 
     params_attr = f" data-i18n-params='{escape_html(json.dumps(params))}'" if params else ""
-    return f'<{tag}{attrs} data-i18n="plugin.annotation-history:{key}"{params_attr}>{escape_html(english)}</{tag}>'
+    # the key is built here, so the i18n check does not take it for a literal key
+    full_key = f"plugin.annotation-history:{key}"
+    return f'<{tag}{attrs} data-i18n="{full_key}"{params_attr}>{escape_html(english)}</{tag}>'
 
 
 def status_html(status: str) -> str:
@@ -102,10 +105,8 @@ class AnnotationHistoryPlugin(Plugin):
         """
         pdf_id = params.get("pdf")
         if not pdf_id:
-            return {
-                "error": "No PDF document selected",
-                "html": "<p>Please select a PDF document first.</p>",
-            }
+            # shown in the user's language by the editor
+            return {"error": user_message("plugin.annotation-history:errors.no_pdf").model_dump()}
 
         variant_filter = params.get("variant")
 

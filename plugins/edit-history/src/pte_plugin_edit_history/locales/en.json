@@ -52,6 +52,7 @@
     "zero_records": "No matching changes found"
   },
   "errors": {
-    "access_denied": "Access denied to collection {{collection}}"
+    "access_denied": "Access denied to collection {{collection}}",
+    "no_collection": "Please select a collection first."
   }
 }

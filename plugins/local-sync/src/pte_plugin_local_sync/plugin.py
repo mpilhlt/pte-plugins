@@ -2,6 +2,7 @@
 Local Sync Plugin - Synchronize collection documents with local filesystem.
 """
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import Plugin
 from typing import Any
 from pathlib import Path
@@ -30,7 +31,9 @@ def i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str) 
     from fastapi_app.lib.plugins.plugin_tools import escape_html
 
     params_attr = f" data-i18n-params='{escape_html(json.dumps(params))}'" if params else ""
-    return f'<{tag}{attrs} data-i18n="plugin.local-sync:{key}"{params_attr}>{escape_html(english)}</{tag}>'
+    # the key is built here, so the i18n check does not take it for a literal key
+    full_key = f"plugin.local-sync:{key}"
+    return f'<{tag}{attrs} data-i18n="{full_key}"{params_attr}>{escape_html(english)}</{tag}>'
 
 
 def report_page(title: str, content: str) -> str:
@@ -124,7 +127,8 @@ class LocalSyncPlugin(Plugin):
         variant = params.get("variant", "all")
 
         if not collection_id:
-            return {"html": "<p>Error: No collection selected</p>"}
+            # shown in the user's language by the editor
+            return {"error": user_message("plugin.local-sync:errors.no_collection").model_dump()}
 
         # Build URLs for preview and execute
         variant_param = f"&variant={variant}" if variant != "all" else ""

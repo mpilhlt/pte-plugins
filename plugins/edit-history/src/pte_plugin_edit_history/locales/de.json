@@ -52,6 +52,7 @@
     "zero_records": "Keine passenden Änderungen gefunden"
   },
   "errors": {
-    "access_denied": "Kein Zugriff auf die Sammlung {{collection}}"
+    "access_denied": "Kein Zugriff auf die Sammlung {{collection}}",
+    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus."
   }
 }

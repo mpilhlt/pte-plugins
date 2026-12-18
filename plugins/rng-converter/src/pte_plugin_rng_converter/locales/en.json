@@ -19,6 +19,7 @@
     "not_tei": "File must be a TEI document",
     "access_denied": "Access denied",
     "content_not_found": "File content not found",
-    "failed": "The schema could not be generated: {{error}}"
+    "failed": "The schema could not be generated: {{error}}",
+    "no_document": "Please open a TEI document first."
   }
 }
