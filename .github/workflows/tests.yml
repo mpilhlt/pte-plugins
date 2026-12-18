@@ -7,7 +7,7 @@ name: Tests
 
 on:
   push:
-    branches: [main, i18n]
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -16,9 +16,8 @@ on:
         required: false
 
 env:
-  # Editor branch to test against. The i18n branch tests against the editor's i18n branch (#1227
-  # of mpilhlt/pdf-tei-editor); set it back to devel when merging i18n into main.
-  PTE_REF: ${{ inputs.pte_ref || 'i18n' }}
+  # Editor branch to test against
+  PTE_REF: ${{ inputs.pte_ref || 'devel' }}
   PTE_ROOT: ${{ github.workspace }}/pdf-tei-editor
   # Keep the editable plugin installs: uv run would otherwise re-sync the editor's environment
   UV_NO_SYNC: '1'
