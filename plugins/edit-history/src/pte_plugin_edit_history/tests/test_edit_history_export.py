@@ -109,7 +109,8 @@ class TestEditHistoryExport(unittest.IsolatedAsyncioTestCase):
             params={"collection": "test-collection"}, headers={"X-Session-ID": "valid-session"},
         )
         self.assertEqual(response.status_code, 403)
-        self.assertIn("Access denied", response.json()["detail"])
+        self.assertIn("Access denied", response.json()["detail"]["message"])
+        self.assertEqual(response.json()["detail"]["code"], "plugin.edit-history:errors.access_denied")
 
     @patch("pte_plugin_edit_history.routes.get_file_storage")
     @patch("pte_plugin_edit_history.routes.get_db")

@@ -1,0 +1,309 @@
+{
+  "metadata": {
+    "name": "Auto-annotation",
+    "description": "Corrects the annotations of a document with an LLM in a new version; model probe and annotation pipeline"
+  },
+  "cancel": "Cancel",
+  "unknown_error": "unknown error",
+  "gold_version": "{{label}} (gold)",
+  "no_model": "No model selected. Choose one via AI tools → Model.",
+  "lock_lost": "The document is no longer locked for the correction.",
+  "stopped": "The correction stopped: {{error}}",
+  "disabled": {
+    "role": "Requires the annotator or reviewer role.",
+    "no_document": "Requires an open document.",
+    "running": "The annotations of this document are being corrected.",
+    "layout_missing": "The layout information of this document is missing. A fresh extraction of the document provides it.",
+    "no_rules": "Requires a document whose editorialDecl has machine-readable annotation rules (a ref with subtype=\"machine\").",
+    "gold_target": "The annotation cannot be transferred to a gold version; open the version to transfer it to.",
+    "no_source": "Requires another version of the same document and variant to take the annotation from.",
+    "no_models": "No model is available. Configure a provider in AI tools → Model."
+  },
+  "progress": {
+    "units": "{{heading}} ({{done}} of {{total}} units)",
+    "pages": "{{heading}} ({{done}} of {{total}} pages)",
+    "units_changed": "{{heading}} ({{done}} of {{total}} units, {{changed}} changed)",
+    "pages_changed": "{{heading}} ({{done}} of {{total}} pages, {{changed}} changed)",
+    "checking_units": "{{heading}} (checking copied units: {{done}} of {{total}})",
+    "checking_pages": "{{heading}} (checking copied pages: {{done}} of {{total}})"
+  },
+  "summary": {
+    "units": "{{changed}} of {{total}} unit(s) changed",
+    "pages": "{{changed}} of {{total}} page(s) changed",
+    "units_doubts": "{{changed}} of {{total}} unit(s) changed, {{doubts}} marked as doubtful",
+    "pages_doubts": "{{changed}} of {{total}} page(s) changed, {{doubts}} marked as doubtful"
+  },
+  "correct": {
+    "menu": "Correct annotations in new version",
+    "title": "Correct annotations in new version",
+    "confirm": "Correct the annotations of the current document using {{model}}? The result is saved as a new version. The current version cannot be edited until the correction is done.",
+    "save_failed": "The document could not be saved, so its annotations cannot be corrected: {{error}}",
+    "start_failed": "The annotations cannot be corrected: {{error}}",
+    "progress": {
+      "title": "Annotation auto-correction",
+      "heading": "Correcting annotations using {{model}}…",
+      "heading_title": "Correcting annotations of \"{{title}}\" using {{model}}…"
+    },
+    "nothing": "{{model}} found nothing to correct; no new version was created.",
+    "cancelled": "The correction was cancelled.",
+    "failed": "The correction failed: {{error}}",
+    "keep": {
+      "cancelled_units": "The correction was cancelled after {{done}} of {{total}} units. Save the {{n}} corrected unit(s) so far as a new version?",
+      "cancelled_pages": "The correction was cancelled after {{done}} of {{total}} pages. Save the {{n}} corrected page(s) so far as a new version?",
+      "failed_units": "The correction failed ({{error}}) after {{done}} of {{total}} units. Save the {{n}} corrected unit(s) so far as a new version?",
+      "failed_pages": "The correction failed ({{error}}) after {{done}} of {{total}} pages. Save the {{n}} corrected page(s) so far as a new version?"
+    },
+    "saving": "Saving the corrected version…",
+    "loaded": "The corrected version was saved and loaded ({{summary}}).",
+    "loaded_unrecorded": "The corrected version was saved and loaded ({{summary}}). The doubts could not be recorded as review marks.",
+    "load": "The annotations were corrected and saved as a new version ({{summary}}). Load it now?",
+    "load_title": "The annotations of \"{{title}}\" were corrected and saved as a new version ({{summary}}). Load it now?",
+    "done_title": "Annotations corrected"
+  },
+  "transfer": {
+    "menu": "Transfer annotations from another version…",
+    "title": "Transfer annotations from another version",
+    "dialog": {
+      "source": "Take the annotation from",
+      "marks": "Mark units where the model disagrees with the earlier annotation",
+      "note": "The annotation is applied to the text of the current version by {{model}} and saved as a new version. Units with the same text are copied without the model. The current version cannot be edited until the transfer is done.",
+      "start": "Start",
+      "comparing": "Comparing the versions…",
+      "preview_units_one": "{{count}} unit: {{copied}} with the same text (copied without the model), {{model}} for the model, {{unmatched}} without a counterpart (kept as extracted).",
+      "preview_units_other": "{{count}} units: {{copied}} with the same text (copied without the model), {{model}} for the model, {{unmatched}} without a counterpart (kept as extracted).",
+      "preview_pages_one": "{{count}} page: {{copied}} with the same text (copied without the model), {{model}} for the model, {{unmatched}} without a counterpart (kept as extracted).",
+      "preview_pages_other": "{{count}} pages: {{copied}} with the same text (copied without the model), {{model}} for the model, {{unmatched}} without a counterpart (kept as extracted)."
+    },
+    "save_failed": "The document could not be saved, so its annotations cannot be transferred: {{error}}",
+    "start_failed": "The annotations cannot be transferred: {{error}}",
+    "progress": {
+      "title": "Annotation transfer",
+      "heading": "Transferring annotations using {{model}}…",
+      "heading_title": "Transferring annotations of \"{{title}}\" using {{model}}…"
+    },
+    "nothing": "There was nothing to transfer; no new version was created.",
+    "cancelled": "The transfer was cancelled.",
+    "failed": "The transfer failed: {{error}}",
+    "keep": {
+      "cancelled_units": "The transfer was cancelled. Save the copied units and the {{n}} units transferred by the model so far as a new version?",
+      "cancelled_pages": "The transfer was cancelled. Save the copied pages and the {{n}} pages transferred by the model so far as a new version?",
+      "failed_units": "The transfer failed ({{error}}). Save the copied units and the {{n}} units transferred by the model so far as a new version?",
+      "failed_pages": "The transfer failed ({{error}}). Save the copied pages and the {{n}} pages transferred by the model so far as a new version?"
+    },
+    "saving": "Saving the new version…",
+    "unchanged": "The transfer changed nothing; no new version was created.",
+    "loaded": "The new version was saved and loaded ({{summary}}).",
+    "loaded_unrecorded": "The new version was saved and loaded ({{summary}}). The doubts could not be recorded as review marks.",
+    "load": "The annotations were transferred and saved as a new version ({{summary}}). Load it now?",
+    "load_title": "The annotations of \"{{title}}\" were transferred and saved as a new version ({{summary}}). Load it now?",
+    "done_title": "Annotations transferred"
+  },
+  "errors": {
+    "role_required": "Annotator or reviewer role required",
+    "lock_lost": "The document is no longer locked for this correction; it may have been opened for editing in the meantime",
+    "locked": "The document is being edited by another user",
+    "unreadable": "{{stable_id}}: {{error}}",
+    "no_units": "The document has no units to correct",
+    "no_units_path": "The document has no units to correct ({{path}})",
+    "no_read_access": "No read access to {{stable_id}}",
+    "gold_version": "{{stable_id}} is a gold version; annotate one of its versions instead",
+    "transfer_from_itself": "The annotation cannot be transferred from the version itself",
+    "transfer_other_document": "The annotation can only be transferred from a version of the same document and variant",
+    "low_coverage": "The versions do not seem to contain the same text: only {{coverage}} of the earlier version's text was found in the current one",
+    "missing_layout": "The layout information of this document is missing. A fresh extraction of the document provides it.",
+    "no_rules": "No annotation rules could be resolved from the reference version's editorialDecl",
+    "no_content": "File content of {{stable_id}} not found",
+    "no_tei_file": "No TEI file with stable id {{stable_id}}",
+    "other_document": "{{stable_id}} belongs to another document than {{reference}}",
+    "no_extraction": "Document {{doc_id}} has no extraction of variant '{{variant}}' (a version whose revision history starts with the extraction and has no annotation changes); pass the input version explicitly"
+  },
+  "model_test": {
+    "menu": {
+      "test": "Test model with current document",
+      "results": "Model test results"
+    },
+    "title": "Test model with current document",
+    "not_gold": "The current version is not a gold version. The model's corrections will be scored against annotations that may contain errors, so the scores may be misleading. Test the model anyway?",
+    "start_failed": "The model test could not be started: {{error}}",
+    "started": "The model test of {{model}} has started ({{runs}} runs on {{units}} units). Its progress is shown at the bottom left.",
+    "cancel_failed": "The model test could not be cancelled: {{error}}",
+    "follow_failed": "The progress of the model test cannot be followed: {{error}}. Its results will be listed in Tools → Model test results.",
+    "failed": "The model test of {{model}} failed: {{error}}.",
+    "failed_kept": "The model test of {{model}} failed: {{error}}. The results of the {{n}} finished run(s) are kept; see Tools → Model test results.",
+    "interrupted": "The model test of {{model}} was interrupted: {{error}}.",
+    "interrupted_kept": "The model test of {{model}} was interrupted: {{error}}. The results of the {{n}} finished run(s) are kept; see Tools → Model test results.",
+    "cancelled": "The model test was cancelled before a run finished.",
+    "run_failed": "All requests of the run {{run}} failed: {{error}}",
+    "shut_down": "The test was stopped because the server shut down. The results of the finished runs are kept.",
+    "progress": {
+      "testing": "Testing {{model}}…",
+      "testing_document": "Testing {{model}} on \"{{document}}\"…",
+      "run": "Testing {{model}}: run {{run}} of {{runs}} ({{current}})",
+      "run_document": "Testing {{model}} on \"{{document}}\": run {{run}} of {{runs}} ({{current}})"
+    },
+    "form": {
+      "model": "Model",
+      "batch_sizes_units": "Batch sizes (review units per request)",
+      "batch_sizes_pages": "Batch sizes (pages per request)",
+      "more_sizes": "More sizes, e.g. {{example}}",
+      "modes": "Output modes",
+      "mode_all": "all units",
+      "mode_changed": "changed units only",
+      "repeats": "Repetitions",
+      "concurrency": "In parallel",
+      "retries": "Retries",
+      "temperature": "Temperature",
+      "max_units": "Only the first units",
+      "max_pages": "Only the first pages",
+      "max_all": "all",
+      "max_help": "For a quick test",
+      "input": "Version to correct",
+      "input_help": "Automatic: the extraction the current version derives from, else the earliest extraction",
+      "input_auto": "Automatic",
+      "force_busy": "Start even if the model is reported as busy",
+      "start": "Start test",
+      "estimate_units": "{{n}} run(s); each run sends all units of the document to the model once.",
+      "estimate_pages": "{{n}} run(s); each run sends all pages of the document to the model once.",
+      "invalid_batch": "\"{{batch}}\" is not a batch size; use units:N, pages:N, pages:all or chars:N",
+      "no_batch": "Choose at least one batch size.",
+      "no_mode": "Choose at least one output mode.",
+      "no_model": "Choose a model."
+    },
+    "errors": {
+      "unknown_run": "Unknown model test {{run}}",
+      "too_many_runs": "{{runs}} runs are too many for one test (at most {{max}}); choose fewer batch sizes, modes or repetitions",
+      "already_running": "You already have a model test running ({{model}}). Wait for it to finish or cancel it.",
+      "model_busy": "The model is {{availability}} ({{detail}}); most requests would time out. Try again later, or start anyway.",
+      "input_is_reference": "The version to correct is the current version itself; choose another input version",
+      "cancel_forbidden": "Only the user who started the test and admins can cancel it",
+      "not_running": "The test is not running ({{state}})",
+      "delete_forbidden": "Only the user who started the test and admins can delete it",
+      "still_running": "The test is still running; cancel it first"
+    },
+    "page": {
+      "heading": "Model test: {{model}} on {{document}}",
+      "started": "started {{started}} by {{user}}",
+      "started_finished": "started {{started}} by {{user}}, finished {{finished}}",
+      "state": {
+        "running": "running",
+        "done": "finished",
+        "failed": "failed",
+        "cancelled": "cancelled",
+        "interrupted": "interrupted"
+      },
+      "state_runs": {
+        "running": "running, {{done}} of {{total}} runs",
+        "failed": "failed, {{done}} of {{total}} runs",
+        "cancelled": "cancelled, {{done}} of {{total}} runs",
+        "interrupted": "interrupted, {{done}} of {{total}} runs"
+      },
+      "badges": {
+        "gold": "gold",
+        "not_gold": "not gold",
+        "gold_version": "gold version",
+        "not_a_gold_version": "not a gold version",
+        "other_prompt": "prompt v{{version}}",
+        "other_rules": "other rules",
+        "reference_not_gold": "reference not gold"
+      },
+      "meta": {
+        "model": "Model",
+        "document": "Document",
+        "variant": "Variant",
+        "reference": "Reference",
+        "input": "Input",
+        "units": "Units",
+        "aligned": "{{n}} aligned",
+        "parameters": "Parameters",
+        "params": "batches {{batches}}; modes {{modes}}; {{repeats}} repetition(s); concurrency {{concurrency}}; temperature {{temperature}}",
+        "params_max": "batches {{batches}}; modes {{modes}}; {{repeats}} repetition(s); concurrency {{concurrency}}; temperature {{temperature}}; first {{max_units}} units only",
+        "prompt": "Prompt",
+        "rules": "Rules"
+      },
+      "input_choices": {
+        "given": "given",
+        "lineage": "the extraction the reference was derived from",
+        "earliest": "the earliest extraction; none in the reference's lineage"
+      },
+      "download": "Download:",
+      "all_files": "all files (zip)",
+      "all_tests": "All model tests",
+      "delete": {
+        "button": "Delete this test",
+        "confirm": "Delete this model test and its results?",
+        "title": "Delete model test",
+        "ok": "Delete",
+        "failed": "The test could not be deleted: {{error}}",
+        "error_title": "Error"
+      },
+      "scores_title": "Scores of this test",
+      "scores_note": "The first row scores the input itself; the highlighted row has the highest edit F1.",
+      "no_finished_run": "No run has finished yet.",
+      "baseline": "GROBID (input)",
+      "other_documents_title": "{{model}} on other documents",
+      "pooled_note": "Pooled over the units of the latest finished test of this model on each of {{n}} reference version(s), with prompt v{{version}}. Tests: number of tests pooled.",
+      "no_other_documents": "This model has not been tested on other documents yet.",
+      "other_models_title": "Other models on this document",
+      "other_models_note": "The latest test of each model on the same reference version.",
+      "no_other_models": "No other model has been tested on this reference version yet.",
+      "columns": {
+        "batching": "Batching",
+        "mode": "Mode",
+        "runs": "Runs",
+        "calls": "Calls",
+        "retries": "Retries",
+        "errors": "Errors %",
+        "failures": "Failures %",
+        "exact": "Exact %",
+        "edit_p": "Edit P",
+        "edit_r": "Edit R",
+        "edit_f1": "Edit F1",
+        "field_f1": "Field F1",
+        "edit_r_quarters": "Edit R by quarter",
+        "seconds": "Seconds",
+        "label_accuracy": "Label acc. %",
+        "boundary_f1": "Boundary F1",
+        "tests": "Tests",
+        "units": "Units",
+        "started": "Started",
+        "document": "Document",
+        "state": "State",
+        "best_configuration": "Best configuration",
+        "input_field_f1": "Input field F1",
+        "model": "Model",
+        "by": "By",
+        "reference": "Reference"
+      },
+      "method": {
+        "title": "How the scores are computed",
+        "compared": "<b>What is compared.</b> Three versions of each review unit of the variant (the elements of its unit path, e.g. one <code>bibl</code> per reference): the <i>input</i>, which the model was asked to correct (normally the extraction the reference was derived from); the <i>proposal</i>, the unit as the model returned it; and the <i>reference</i>, the version the test was started on (ideally the gold version). Input and reference units are matched in document order by their text, ignoring whitespace; units without a match are not scored and their number is given above (\"aligned\"). For variants whose units the model may split or merge (e.g. the reference segmenter), both versions are read as one text, and each element is placed by its position in that text instead.",
+        "fields": "<b>Fields.</b> Each unit is broken down into fields, one per element including the unit's own element: its path from the unit element, its attributes (except <code>xml:id</code>) and its text, with whitespace collapsed. A unit is the multiset of its fields, so a wrong tag, a wrong attribute value or text in the wrong element each make a field differ.",
+        "edits": "<b>Edits (Edit P, Edit R, Edit F1).</b> Since the input is mostly right already, the main measure looks at the changes only. <i>Needed edits</i> are the fields that the reference has and the input lacks (to add) plus those that the input has and the reference lacks (to remove). <i>Made edits</i> are the same between input and proposal. A made edit is <i>correct</i> if it is also needed (the same field added, or the same field removed). Edit precision = correct edits / made edits (how many of the model's changes were right), edit recall = correct edits / needed edits (how many of the necessary changes it made), F1 = their harmonic mean. \"–\" means the denominator is 0, e.g. no precision when the model changed nothing.",
+        "field_scores": "<b>Fields (Field F1, Input field F1).</b> Agreement of the whole unit with the reference, unchanged fields included: field precision = fields of the proposal found in the reference / fields of the proposal, field recall = the same / fields of the reference. The input row (and \"Input field F1\") scores the input against the reference, which shows how much there was to correct. <b>Exact %</b>: units whose proposal has exactly the fields of the reference.",
+        "pages": "<b>Documents reviewed by page.</b> For zone documents such as segmentation documents, the review units are the pages of the document's layout, and the model is given windows of whole pages (batch sizes <code>pages:N</code>, <code>pages:all</code>) as numbered lines with zone labels, which it answers with label changes. Input and reference are read as one text and aligned on its characters without whitespace. <i>Label acc.</i> is the share of the characters whose proposed label is the reference's. An <i>edit</i> is a stretch of consecutive characters whose label changes to the same new label; a made edit is correct if the reference needs the same stretch with the same label. <i>Boundary F1</i> takes the place of Field F1: precision and recall of the positions where the label changes between two characters. <b>Exact %</b>: pages all of whose characters carry the reference's label. A page fails when the answer changes the text of a line, uses unknown labels or overlapping changes, or (in mode \"all\") leaves out lines of the page.",
+        "failures": "<b>Failures and errors.</b> A <i>failure</i> is a unit the model answered without a usable proposal: missing from the answer (in mode \"all\"), not well-formed, a different outermost element, or changed text (the model must not change the text). Failed units are scored as if the input were kept, i.e. as making no edits, so they lower recall. In mode \"changed\", a unit the model does not return counts as unchanged, not as a failure. An <i>error</i> is a unit whose request failed (provider error, also after the retries); errors say nothing about the model and are left out of all other columns.",
+        "averaging": "<b>Averaging.</b> All scores are micro-averaged: the counts are summed over all units of a configuration (batch size and output mode, over its repetitions) before dividing, so long units with many fields weigh more than short ones. \"Edit R by quarter\" splits the edit recall by the position of the unit in its request (first to last quarter of the batch), which shows whether the model gets sloppier towards the end of long batches. \"Seconds\" is the time of the requests, without the waits before retries. The pooled table of a model sums the counts over the latest finished test on each reference version, so every document counts by its units."
+      },
+      "history": {
+        "title": "Model tests",
+        "model": "Model:",
+        "all": "all",
+        "none": "No model test has been run yet. Start one with AI tools → Model → Test model with current document."
+      }
+    }
+  },
+  "manual": {
+    "correct-and-transfer": {
+      "title": "Correcting and transferring annotations with a language model",
+      "description": "Let a language model correct the annotation of a document, or carry over the annotation of another version, each into a new version."
+    },
+    "transfer-after-ocr": {
+      "title": "Keeping annotation decisions after text recognition",
+      "description": "Transfer the annotation of an earlier version to a new extraction of the same document."
+    },
+    "model-test": {
+      "title": "Testing a model with the current document",
+      "description": "Measure how well a model corrects a document whose annotation is known to be right."
+    }
+  }
+}

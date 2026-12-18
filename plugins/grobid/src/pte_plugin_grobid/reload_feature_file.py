@@ -13,6 +13,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
 from fastapi_app.lib.models.models import FileMetadata, FileUpdate
 from fastapi_app.lib.permissions.access_control import check_file_access
 from fastapi_app.lib.plugins.plugin_tools import (
@@ -21,6 +22,7 @@ from fastapi_app.lib.plugins.plugin_tools import (
 )
 from fastapi_app.plugin_api import FileRepository, FileStorage
 from pte_plugin_grobid.cache import cache_training_data
+from pte_plugin_grobid.errors import GrobidUserError
 from pte_plugin_grobid.extractor import GrobidTrainingExtractor
 from pte_plugin_grobid.handlers.training import TrainingHandler
 from pte_plugin_grobid.pdf_source import get_source_pdf
@@ -28,7 +30,11 @@ from pte_plugin_grobid.sync import parse_encoding_labels, set_pdf_hash_label, se
 
 
 class ReloadPreconditionError(Exception):
-    """Raised when the target document cannot be resolved for a reload."""
+    """Raised when the target document cannot be resolved for a reload; `user_message` says why."""
+
+    def __init__(self, message: UserMessage):
+        super().__init__(message.message)
+        self.user_message = message
 
 
 @dataclass
@@ -59,11 +65,14 @@ class ReloadResult:
     updated_label: bool
 
     @property
-    def message(self) -> str:
-        message = f"Feature file refreshed for GROBID revision '{self.grobid_revision}'."
+    def user_message(self) -> UserMessage:
         if self.updated_label:
-            message += " Document labels (GROBID revision, PDF hash) updated to match."
-        return message
+            return user_message("plugin.grobid:reload.done_labels_updated", {"revision": self.grobid_revision})
+        return user_message("plugin.grobid:reload.done", {"revision": self.grobid_revision})
+
+    @property
+    def message(self) -> str:
+        return self.user_message.message
 
 
 def resolve_reload_target(
@@ -83,36 +92,34 @@ def resolve_reload_target(
     """
     file_meta = file_repo.get_file_by_stable_id(stable_id)
     if not file_meta or file_meta.file_type != "tei":
-        raise ReloadPreconditionError("No TEI document open.")
+        raise ReloadPreconditionError(user_message("plugin.grobid:reload.errors.no_document"))
 
     if not check_file_access(file_meta, user, "edit"):
-        raise ReloadPreconditionError("You don't have permission to edit this document.")
+        raise ReloadPreconditionError(user_message("plugin.grobid:reload.errors.no_permission"))
 
     content_bytes = file_storage.read_file(file_meta.id, "tei")
     if not content_bytes:
-        raise ReloadPreconditionError("File content not found.")
+        raise ReloadPreconditionError(user_message("plugin.grobid:reload.errors.no_content"))
     tei_content = content_bytes.decode("utf-8")
 
     labels = parse_encoding_labels(tei_content)
     variant_id = labels.get("variant-id")
     if not variant_id or not variant_id.startswith("grobid.training."):
-        raise ReloadPreconditionError("Not a GROBID training document.")
+        raise ReloadPreconditionError(user_message("plugin.grobid:reload.errors.not_training_document"))
 
     doc_id = file_meta.doc_id
     # The PDF the version was made from (pdf-tei-editor#944), not necessarily the document's
     # most recent PDF
     pdf_file = get_source_pdf(file_repo, file_meta)
     if not pdf_file:
-        raise ReloadPreconditionError("No PDF found for this document.")
+        raise ReloadPreconditionError(user_message("plugin.grobid:reload.errors.no_pdf"))
     pdf_path = file_storage.get_file_path(pdf_file.id, "pdf")
     if not pdf_path:
-        raise ReloadPreconditionError("PDF file not found in storage.")
+        raise ReloadPreconditionError(user_message("plugin.grobid:reload.errors.pdf_missing"))
     recorded_hash = labels.get("pdf-hash")
     replaces_pdf_hash = bool(recorded_hash) and recorded_hash != pdf_file.id
     if replaces_pdf_hash and not written_page_by_page(pdf_file):
-        raise ReloadPreconditionError(
-            "The PDF of this document was replaced (for example by text recognition) after this version was extracted, and the original PDF was not kept, so the feature file of its PDF does not match its text. Extract the document again to get a version that matches its PDF."
-        )
+        raise ReloadPreconditionError(user_message("plugin.grobid:reload.errors.pdf_replaced"))
 
     return ReloadTarget(
         file_meta=file_meta,
@@ -220,7 +227,7 @@ async def _reload_for_corrected_pdf(target: ReloadTarget, file_repo: FileReposit
         new_content = await asyncio.to_thread(corrected_pdf_handler, target.tei_content, target.doc_id, target.pdf_path, target.pdf_hash, frozenset())
     except CorrectedPdfMismatch as e:
         lines = ", ".join(str(line + 1) for line in e.lines[:20]) + (", …" if len(e.lines) > 20 else "")
-        raise RuntimeError(f"{e} Lines (counted from the first line of the document): {lines}. The feature file was not replaced.") from e
+        raise GrobidUserError("plugin.grobid:reload.errors.mismatch", error=str(e), lines=lines) from e
     _save_content(target, new_content, file_repo, file_storage)
     return ReloadResult(grobid_revision=parse_encoding_labels(new_content).get("revision", ""), updated_label=True)
 
@@ -236,81 +243,121 @@ th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid #ddd; }
 .success { color: #0f5132; background: #d1e7dd; border: 1px solid #badbcc; padding: 12px; border-radius: 4px; }
 """
 
+# The sandbox client translates the `data-i18n` marks (see `_text()`) into the locale of the page;
+# then the title follows the translated heading and the `onTranslated` callbacks run
+_TRANSLATE_SCRIPT = """<script>
+(window.pteI18n ? pteI18n.ready : Promise.resolve()).then(function () {
+  if (window.pteI18n) document.title = document.querySelector('h2').textContent;
+  window.onTranslated.forEach(function (callback) { callback(); });
+});
+</script>"""
+
+
+def _text(message: UserMessage | str, tag: str = "span", css: str = "") -> str:
+    """
+    An element with a message: its English text, marked with its key (`data-i18n`) and parameters
+    (`data-i18n-params`) for the translation in the browser; a plain string (e.g. an exception text)
+    as it is.
+    """
+    attrs = f" class='{css}'" if css else ""
+    if isinstance(message, UserMessage):
+        key = message.code if ":" in message.code else f"server:{message.code}"
+        attrs += f" data-i18n=\"{escape_html(key)}\""
+        if message.params:
+            attrs += f" data-i18n-params=\"{escape_html(json.dumps(message.params))}\""
+        text = message.message
+    else:
+        text = message
+    return f"<{tag}{attrs}>{escape_html(text)}</{tag}>"
+
 
 def _page(body: str) -> str:
-    return (
+    title = user_message("plugin.grobid:reload.title")
+    return wrap_html_with_sandbox_client(
         "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-        "<title>Reload GROBID Feature File</title>"
-        f"<style>{_PAGE_STYLE}</style></head><body>"
-        f"<h2>Reload GROBID Feature File</h2>{body}</body></html>"
+        f"<title>{escape_html(title.message)}</title>"
+        f"<style>{_PAGE_STYLE}</style><script>window.onTranslated = [];</script></head><body>"
+        f"{_text(title, 'h2')}{body}{_TRANSLATE_SCRIPT}</body></html>"
     )
 
 
-def render_precondition_error_html(message: str) -> str:
+def _error_message(error: Exception) -> UserMessage:
+    """The message of a failed reload: that of a GrobidUserError, else the exception text in a sentence."""
+    if isinstance(error, (GrobidUserError, ReloadPreconditionError)):
+        return error.user_message
+    return user_message("plugin.grobid:reload.errors.failed", {"error": str(error)})
+
+
+def render_precondition_error_html(message: UserMessage | str) -> str:
     """Render the preview page shown when the document cannot be resolved."""
-    return _page(f"<div class='error'>{escape_html(message)}</div>")
+    return _page(_text(message, "div", "error"))
+
+
+def _row(label: UserMessage, value: str) -> str:
+    return f"<tr>{_text(label, 'th')}<td>{escape_html(value)}</td></tr>"
 
 
 def render_preview_html(
-    target: ReloadTarget, live_revision: str | None, live_error: str | None
+    target: ReloadTarget, live_revision: str | None, live_error: str | UserMessage | None
 ) -> str:
-    """Render the reviewer confirmation page shown before executing a reload."""
-    if live_error:
-        revision_html = (
-            f"<p class='error'>Could not reach the GROBID server: {escape_html(live_error)}. "
-            "Execute may fail.</p>"
-        )
+    """
+    Render the reviewer confirmation page shown before executing a reload. `live_error`: why the
+    revision of the GROBID server is unknown, an exception text of the request or a message.
+    """
+    if isinstance(live_error, UserMessage):
+        revision_html = _text(live_error, "p", "error")
+    elif live_error:
+        revision_html = _text(user_message("plugin.grobid:reload.preview.unreachable", {"error": live_error}), "p", "error")
     else:
         will_update = bool(
             live_revision and target.old_revision and live_revision != target.old_revision
         )
         revision_html = (
             "<table>"
-            f"<tr><th>Document revision label</th><td>{escape_html(target.old_revision or '(none)')}</td></tr>"
-            f"<tr><th>Current GROBID server revision</th><td>{escape_html(live_revision or 'unknown')}</td></tr>"
-            "</table>"
+            + f"<tr>{_text(user_message('plugin.grobid:reload.preview.document_revision'), 'th')}"
+            + (f"<td>{escape_html(target.old_revision)}</td>" if target.old_revision else _text(user_message("plugin.grobid:reload.preview.none"), "td"))
+            + "</tr>"
+            + f"<tr>{_text(user_message('plugin.grobid:reload.preview.server_revision'), 'th')}"
+            + (f"<td>{escape_html(live_revision)}</td>" if live_revision else _text(user_message("plugin.grobid:reload.preview.unknown"), "td"))
+            + "</tr></table>"
         )
-        revision_html += (
-            "<p>The document's revision label will be updated to match.</p>"
-            if will_update
-            else "<p>The document's revision label is already current and will not change.</p>"
+        revision_html += _text(
+            user_message("plugin.grobid:reload.preview.label_updated") if will_update else user_message("plugin.grobid:reload.preview.label_current"),
+            "p",
         )
         if target.replaces_pdf_hash:
-            revision_html += "<p>Text corrections of this document were written into its PDF page by page. The feature file of the corrected PDF replaces the one of the earlier PDF, unless it matches fewer lines of the document.</p>"
+            revision_html += _text(user_message("plugin.grobid:reload.preview.corrected_pdf"), "p")
         if target.adds_pdf_hash:
-            revision_html += f"<p>The document has no PDF hash label yet (it was extracted before the hash was recorded); the hash of the PDF it was made from will be added.</p>"
+            revision_html += _text(user_message("plugin.grobid:reload.preview.adds_pdf_hash"), "p")
 
     body = (
-        "<div class='notice'>"
-        "This action re-fetches the training data for this document from the GROBID server and "
-        "overwrites the cached feature file used by the sync-check lint. The gold-standard "
-        "annotation (the document's &lt;text&gt; content) is never touched. Use this when the "
-        "feature file is missing from the cache, when the text layer of the PDF has changed "
-        "(for example after text corrections were written into it page by page), or after "
-        "a GROBID model has been retrained or swapped.</div>"
-        "<table>"
-        f"<tr><th>Document</th><td>{escape_html(target.doc_id)}</td></tr>"
-        f"<tr><th>Variant</th><td>{escape_html(target.variant_id)}</td></tr>"
-        "</table>"
-        f"{revision_html}"
-        "<p>Click <strong>Execute</strong> below to proceed, or close this dialog to cancel.</p>"
+        _text(user_message("plugin.grobid:reload.preview.notice"), "div", "notice")
+        + "<table>"
+        + _row(user_message("plugin.grobid:reload.preview.document"), target.doc_id)
+        + _row(user_message("plugin.grobid:reload.preview.variant"), target.variant_id)
+        + "</table>"
+        + revision_html
+        + _text(user_message("plugin.grobid:reload.preview.proceed"), "p")
     )
     return _page(body)
 
 
 def render_result_html(result: ReloadResult) -> str:
     """Render the execute-result page: a summary plus a sandbox-driven toast and reload."""
-    message = result.message
     body = (
-        f"<div class='success'>{escape_html(message)}</div>"
-        "<script>"
-        f"sandbox.notify({json.dumps(message)}, 'success', 'check-circle');"
-        "sandbox.reloadCurrentDocument();"
-        "</script>"
+        _text(result.user_message, "div", "success")
+        + "<script>"
+        + "window.onTranslated.push(function () {"
+        + "sandbox.notify(document.querySelector('.success').textContent, 'success', 'check-circle');"
+        + "sandbox.reloadCurrentDocument();"
+        + "});"
+        + "</script>"
     )
-    return wrap_html_with_sandbox_client(_page(body))
+    return _page(body)
 
 
-def render_error_html(message: str) -> str:
+def render_error_html(message: UserMessage | str | Exception) -> str:
     """Render the execute-result page shown when the reload failed."""
-    return _page(f"<div class='error'>{escape_html(message)}</div>")
+    if isinstance(message, Exception):
+        message = _error_message(message)
+    return _page(_text(message, "div", "error"))

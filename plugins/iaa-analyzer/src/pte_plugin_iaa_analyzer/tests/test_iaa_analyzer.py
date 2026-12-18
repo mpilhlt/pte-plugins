@@ -39,6 +39,26 @@ class TestIAAAnalyzerPlugin(unittest.TestCase):
             metadata["endpoints"][0]["state_params"], ["pdf", "variant"]
         )
 
+    def test_compute_agreement_returns_view_and_export_urls(self):
+        """The endpoint shows the view page, which computes the agreement."""
+        import asyncio
+
+        result = asyncio.run(self.plugin.compute_agreement(MagicMock(), {"pdf": "abc", "variant": "v1"}))
+        self.assertEqual(result["outputUrl"], "/api/plugins/iaa-analyzer/view?pdf=abc&variant=v1")
+        self.assertEqual(result["exportUrl"], "/api/plugins/iaa-analyzer/export?pdf=abc&variant=v1")
+
+        result = asyncio.run(self.plugin.compute_agreement(MagicMock(), {}))
+        self.assertNotIn("exportUrl", result)
+
+    def test_analyze_without_pdf(self):
+        """Without a PDF there is nothing to compare; the reason is a key of the catalog."""
+        self.assertEqual(self.plugin.analyze("", None), ([], "no_pdf", {}))
+
+    def test_generate_html_table_marks_texts(self):
+        """The headers are marked for translation in the browser and keep their English text."""
+        html = self.plugin._generate_html_table([])
+        self.assertIn('data-i18n="plugin.iaa-analyzer:no_comparisons">No comparisons to display.</p>', html)
+
     def test_normalize_text_basic(self):
         """Test text normalization with basic input."""
         # Normal text

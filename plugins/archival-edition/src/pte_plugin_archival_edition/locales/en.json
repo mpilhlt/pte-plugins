@@ -1,0 +1,376 @@
+{
+ "metadata": {
+  "name": "Archival Edition",
+  "description": "Upload of photographed archival documents with a description form, transcription by a vision model, schema and annotation guidelines"
+ },
+ "endpoints": {
+  "upload": {
+   "label": "Archival document from images…",
+   "description": "Describe an archival document in a form and upload its photographs; creates the PDF and the TEI with a transcription",
+   "image_upload": {
+    "description": "Fill in the description as on the paper form and add the photographs. The PDF keeps the photographs and the description; the TEI document gets the description in its header and, if you choose, a transcription by a vision model."
+   }
+  }
+ },
+ "html_view": {
+  "label": "Archival edition (pages)"
+ },
+ "manual": {
+  "archival-edition": {
+   "title": "Editing archival documents",
+   "description": "Describe a handwritten letter from 1906, upload its photographs, let a vision model transcribe them and review the edition."
+  }
+ },
+ "fields": {
+  "doc_id": {
+   "label": "Document ID",
+   "help": "Your own running number, e.g. NL-Meyer-0042",
+   "section": "A1. Identification"
+  },
+  "doc_type": {
+   "label": "Document type",
+   "help": "One of: letter, postcard, telegram, conference program, manuscript of paper or talk, printed paper or offprint, notes, other (say what)",
+   "section": "A1. Identification"
+  },
+  "title": {
+   "label": "Title of document",
+   "help": "Only if the document has one; copy it exactly, leave empty if no title",
+   "section": "A1. Identification"
+  },
+  "supplied_title": {
+   "label": "Descriptive title",
+   "help": "Only if there is no title; e.g. \"Letter from A to B, 12 March 1962\"",
+   "section": "A1. Identification"
+  },
+  "authors": {
+   "label": "Author(s)",
+   "help": "Person(s) who wrote or created the document, or \"Unknown\"",
+   "section": "A1. Identification"
+  },
+  "corporate_author": {
+   "label": "Corporate author",
+   "help": "Institution, society or committee, if the author is not a person",
+   "section": "A1. Identification"
+  },
+  "country": {
+   "label": "Country",
+   "help": "Country of the holding institution",
+   "section": "A2. Where the original is kept"
+  },
+  "city": {
+   "label": "City",
+   "help": "City of the holding institution",
+   "section": "A2. Where the original is kept"
+  },
+  "repository": {
+   "label": "Holding institution",
+   "help": "Archive, library or private owner",
+   "section": "A2. Where the original is kept"
+  },
+  "collection": {
+   "label": "Estate or collection",
+   "help": "Name as used by the holder, e.g. \"Nachlass Meyer\"",
+   "section": "A2. Where the original is kept"
+  },
+  "shelfmark": {
+   "label": "Shelfmark",
+   "help": "Box, folder and item number, as used by the holder",
+   "section": "A2. Where the original is kept"
+  },
+  "date": {
+   "label": "Date",
+   "help": "When the document was written or produced",
+   "section": "A3. Date and place of creation"
+  },
+  "date_evidence": {
+   "label": "Source of the date",
+   "help": "One of: on the document, postmark, inferred from content, other (say what)",
+   "section": "A3. Date and place of creation"
+  },
+  "place": {
+   "label": "Place",
+   "help": "Where the document was written or produced or \"unknown\"",
+   "section": "A3. Date and place of creation"
+  },
+  "extent": {
+   "label": "Extent",
+   "help": "Number of leaves and written pages, e.g. \"2 leaves, 3 pages written\"",
+   "section": "A4. Physical description"
+  },
+  "material": {
+   "label": "Material and format",
+   "help": "E.g. letter paper, postcard, printed brochure; give the size if unusual",
+   "section": "A4. Physical description"
+  },
+  "form": {
+   "label": "Original or copy",
+   "help": "One of: original, carbon copy, photocopy, draft, transcript by someone else",
+   "section": "A4. Physical description",
+   "values": {
+    "original": "original",
+    "carbon copy": "carbon copy",
+    "photocopy": "photocopy",
+    "draft": "draft",
+    "transcript by someone else": "transcript by someone else"
+   }
+  },
+  "writing": {
+   "label": "Writing",
+   "help": "One of: handwritten, typewritten, printed, mixed",
+   "section": "A4. Physical description",
+   "values": {
+    "handwritten": "handwritten",
+    "typewritten": "typewritten",
+    "printed": "printed",
+    "mixed": "mixed"
+   }
+  },
+  "letterhead": {
+   "label": "Letterhead, stamps, seals",
+   "help": "Short description",
+   "section": "A4. Physical description"
+  },
+  "later_additions": {
+   "label": "Later additions",
+   "help": "Handwritten notes, underlinings or marginalia added later, and by whom if known",
+   "section": "A4. Physical description"
+  },
+  "damage": {
+   "label": "Damage",
+   "help": "Tears, fading, missing pages, loss of text",
+   "section": "A4. Physical description"
+  },
+  "enclosures": {
+   "label": "Enclosures",
+   "help": "Envelope, clippings, photographs. Say whether they are photographed here or as a separate document (give its ID)",
+   "section": "A4. Physical description"
+  },
+  "languages": {
+   "label": "Language(s)",
+   "help": "All languages used in the document",
+   "section": "A5. Content"
+  },
+  "summary": {
+   "label": "Summary",
+   "help": "Two to four sentences: what is the document about?",
+   "section": "A5. Content"
+  },
+  "keywords": {
+   "label": "Keywords",
+   "help": "Three to six topics, separated by semicolons",
+   "section": "A5. Content"
+  },
+  "names": {
+   "label": "Names mentioned",
+   "help": "Persons, institutions and events an annotator should recognise",
+   "section": "A5. Content"
+  },
+  "related": {
+   "label": "Related documents",
+   "help": "E.g. \"reply to no. 0041\", \"draft of no. 0050\"",
+   "section": "A5. Content"
+  },
+  "publishable": {
+   "label": "May it be published?",
+   "help": "Yes, no or unclear",
+   "section": "A6. Rights and sensitivity",
+   "values": {
+    "yes": "yes",
+    "no": "no",
+    "unclear": "unclear"
+   }
+  },
+  "restriction": {
+   "label": "Reason for any restriction",
+   "help": "E.g. author still in copyright, living persons mentioned, private content, condition set by the archive",
+   "section": "A6. Rights and sensitivity"
+  },
+  "rights_holder": {
+   "label": "Rights holder",
+   "help": "Heirs, archive or publisher, if known",
+   "section": "A6. Rights and sensitivity"
+  },
+  "image_files": {
+   "label": "Image files",
+   "help": "File names in reading order with the page or side, e.g. IMG_0231 = 1r",
+   "section": "A7. Images and responsibility"
+  },
+  "not_photographed": {
+   "label": "Pages not photographed",
+   "help": "Blank or missing pages, if any",
+   "section": "A7. Images and responsibility"
+  },
+  "photographed_by": {
+   "label": "Photographed by",
+   "help": "Name and date",
+   "section": "A7. Images and responsibility"
+  },
+  "form_filled_by": {
+   "label": "Form filled in by",
+   "help": "Name and date",
+   "section": "A7. Images and responsibility"
+  },
+  "remarks": {
+   "label": "Other remarks",
+   "help": "Anything else worth noting",
+   "section": "A7. Images and responsibility"
+  },
+  "senders": {
+   "label": "Sender(s)",
+   "help": "Person or institution that sent the letter",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "sent_place": {
+   "label": "Place of sending",
+   "help": "As given in the letter or on the postmark",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "sent_date": {
+   "label": "Date of sending",
+   "help": "As given in the letter or on the postmark",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "addressees": {
+   "label": "Addressee(s)",
+   "help": "Person or institution the letter is addressed to",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "received_place": {
+   "label": "Place of receipt",
+   "help": "Address the letter was sent to",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "received_date": {
+   "label": "Date of receipt",
+   "help": "Only if noted, e.g. by a receipt stamp",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "replies_to": {
+   "label": "Answers which letter?",
+   "help": "ID or description of the earlier letter",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "replied_by": {
+   "label": "Answered by which letter?",
+   "help": "ID or description of the later letter",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "scribe": {
+   "label": "Written on behalf of someone?",
+   "help": "Name of the secretary or other person who wrote it, if not the sender",
+   "section": "B. Letters, postcards and telegrams"
+  },
+  "event": {
+   "label": "Name of the event",
+   "help": "Conference, congress, workshop or lecture series",
+   "section": "C. Conference programs and other printed matter"
+  },
+  "event_dates": {
+   "label": "Date(s) of the event",
+   "help": "First and last day",
+   "section": "C. Conference programs and other printed matter"
+  },
+  "event_place": {
+   "label": "Place of the event",
+   "help": "City and venue",
+   "section": "C. Conference programs and other printed matter"
+  },
+  "organisers": {
+   "label": "Organiser(s)",
+   "help": "Society, institute or persons",
+   "section": "C. Conference programs and other printed matter"
+  },
+  "publisher": {
+   "label": "Publisher or printer",
+   "help": "Name and place, if printed",
+   "section": "C. Conference programs and other printed matter"
+  },
+  "creator_role": {
+   "label": "Role of the estate's creator",
+   "help": "One of: speaker, chair, organiser, participant, unknown",
+   "section": "C. Conference programs and other printed matter",
+   "values": {
+    "speaker": "speaker",
+    "chair": "chair",
+    "organiser": "organiser",
+    "participant": "participant",
+    "unknown": "unknown"
+   }
+  },
+  "stage": {
+   "label": "Stage of the text",
+   "help": "One of: notes, draft, fair copy, version sent for publication, printed offprint",
+   "section": "D. Papers, talks and manuscripts",
+   "values": {
+    "notes": "notes",
+    "draft": "draft",
+    "fair copy": "fair copy",
+    "version sent for publication": "version sent for publication",
+    "printed offprint": "printed offprint"
+   }
+  },
+  "occasion": {
+   "label": "Occasion",
+   "help": "Conference, lecture series or journal it was written for",
+   "section": "D. Papers, talks and manuscripts"
+  },
+  "published_as": {
+   "label": "Later published?",
+   "help": "Full reference, if known",
+   "section": "D. Papers, talks and manuscripts"
+  },
+  "differs": {
+   "label": "Differs from the published version?",
+   "help": "One of: unknown, minor differences, substantial differences",
+   "section": "D. Papers, talks and manuscripts",
+   "values": {
+    "unknown": "unknown",
+    "minor differences": "minor differences",
+    "substantial differences": "substantial differences"
+   }
+  },
+  "core": {
+   "title": {
+    "label": "Title",
+    "help": "The title of the document, else its descriptive title (shown in the file list).",
+    "section": "A1. Identification"
+   },
+   "authors": {
+    "label": "Authors (persons)",
+    "help": "The persons among the authors (shown in the file list).",
+    "section": "A1. Identification"
+   },
+   "date": {
+    "label": "Date (normalized)",
+    "help": "The date of creation as YYYY-MM-DD, YYYY-MM or YYYY (shown in the file list).",
+    "section": "A3. Date and place of creation"
+   }
+  }
+ },
+ "checks": {
+  "date": "{{label}}: \"{{entry}}\" is not YYYY-MM-DD, YYYY-MM, YYYY or a range start/end",
+  "person_name": "{{label}}: write \"{{name}}\" as Surname, Forename",
+  "language": "{{label}}: \"{{name}}\" is no known language name or ISO code and is left out of the TEI"
+ },
+ "extractor": {
+  "name": "Archival edition (embedded description + transcription)",
+  "description": "Reads the description embedded in the PDF (made by \"Archival document from images\") into the TEI header and transcribes all pages with the selected model",
+  "options": {
+   "variant_id": {
+    "label": "Variant identifier",
+    "description": "Variant of the archival edition schema"
+   },
+   "transcribe": {
+    "label": "Transcribe pages",
+    "description": "\"no\" builds the header and facsimile only, without calling the model for the photographs",
+    "values": {
+     "yes": "yes",
+     "no": "no"
+    }
+   }
+  }
+ },
+ "errors": {
+  "no_description": "The PDF has no embedded archival description. Create archival documents with \"Archival document from images…\" in the menu of the upload button."
+ }
+}

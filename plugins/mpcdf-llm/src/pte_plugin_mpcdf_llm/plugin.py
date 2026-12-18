@@ -29,7 +29,8 @@ class MpcdfLlmPlugin(Plugin):
     def metadata(self) -> dict[str, Any]:
         """Return plugin metadata."""
         return {
-            "id": PLUGIN_ID,
+            # the literal value of PLUGIN_ID: the catalog check (check-i18n.js) reads the namespace from it
+            "id": "mpcdf-llm",
             "name": "MPCDF LLM",
             "description": "Starts MPCDF-hosted LLM endpoints with the user's own MPCDF account and offers them as models",
             "category": "inference",
@@ -64,6 +65,7 @@ class MpcdfLlmPlugin(Plugin):
             "Hugging Face read token",
             description="Read access token of your Hugging Face account. Needed to start MPCDF endpoints that serve gated models.",
             help_url="https://huggingface.co/settings/tokens",
+            i18n_prefix="plugin.mpcdf-llm:secret",
         )
         await manager.start()
         if self._watch_task is not None:

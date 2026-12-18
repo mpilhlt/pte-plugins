@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>__TITLE__</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 1000px; margin: 0 auto; }
+        h2 { color: #333; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        h3 { color: #555; margin-top: 20px; }
+        .preview-notice { background: #fff3cd; border: 1px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 4px; color: #856404; }
+        .success-notice { background: #d4edda; border: 1px solid #28a745; padding: 15px; margin: 20px 0; border-radius: 4px; color: #155724; }
+        .stats { background: #f8f9fa; padding: 15px; border-radius: 4px; margin: 20px 0; }
+        .stats ul { list-style: none; padding: 0; }
+        .stats li { padding: 5px 0; }
+        ul { line-height: 1.6; }
+        .timestamp { color: #666; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+__CONTENT__
+    <script>
+        // The window title follows the translated heading
+        pteI18n.ready.then(() => {
+            document.title = document.querySelector('h2')?.textContent || document.title;
+        });
+    </script>
+</body>
+</html>

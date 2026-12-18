@@ -9,6 +9,7 @@
 import asyncio
 import io
 import json
+import re
 import tempfile
 import time
 import unittest
@@ -215,6 +216,13 @@ class TestProbeRoutes(unittest.TestCase):
         asyncio.run(run_job(store, run_id, client, model, source, configs, concurrency, retry, max_units, poll_seconds=0.01))
         return run_id
 
+    def assert_translatable(self, html: str) -> None:
+        """The page carries its texts as message codes for the translation script, and shows no code as text."""
+        self.assertIn("data-i18n=", html)
+        self.assertIn("pteI18n", html)
+        visible = re.sub(r"<script.*?</script>|<[^>]*>", "", html, flags=re.S)
+        self.assertNotIn("plugin.auto-annotation:", visible)
+
     def test_start_runs_and_views(self):
         response = self.start(modes=["all", "changed"], max_units=3)
         self.assertEqual(response.status_code, 200, response.text)
@@ -235,8 +243,10 @@ class TestProbeRoutes(unittest.TestCase):
         self.assertIn("Model test: Oracle on A document", page.text)
         self.assertIn("This model has not been tested on other documents yet", page.text)
         self.assertIn('id="delete-run"', page.text)
+        self.assert_translatable(page.text)
         history = self.client.get(f"{PREFIX}/history")
         self.assertIn(f"/view?run={run_id}", history.text)
+        self.assert_translatable(history.text)
         report = self.client.get(f"{PREFIX}/export", params={"run": run_id, "file": "report.md"})
         self.assertEqual(report.status_code, 200)
         self.assertIn("# Model probe report", report.text)

@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "name": "LLamore Extractor",
+    "description": "Extract references using LLamore with the configured LLM model"
+  },
+  "extractor": {
+    "name": "LLamore",
+    "description": "Extract bibliographic references from PDF using the LLamore library with the configured LLM model",
+    "options": {
+      "doi": {
+        "label": "DOI",
+        "description": "DOI of the document for metadata enrichment"
+      },
+      "variant_id": {
+        "label": "Variant identifier",
+        "description": "Variant identifier for the LLamore extraction"
+      }
+    }
+  },
+  "errors": {
+    "not_available": "LLamore extractor is not available - no LLM provider is configured",
+    "no_text_layer": "The PDF has no text layer, and LLM provider '{{provider}}' does not accept PDF input"
+  }
+}

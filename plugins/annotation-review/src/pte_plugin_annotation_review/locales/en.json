@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "name": "Annotation Review",
+    "description": "Reviews a document's annotations against its own editorialDecl-linked rules using an LLM"
+  },
+  "menu": {
+    "label": "Review document annotations",
+    "requires_rules": "Requires an open document whose editorialDecl has machine-readable annotation rules (a ref with subtype=\"machine\")."
+  },
+  "focus_action": {
+    "label": "Annotation auto-review",
+    "title": "Review the annotations of this node",
+    "busy": "This node is being reviewed"
+  },
+  "confirm": {
+    "title": "Review document annotations",
+    "message": "Review the annotations in the current document using {{model}}?"
+  },
+  "progress": {
+    "title": "Annotation auto-review",
+    "document": "Reviewing annotations…",
+    "document_using": "Reviewing annotations using {{model}}…",
+    "node": "Reviewing annotations in the selected node…",
+    "node_using": "Reviewing annotations in the selected node using {{model}}…",
+    "part": "{{heading}} (part {{part}} of {{total}})"
+  },
+  "result": {
+    "cancelled_one": "Review cancelled after {{done}} of {{total}} parts; {{count}} suggestion so far.",
+    "cancelled_other": "Review cancelled after {{done}} of {{total}} parts; {{count}} suggestions so far.",
+    "none_usable_one": "No usable suggestions: the model proposed {{count}} fix, but its quoted text does not match the document.",
+    "none_usable_other": "No usable suggestions: the model proposed {{count}} fixes, but their quoted text does not match the document.",
+    "found_one": "{{count}} suggestion - see the highlighted passages.",
+    "found_other": "{{count}} suggestions - see the highlighted passages.",
+    "none_found": "No issues found."
+  },
+  "finding_outdated": "The document changed; this finding no longer applies.",
+  "show_fix_failed": "Could not show the proposed fix: {{error}}",
+  "node_failed": "Cannot review the selected node: {{error}}",
+  "no_document": "No document open.",
+  "no_rules": "This document has no machine-readable annotation rules to review against.",
+  "no_model": "No default model configured. Set one via AI tools > Model.",
+  "failed": "Annotation review failed: {{error}}",
+  "failed_in_part": "Annotation review failed in part {{part}} of {{total}}: {{error}}",
+  "errors": {
+    "layout_missing": "The layout information of this document is missing. A fresh extraction of the document provides it.",
+    "not_well_formed": "Document is not well-formed XML: {{error}}",
+    "no_text_element": "Document has no <text> element",
+    "node_not_in_document": "The node to review is not part of the document",
+    "node_not_in_text": "The node to review is not part of the document's <text>",
+    "node_has_no_text": "The node to review has no text",
+    "no_rule_excerpts": "No rule excerpts could be resolved for this document",
+    "provider_not_found": "LLM provider '{{provider_id}}' not found"
+  },
+  "manual": {
+    "models-and-cost": {
+      "title": "LLM Reviewer: models and cost",
+      "description": "Set the default model, restrict the models users can use, and keep the cost of reviews under control."
+    }
+  }
+}

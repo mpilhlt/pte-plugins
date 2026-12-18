@@ -9,6 +9,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import (
     ExtractorRegistry,
     Plugin,
@@ -145,7 +146,7 @@ class GrobidPlugin(Plugin):
         # Garbage collection deletes only the cache entries no training document refers to
         register_gc_task(
             f"plugin:{self.metadata['id']}", "GROBID training-data cache (unreferenced entries)",
-            collect_cache_garbage, order=850,
+            collect_cache_garbage, order=850, i18n_prefix="plugin.grobid:gc.cache",
         )
         if has_layout_api():
             from fastapi_app.plugin_api import register_layout_provider
@@ -201,10 +202,7 @@ class GrobidPlugin(Plugin):
         """
         collection = params.get("collection")
         if not collection:
-            return {
-                "error": "No collection selected",
-                "message": "Please select a collection first.",
-            }
+            return {"error": user_message("plugin.grobid:download.no_collection").model_dump()}
 
         # Build download URL with optional parameters
         # no_progress=false enables SSE progress events for UI usage
@@ -267,11 +265,11 @@ class GrobidPlugin(Plugin):
         from fastapi_app.lib.permissions.acl_utils import user_has_role
 
         if not user_has_role(context.user, ["reviewer", "admin"]):
-            return {"error": "Reviewer role required."}
+            return {"error": user_message("plugin.grobid:reload.errors.reviewer_required").model_dump()}
 
         stable_id = params.get("xml")
         if not stable_id:
-            return {"error": "No TEI document open. Open a GROBID training file first."}
+            return {"error": user_message("plugin.grobid:reload.errors.no_training_document_open").model_dump()}
 
         query = f"xml={quote(stable_id)}"
         return {

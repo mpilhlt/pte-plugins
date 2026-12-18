@@ -46,6 +46,10 @@ jobs:
           python3 scripts/build_index.py --check
           "$PTE_ROOT/.venv/bin/python" plugins/archival-edition/scripts/build_schema.py --check
 
+      - name: Check translation catalogs
+        working-directory: pte-plugins
+        run: node "$PTE_ROOT/scripts/build/check-i18n.js" --plugins-dir plugins --verbose
+
       - name: Plugin unit tests (Python)
         working-directory: pte-plugins
         run: |

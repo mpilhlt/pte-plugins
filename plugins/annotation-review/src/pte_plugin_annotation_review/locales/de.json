@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "name": "Annotationsprüfung",
+    "description": "Prüft die Annotationen eines Dokuments mit einem LLM anhand der Regeln, auf die seine editorialDecl verweist"
+  },
+  "menu": {
+    "label": "Annotationen des Dokuments prüfen",
+    "requires_rules": "Erfordert ein geöffnetes Dokument, dessen editorialDecl maschinenlesbare Annotationsregeln hat (ein ref mit subtype=\"machine\")."
+  },
+  "focus_action": {
+    "label": "Automatische Annotationsprüfung",
+    "title": "Die Annotationen dieses Knotens prüfen",
+    "busy": "Dieser Knoten wird geprüft"
+  },
+  "confirm": {
+    "title": "Annotationen des Dokuments prüfen",
+    "message": "Die Annotationen im aktuellen Dokument mit {{model}} prüfen?"
+  },
+  "progress": {
+    "title": "Automatische Annotationsprüfung",
+    "document": "Annotationen werden geprüft…",
+    "document_using": "Annotationen werden mit {{model}} geprüft…",
+    "node": "Annotationen im ausgewählten Knoten werden geprüft…",
+    "node_using": "Annotationen im ausgewählten Knoten werden mit {{model}} geprüft…",
+    "part": "{{heading}} (Teil {{part}} von {{total}})"
+  },
+  "result": {
+    "cancelled_one": "Prüfung nach {{done}} von {{total}} Teilen abgebrochen; bisher {{count}} Vorschlag.",
+    "cancelled_other": "Prüfung nach {{done}} von {{total}} Teilen abgebrochen; bisher {{count}} Vorschläge.",
+    "none_usable_one": "Keine verwendbaren Vorschläge: Das Modell hat {{count}} Korrektur vorgeschlagen, aber ihr zitierter Text stimmt nicht mit dem Dokument überein.",
+    "none_usable_other": "Keine verwendbaren Vorschläge: Das Modell hat {{count}} Korrekturen vorgeschlagen, aber ihr zitierter Text stimmt nicht mit dem Dokument überein.",
+    "found_one": "{{count}} Vorschlag – siehe die hervorgehobenen Stellen.",
+    "found_other": "{{count}} Vorschläge – siehe die hervorgehobenen Stellen.",
+    "none_found": "Keine Probleme gefunden."
+  },
+  "finding_outdated": "Das Dokument wurde geändert; dieser Befund trifft nicht mehr zu.",
+  "show_fix_failed": "Die vorgeschlagene Korrektur konnte nicht angezeigt werden: {{error}}",
+  "node_failed": "Der ausgewählte Knoten kann nicht geprüft werden: {{error}}",
+  "no_document": "Kein Dokument geöffnet.",
+  "no_rules": "Dieses Dokument hat keine maschinenlesbaren Annotationsregeln, anhand derer es geprüft werden kann.",
+  "no_model": "Kein Standardmodell konfiguriert. Wählen Sie eines unter KI-Werkzeuge > Modell.",
+  "failed": "Die Annotationsprüfung ist fehlgeschlagen: {{error}}",
+  "failed_in_part": "Die Annotationsprüfung ist in Teil {{part}} von {{total}} fehlgeschlagen: {{error}}",
+  "errors": {
+    "layout_missing": "Die Layoutinformationen dieses Dokuments fehlen. Eine erneute Extraktion des Dokuments liefert sie.",
+    "not_well_formed": "Das Dokument ist kein wohlgeformtes XML: {{error}}",
+    "no_text_element": "Das Dokument hat kein <text>-Element",
+    "node_not_in_document": "Der zu prüfende Knoten ist nicht Teil des Dokuments",
+    "node_not_in_text": "Der zu prüfende Knoten ist nicht Teil des <text>-Elements des Dokuments",
+    "node_has_no_text": "Der zu prüfende Knoten enthält keinen Text",
+    "no_rule_excerpts": "Für dieses Dokument konnten keine Regelauszüge ermittelt werden",
+    "provider_not_found": "LLM-Anbieter „{{provider_id}}“ nicht gefunden"
+  },
+  "manual": {
+    "models-and-cost": {
+      "title": "LLM-Prüfung: Modelle und Kosten",
+      "description": "Legen Sie das Standardmodell fest, beschränken Sie die Modelle, die Benutzer verwenden können, und halten Sie die Kosten der Prüfungen unter Kontrolle."
+    }
+  }
+}

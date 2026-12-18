@@ -1,0 +1,140 @@
+{
+  "metadata": {
+    "name": "Inference Endpoints",
+    "description": "Registers OpenAI-compatible inference endpoints (e.g. Ollama) as LLM providers"
+  },
+  "endpoints": {
+    "manage": {
+      "label": "Inference endpoints",
+      "description": "Add and remove OpenAI-compatible inference endpoints"
+    }
+  },
+  "title": "Inference Endpoints",
+  "intro": {
+    "models": "OpenAI-compatible endpoints (Ollama, vLLM, LM Studio, llama.cpp, LiteLLM, OpenRouter, ...). Their models appear in the model picker under the endpoint name.",
+    "server": "The server sends the requests, so the URL must be reachable from the server, not from your browser."
+  },
+  "columns": {
+    "name": "Name",
+    "base_url": "Base URL",
+    "models": "Models",
+    "key": "Key",
+    "options": "Options"
+  },
+  "list": {
+    "loading": "Loading...",
+    "load_failed": "Could not load the endpoints: {{error}}",
+    "empty": "No endpoints yet.",
+    "all_models": "all listed",
+    "key": {
+      "none": "none",
+      "shared": "shared",
+      "user": "per user",
+      "missing": "(missing)"
+    },
+    "options": {
+      "vision": "vision",
+      "free": "free",
+      "timeout": "{{seconds}}s"
+    },
+    "test": "Test",
+    "delete": "Delete"
+  },
+  "form": {
+    "title": "Add endpoint",
+    "name": {
+      "label": "Name",
+      "placeholder": "Ollama (local)"
+    },
+    "base_url": {
+      "label": "Base URL",
+      "hint": "The part before {{path}}; for Ollama it ends in {{suffix}}."
+    },
+    "key_mode": {
+      "label": "API key",
+      "none": "No key",
+      "shared": "Shared key, used for all users",
+      "user": "Each user enters their own key"
+    },
+    "api_key": {
+      "label": "Key",
+      "hint_shared": "Stored encrypted on the server.",
+      "hint_user": "Optional, only used for \"Test connection\". Users enter their key under API Keys."
+    },
+    "models": {
+      "label": "Models",
+      "placeholder": "e.g. llama3.2, qwen2.5vl:7b",
+      "hint": "Comma-separated model ids. Leave empty to offer all models the endpoint lists."
+    },
+    "timeout": {
+      "label": "Timeout (s)"
+    },
+    "vision": "Models accept images (vision)",
+    "free": "Free: non-admin users may use these models",
+    "test": "Test connection",
+    "add": "Add endpoint",
+    "added": "Endpoint \"{{name}}\" added. Its models are now in the model picker."
+  },
+  "validation": {
+    "name": "Enter a name",
+    "base_url": "Enter a base URL starting with http:// or https://",
+    "shared_key": "Enter the shared key"
+  },
+  "delete": {
+    "title": "Delete endpoint",
+    "confirm": "Delete the endpoint \"{{name}}\"? Its models will no longer be available.",
+    "done": "Endpoint \"{{name}}\" deleted",
+    "failed": "Could not delete \"{{name}}\": {{error}}"
+  },
+  "test": {
+    "testing": "Testing...",
+    "testing_endpoint": "Testing \"{{name}}\"...",
+    "result": "{{name}}: {{message}}",
+    "with_models": "{{message}}\nModels: {{models}}",
+    "connected_one": "Connected; {{count}} model available",
+    "connected_other": "Connected; {{count}} models available",
+    "missing_models": "The endpoint does not offer {{missing}}",
+    "user_key_missing": "This endpoint uses per-user keys; store your own key under API Keys to test it"
+  },
+  "local": {
+    "title": "Using a model on your own computer",
+    "intro": "Requests go from the server to the endpoint. {{localhost}} therefore means the machine (or container) the editor runs on.",
+    "same_machine": {
+      "label": "Editor runs on your computer:",
+      "text": "use {{url}}. If the editor runs in Docker, use {{docker_url}} (on Linux, start the container with {{add_host}} and let Ollama listen on all interfaces with {{ollama_host}})."
+    },
+    "server": {
+      "label": "Editor runs on a server:",
+      "text": "the server cannot reach your computer's {{localhost}}. Make Ollama reachable from the server, e.g. through a VPN such as Tailscale ({{tailscale_url}}), an SSH reverse tunnel ({{ssh}}, then {{url}}), or a tunnel service. Ollama has no authentication; protect a publicly reachable tunnel with a key and enter it here."
+    },
+    "cors": "Browser CORS settings such as {{origins}} are not needed, since the browser never calls the endpoint."
+  },
+  "url": {
+    "rejected": "{{error}}",
+    "invalid": "Invalid URL: {{error}}",
+    "scheme": "The URL must start with http:// or https://",
+    "no_host": "The URL has no host",
+    "credentials": "The URL must not contain credentials; use the API key instead",
+    "query": "The URL must not contain a query or fragment",
+    "unresolved": "Cannot resolve host '{{host}}'",
+    "unresolved_reason": "Cannot resolve host '{{host}}': {{error}}",
+    "forbidden_address": "Host '{{host}}' resolves to a link-local, multicast or unspecified address ({{address}})",
+    "not_allowed": "Host '{{host}}' is not in {{variable}}"
+  },
+  "errors": {
+    "key_required": "Enter the API key, or choose another key mode",
+    "store_key": "Could not store the API key: {{error}}",
+    "not_found": "No inference endpoint '{{id}}'"
+  },
+  "manual": {
+    "inference-endpoints": {
+      "title": "Adding inference endpoints",
+      "description": "Offer the models of Ollama, vLLM and other OpenAI-compatible servers in the editor."
+    }
+  },
+  "secrets": {
+    "endpoint": {
+      "description": "Used for the models of the inference endpoint {{url}}."
+    }
+  }
+}

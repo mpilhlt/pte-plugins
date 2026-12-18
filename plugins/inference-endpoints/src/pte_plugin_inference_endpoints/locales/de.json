@@ -1,0 +1,140 @@
+{
+  "metadata": {
+    "name": "Inferenz-Endpunkte",
+    "description": "Registriert OpenAI-kompatible Inferenz-Endpunkte (z. B. Ollama) als LLM-Anbieter"
+  },
+  "endpoints": {
+    "manage": {
+      "label": "Inferenz-Endpunkte",
+      "description": "OpenAI-kompatible Inferenz-Endpunkte hinzufügen und entfernen"
+    }
+  },
+  "title": "Inferenz-Endpunkte",
+  "intro": {
+    "models": "OpenAI-kompatible Endpunkte (Ollama, vLLM, LM Studio, llama.cpp, LiteLLM, OpenRouter, …). Ihre Modelle erscheinen in der Modellauswahl unter dem Namen des Endpunkts.",
+    "server": "Die Anfragen sendet der Server. Die URL muss daher vom Server aus erreichbar sein, nicht von Ihrem Browser aus."
+  },
+  "columns": {
+    "name": "Name",
+    "base_url": "Basis-URL",
+    "models": "Modelle",
+    "key": "Schlüssel",
+    "options": "Optionen"
+  },
+  "list": {
+    "loading": "Wird geladen…",
+    "load_failed": "Die Endpunkte konnten nicht geladen werden: {{error}}",
+    "empty": "Noch keine Endpunkte.",
+    "all_models": "alle aufgelisteten",
+    "key": {
+      "none": "keiner",
+      "shared": "gemeinsam",
+      "user": "pro Benutzer",
+      "missing": "(fehlt)"
+    },
+    "options": {
+      "vision": "Bilder",
+      "free": "frei",
+      "timeout": "{{seconds}} s"
+    },
+    "test": "Testen",
+    "delete": "Löschen"
+  },
+  "form": {
+    "title": "Endpunkt hinzufügen",
+    "name": {
+      "label": "Name",
+      "placeholder": "Ollama (lokal)"
+    },
+    "base_url": {
+      "label": "Basis-URL",
+      "hint": "Der Teil vor {{path}}; bei Ollama endet er auf {{suffix}}."
+    },
+    "key_mode": {
+      "label": "API-Schlüssel",
+      "none": "Kein Schlüssel",
+      "shared": "Gemeinsamer Schlüssel für alle Benutzer",
+      "user": "Jeder Benutzer gibt seinen eigenen Schlüssel ein"
+    },
+    "api_key": {
+      "label": "Schlüssel",
+      "hint_shared": "Wird verschlüsselt auf dem Server gespeichert.",
+      "hint_user": "Optional, wird nur für „Verbindung testen“ verwendet. Die Benutzer geben ihren Schlüssel unter „API-Schlüssel“ ein."
+    },
+    "models": {
+      "label": "Modelle",
+      "placeholder": "z. B. llama3.2, qwen2.5vl:7b",
+      "hint": "Modell-IDs, durch Kommas getrennt. Leer lassen, um alle Modelle anzubieten, die der Endpunkt auflistet."
+    },
+    "timeout": {
+      "label": "Zeitlimit (s)"
+    },
+    "vision": "Modelle akzeptieren Bilder (Vision)",
+    "free": "Frei: Benutzer ohne Administratorrolle dürfen diese Modelle verwenden",
+    "test": "Verbindung testen",
+    "add": "Endpunkt hinzufügen",
+    "added": "Der Endpunkt „{{name}}“ wurde hinzugefügt. Seine Modelle stehen jetzt in der Modellauswahl."
+  },
+  "validation": {
+    "name": "Geben Sie einen Namen ein",
+    "base_url": "Geben Sie eine Basis-URL ein, die mit http:// oder https:// beginnt",
+    "shared_key": "Geben Sie den gemeinsamen Schlüssel ein"
+  },
+  "delete": {
+    "title": "Endpunkt löschen",
+    "confirm": "Den Endpunkt „{{name}}“ löschen? Seine Modelle stehen dann nicht mehr zur Verfügung.",
+    "done": "Endpunkt „{{name}}“ gelöscht",
+    "failed": "„{{name}}“ konnte nicht gelöscht werden: {{error}}"
+  },
+  "test": {
+    "testing": "Wird getestet…",
+    "testing_endpoint": "„{{name}}“ wird getestet…",
+    "result": "{{name}}: {{message}}",
+    "with_models": "{{message}}\nModelle: {{models}}",
+    "connected_one": "Verbunden; {{count}} Modell verfügbar",
+    "connected_other": "Verbunden; {{count}} Modelle verfügbar",
+    "missing_models": "Der Endpunkt bietet {{missing}} nicht an",
+    "user_key_missing": "Dieser Endpunkt verwendet Schlüssel pro Benutzer. Speichern Sie Ihren eigenen Schlüssel unter „API-Schlüssel“, um ihn zu testen"
+  },
+  "local": {
+    "title": "Ein Modell auf dem eigenen Computer verwenden",
+    "intro": "Die Anfragen gehen vom Server an den Endpunkt. {{localhost}} bezeichnet daher den Rechner (oder Container), auf dem der Editor läuft.",
+    "same_machine": {
+      "label": "Der Editor läuft auf Ihrem Computer:",
+      "text": "Verwenden Sie {{url}}. Läuft der Editor in Docker, verwenden Sie {{docker_url}} (unter Linux starten Sie den Container mit {{add_host}} und lassen Ollama mit {{ollama_host}} auf allen Schnittstellen lauschen)."
+    },
+    "server": {
+      "label": "Der Editor läuft auf einem Server:",
+      "text": "Der Server kann {{localhost}} Ihres Computers nicht erreichen. Machen Sie Ollama vom Server aus erreichbar, z. B. über ein VPN wie Tailscale ({{tailscale_url}}), einen SSH-Reverse-Tunnel ({{ssh}}, dann {{url}}) oder einen Tunneldienst. Ollama hat keine Authentifizierung; schützen Sie einen öffentlich erreichbaren Tunnel mit einem Schlüssel und geben Sie ihn hier ein."
+    },
+    "cors": "CORS-Einstellungen für den Browser wie {{origins}} sind nicht nötig, da der Browser den Endpunkt nie aufruft."
+  },
+  "url": {
+    "rejected": "{{error}}",
+    "invalid": "Ungültige URL: {{error}}",
+    "scheme": "Die URL muss mit http:// oder https:// beginnen",
+    "no_host": "Die URL enthält keinen Host",
+    "credentials": "Die URL darf keine Zugangsdaten enthalten; verwenden Sie stattdessen den API-Schlüssel",
+    "query": "Die URL darf keine Abfrage und kein Fragment enthalten",
+    "unresolved": "Der Host „{{host}}“ kann nicht aufgelöst werden",
+    "unresolved_reason": "Der Host „{{host}}“ kann nicht aufgelöst werden: {{error}}",
+    "forbidden_address": "Der Host „{{host}}“ verweist auf eine Link-Local-, Multicast- oder unspezifizierte Adresse ({{address}})",
+    "not_allowed": "Der Host „{{host}}“ ist nicht in {{variable}} eingetragen"
+  },
+  "errors": {
+    "key_required": "Geben Sie den API-Schlüssel ein oder wählen Sie einen anderen Schlüsselmodus",
+    "store_key": "Der API-Schlüssel konnte nicht gespeichert werden: {{error}}",
+    "not_found": "Kein Inferenz-Endpunkt „{{id}}“"
+  },
+  "manual": {
+    "inference-endpoints": {
+      "title": "Inferenz-Endpunkte hinzufügen",
+      "description": "Bieten Sie die Modelle von Ollama, vLLM und anderen OpenAI-kompatiblen Servern im Editor an."
+    }
+  },
+  "secrets": {
+    "endpoint": {
+      "description": "Für die Modelle des Inferenz-Endpunkts {{url}}."
+    }
+  }
+}

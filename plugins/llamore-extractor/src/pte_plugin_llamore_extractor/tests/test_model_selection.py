@@ -152,8 +152,12 @@ class TestExtractRefs(unittest.TestCase):
         self.assertIn("RULES", call["user_prompt"])
 
     def test_error_when_text_fallback_finds_no_text(self):
-        with self.assertRaisesRegex(ValueError, "no text layer"):
+        with self.assertRaisesRegex(ValueError, "no text layer") as raised:
             self._run(FakeProvider("kisski", pdf_input=False), pdf_text="  ")
+        # the editor shows the coded message in the user's language
+        message = getattr(raised.exception, "user_message")
+        self.assertEqual(message.code, "plugin.llamore:errors.no_text_layer")
+        self.assertIn("provider", message.params)
 
 
 if __name__ == "__main__":

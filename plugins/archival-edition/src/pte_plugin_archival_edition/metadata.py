@@ -213,22 +213,27 @@ def _xmp(field: FormField) -> Optional[XmpProperty]:
     return XmpProperty(namespace, prefix, name, value_type)  # type: ignore[arg-type]
 
 
+# Prefix of the catalog keys of the fields: `<prefix><field id>.label`, `.help`, `.section`,
+# `.values.<choice>` (the core overrides: `core.title` etc.)
+FIELD_KEYS = "plugin.archival-edition:fields."
+
+
 def build_fields() -> list[MetadataField]:
     """The registry fields of the archival-edition variant: the form fields and the core overrides."""
     section_order = list(SECTIONS)
     result: list[MetadataField] = [
         MetadataField(
-            id="core.title", label="Title", role="title", section=SECTIONS["A1"], order=1, derived=True,
+            id="core.title", i18n_prefix=f"{FIELD_KEYS}core.title", label="Title", role="title", section=SECTIONS["A1"], order=1, derived=True,
             tei=CoreTitleMapping(), xmp=XmpProperty(DC, "dc", "title", "LangAlt"),
             help="The title of the document, else its descriptive title (shown in the file list).",
         ),
         MetadataField(
-            id="core.authors", label="Authors (persons)", role="authors", kind="names", repeatable=True, derived=True,
+            id="core.authors", i18n_prefix=f"{FIELD_KEYS}core.authors", label="Authors (persons)", role="authors", kind="names", repeatable=True, derived=True,
             section=SECTIONS["A1"], order=2, tei=CoreAuthorsMapping(), xmp=XmpProperty(DC, "dc", "creator", "Seq"),
             help="The persons among the authors (shown in the file list).",
         ),
         MetadataField(
-            id="core.date", label="Date (normalized)", role="date", kind="date", section=SECTIONS["A3"], order=301, derived=True,
+            id="core.date", i18n_prefix=f"{FIELD_KEYS}core.date", label="Date (normalized)", role="date", kind="date", section=SECTIONS["A3"], order=301, derived=True,
             tei=CoreDateMapping(), xmp=XmpProperty(DC, "dc", "date", "Seq"),
             help="The date of creation as YYYY-MM-DD, YYYY-MM or YYYY (shown in the file list).",
         ),
@@ -237,6 +242,7 @@ def build_fields() -> list[MetadataField]:
         tei = FacsimileMapping() if field.id == "image_files" else MAPPINGS[field.id]
         result.append(MetadataField(
             id=field_id(field.id),
+            i18n_prefix=f"{FIELD_KEYS}{field.id}",
             label=field.label,
             tei=tei,  # type: ignore[arg-type]
             kind=field.kind,  # type: ignore[arg-type]

@@ -20,6 +20,7 @@ from fastapi_app.lib.utils.tei_utils import (
     create_encoding_desc_with_extractor,
 )
 from fastapi_app.lib.utils.doi_utils import encode_for_xml_id
+from fastapi_app.lib.i18n.messages import ParamValue, user_message
 from fastapi_app.lib.utils.debug_utils import log_extraction_response, log_xml_parsing_error
 from fastapi_app.lib.core.dependencies import get_db, get_document_rules_store
 from fastapi_app.lib.doc_rules.extraction_contribution import ExtractionFragment, for_extraction
@@ -32,6 +33,19 @@ from .config import (
     get_supported_variants,
 )
 import datetime
+
+
+class LlamoreUserError(ValueError):
+    """
+    An error of the extraction for the user: the exception text is the English message, `user_message`
+    the message with its code (a key of the plugin's catalog) and parameters, which the editor
+    translates in the browser (plugin API 1.25).
+    """
+
+    def __init__(self, code: str, **params: ParamValue):
+        self.user_message = user_message(code, params)
+        super().__init__(self.user_message.message)
+
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +83,7 @@ class LLamoreExtractor(BaseExtractor):
             "id": EXTRACTOR_ID,
             "name": "LLamore",
             "description": "Extract bibliographic references from PDF using the LLamore library with the configured LLM model",
+            "i18n_prefix": "plugin.llamore:extractor",
             "input": ["pdf"],
             "output": ["tei-document"],
             "uses_inference_model": True,
@@ -110,7 +125,7 @@ class LLamoreExtractor(BaseExtractor):
             raise ValueError("PDF path is required for LLamore extraction")
 
         if not self.is_available():
-            raise RuntimeError("LLamore extractor is not available - no LLM provider is configured")
+            raise LlamoreUserError("plugin.llamore:errors.not_available")
 
         if options is None:
             options = {}
@@ -267,7 +282,7 @@ class LLamoreExtractor(BaseExtractor):
         else:
             text = await asyncio.to_thread(_pdf_text, pdf_path)
             if not text.strip():
-                raise ValueError(f"The PDF has no text layer, and LLM provider '{provider.label}' does not accept PDF input")
+                raise LlamoreUserError("plugin.llamore:errors.no_text_layer", provider=provider.label)
             response = await provider.chat_completion(model_id, prompter.system_prompt(), prompter.user_prompt(text=text))
         references = prompter.parse(response)
         parser = TeiBiblStruct()

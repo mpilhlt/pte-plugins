@@ -21,6 +21,32 @@
  * @import { PluginContext } from '../../../../app/src/modules/plugin-context.js'
  */
 
+/**
+ * Translates a message; set to the i18n module's `t()` when the extension starts (see
+ * `setTranslator()`). Until then (e.g. in tests without i18n), the key itself.
+ * @type {(key: string, params?: Record<string, unknown>) => string}
+ */
+let translate = key => key;
+
+/**
+ * Sets the function that translates the messages, the i18n module's `t()`; also used by the
+ * functions of this module, which cannot reach the extension's dependencies.
+ * @param {(key: string, params?: Record<string, unknown>) => string} fn
+ */
+export function setTranslator(fn) {
+  translate = fn;
+}
+
+/**
+ * A message in the active locale.
+ * @param {string} key - `plugin.auto-annotation:<key>`
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+function t(key, params) {
+  return translate(key, params);
+}
+
 /** Seconds between refreshes of the job's lock while a batch is under way (locks expire after 90 s). */
 const LOCK_REFRESH_SECONDS = 30;
 
@@ -114,7 +140,7 @@ export function transferSources(fileData, stableId) {
   if (!doc || !target) return [];
   return (doc.artifacts ?? [])
     .filter(a => a.id !== stableId && a.variant === target.variant)
-    .map(a => ({ id: a.id, label: `${a.label || a.id}${a.is_gold_standard ? ' (gold)' : ''}` }));
+    .map(a => ({ id: a.id, label: a.is_gold_standard ? t('plugin.auto-annotation:gold_version', { label: a.label || a.id }) : a.label || a.id }));
 }
 
 /**
@@ -147,7 +173,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'auto-annotation', deps: ['xmleditor', 'tools'], lazyDeps: ['acl-utils', 'client', 'dialog', 'file-selection', 'inference-settings', 'progress', 'services', 'sl-utils', 'tei-utils', 'unit-review'] });
+    super(context, { name: 'auto-annotation', deps: ['xmleditor', 'tools', 'i18n'], lazyDeps: ['acl-utils', 'client', 'dialog', 'file-selection', 'inference-settings', 'progress', 'services', 'sl-utils', 'tei-utils', 'unit-review'] });
     /** @type {HTMLElement|undefined} The Tools-menu item, created in start(). */
     this._menuItem = undefined;
     /** @type {HTMLElement|undefined} The Tools-menu item of the transfer, created in start(). */
@@ -165,13 +191,14 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
    * @returns {Promise<void>}
    */
   async start() {
+    setTranslator(this.getDependency('i18n').t);
     const item = document.createElement('sl-menu-item');
-    item.textContent = 'Correct annotations in new version';
+    item.textContent = t('plugin.auto-annotation:correct.menu');
     item.disabled = true;
     item.addEventListener('click', () => this.runCorrection());
     this._menuItem = item;
     const transfer = document.createElement('sl-menu-item');
-    transfer.textContent = 'Transfer annotations from another version…';
+    transfer.textContent = t('plugin.auto-annotation:transfer.menu');
     transfer.disabled = true;
     transfer.addEventListener('click', () => this.runTransfer());
     this._transferItem = transfer;
@@ -217,7 +244,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     if (apiClient && typeof apiClient.filesGetLayout === 'function') {
       try {
         const layout = await apiClient.filesGetLayout(stableId);
-        if (layout.status === 'missing') missing = layout.message || 'The layout information of this document is missing.';
+        if (layout.status === 'missing') missing = t('plugin.auto-annotation:disabled.layout_missing');
       } catch {
         // the correction reports the problem
       }
@@ -241,16 +268,16 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
   _disabledReason() {
     const user = this.state?.user;
     if (!user || !this.getDependency('acl-utils').userHasRole(user, ALLOWED_ROLES)) {
-      return 'Requires the annotator or reviewer role.';
+      return t('plugin.auto-annotation:disabled.role');
     }
     const xml = this.state?.xml;
     const tree = this.getDependency('xmleditor').getXmlTree();
-    if (!xml || !tree) return 'Requires an open document.';
-    if (this._running.has(xml)) return 'The annotations of this document are being corrected.';
+    if (!xml || !tree) return t('plugin.auto-annotation:disabled.no_document');
+    if (this._running.has(xml)) return t('plugin.auto-annotation:disabled.running');
     if (this._layoutMissing) return this._layoutMissing;
     const guides = this.getDependency('tei-utils').getEditorialDeclGuides(tree);
     if (!guides.some(g => g.refs.some(r => r.subtype === 'machine'))) {
-      return 'Requires a document whose editorialDecl has machine-readable annotation rules (a ref with subtype="machine").';
+      return t('plugin.auto-annotation:disabled.no_rules');
     }
     return '';
   }
@@ -279,8 +306,8 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     const xml = this.state?.xml ?? '';
     const fileData = this.state?.fileData ?? [];
     const artifact = fileData.flatMap(d => d.artifacts ?? []).find(a => a.id === xml);
-    if (artifact?.is_gold_standard) return 'The annotation cannot be transferred to a gold version; open the version to transfer it to.';
-    if (!transferSources(fileData, xml).length) return 'Requires another version of the same document and variant to take the annotation from.';
+    if (artifact?.is_gold_standard) return t('plugin.auto-annotation:disabled.gold_target');
+    if (!transferSources(fileData, xml).length) return t('plugin.auto-annotation:disabled.no_source');
     return '';
   }
 
@@ -305,7 +332,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     if (!targetId || this._running.has(targetId)) return;
     const model = this.getDependency('inference-settings').getDefaultModel();
     if (!model) {
-      notify('No model selected. Choose one via AI tools → Model.', 'warning', 'exclamation-triangle');
+      notify(t('plugin.auto-annotation:no_model'), 'warning', 'exclamation-triangle');
       return;
     }
     const label = this.getDependency('inference-settings').getModelLabel(model.providerId, model.modelId) || `${model.providerId}/${model.modelId}`;
@@ -337,7 +364,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
   openTransferForm(targetId, sources, preferred, modelLabel) {
     const selected = Math.max(0, sources.findIndex(c => c.id === preferred));
     const form = document.createElement('sl-dialog');
-    form.label = 'Transfer annotations from another version';
+    form.label = t('plugin.auto-annotation:transfer.title');
     form.dataset.testId = 'auto-annotation-transfer-dialog';
     form.style.setProperty('--width', '34rem');
     form.innerHTML = `
@@ -347,16 +374,16 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
         .tr-error { color: var(--sl-color-danger-600); }
       </style>
       <div class="tr-form">
-        <sl-select name="source" label="Take the annotation from" value="v${selected}" hoist>
+        <sl-select name="source" label="${escapeHtml(t('plugin.auto-annotation:transfer.dialog.source'))}" value="v${selected}" hoist>
           ${sources.map((c, i) => `<sl-option value="v${i}">${escapeHtml(c.label)}</sl-option>`).join('')}
         </sl-select>
-        <sl-checkbox name="marks">Mark units where the model disagrees with the earlier annotation</sl-checkbox>
-        <div class="tr-note">The annotation is applied to the text of the current version by ${escapeHtml(modelLabel)} and saved as a new version. Units with the same text are copied without the model. The current version cannot be edited until the transfer is done.</div>
+        <sl-checkbox name="marks">${escapeHtml(t('plugin.auto-annotation:transfer.dialog.marks'))}</sl-checkbox>
+        <div class="tr-note">${escapeHtml(t('plugin.auto-annotation:transfer.dialog.note', { model: modelLabel }))}</div>
         <div class="tr-preview" data-name="preview"></div>
         <div class="tr-error" data-name="error"></div>
       </div>
-      <sl-button slot="footer" data-name="cancel">Cancel</sl-button>
-      <sl-button slot="footer" variant="primary" data-name="start" disabled>Start</sl-button>
+      <sl-button slot="footer" data-name="cancel">${escapeHtml(t('plugin.auto-annotation:cancel'))}</sl-button>
+      <sl-button slot="footer" variant="primary" data-name="start" disabled>${escapeHtml(t('plugin.auto-annotation:transfer.dialog.start'))}</sl-button>
     `;
     document.body.appendChild(form);
     /** @param {string} name @returns {any} */
@@ -371,14 +398,16 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
       const mine = ++request;
       startButton.disabled = true;
       error.textContent = '';
-      preview.textContent = choice ? 'Comparing the versions…' : '';
+      preview.textContent = choice ? t('plugin.auto-annotation:transfer.dialog.comparing') : '';
       if (!choice) return;
       try {
         const result = await this._transferPreview(targetId, choice.id);
         if (mine !== request) return;
         const { copied, model, unmatched } = result.transfer;
-        const unit = result.unit_name === 'pages' ? 'pages' : 'units';
-        preview.textContent = `${result.unit_count} ${unit}: ${copied} with the same text (copied without the model), ${model} for the model, ${unmatched} without a counterpart (kept as extracted).`;
+        const params = { count: result.unit_count, copied, model, unmatched };
+        preview.textContent = result.unit_name === 'pages'
+          ? t('plugin.auto-annotation:transfer.dialog.preview_pages', params)
+          : t('plugin.auto-annotation:transfer.dialog.preview_units', params);
         startButton.disabled = false;
       } catch (err) {
         if (mine !== request) return;
@@ -426,15 +455,14 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     if (!sourceId || this._running.has(sourceId)) return;
     const model = this.getDependency('inference-settings').getDefaultModel();
     if (!model) {
-      notify('No model selected. Choose one via AI tools → Model.', 'warning', 'exclamation-triangle');
+      notify(t('plugin.auto-annotation:no_model'), 'warning', 'exclamation-triangle');
       return;
     }
     const label = this.getDependency('inference-settings').getModelLabel(model.providerId, model.modelId) || `${model.providerId}/${model.modelId}`;
-    const dialogTitle = transfer ? 'Transfer annotations from another version' : 'Correct annotations in new version';
-    const what = transfer ? 'transfer' : 'correction';
+    const dialogTitle = transfer ? t('plugin.auto-annotation:transfer.title') : t('plugin.auto-annotation:correct.title');
     if (!transfer) {
       const confirmed = await dialog.confirm(
-        `Correct the annotations of the current document using ${escapeHtml(label)}? The result is saved as a new version. The current version cannot be edited until the correction is done.`,
+        escapeHtml(t('plugin.auto-annotation:correct.confirm', { model: label })),
         dialogTitle
       );
       if (!confirmed || this.state?.xml !== sourceId) return;
@@ -445,7 +473,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     try {
       await xmleditor.saveIfDirty();
     } catch (err) {
-      notify(`The document could not be saved, so its annotations cannot be ${transfer ? 'transferred' : 'corrected'}: ${err.message}`, 'danger', 'exclamation-octagon');
+      notify(transfer ? t('plugin.auto-annotation:transfer.save_failed', { error: err.message }) : t('plugin.auto-annotation:correct.save_failed', { error: err.message }), 'danger', 'exclamation-octagon');
       return;
     }
     const title = this._documentTitle(sourceId);
@@ -462,7 +490,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
         stable_id: sourceId, provider_id: model.providerId, model_id: model.modelId, ...transferBody,
       }));
     } catch (err) {
-      notify(`The annotations cannot be ${transfer ? 'transferred' : 'corrected'}: ${err.message}`, 'danger', 'exclamation-octagon');
+      notify(transfer ? t('plugin.auto-annotation:transfer.start_failed', { error: err.message }) : t('plugin.auto-annotation:correct.start_failed', { error: err.message }), 'danger', 'exclamation-octagon');
       this._running.delete(sourceId);
       if (!wasReadOnly && this.state?.xml === sourceId) await this.dispatchStateChange({ editorReadOnly: false });
       this._updateMenuState();
@@ -470,15 +498,21 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
     }
 
     const jobBody = { job_id: job.job_id, stable_id: sourceId };
-    const unitName = job.unit_name ?? 'units';
+    const pages = job.unit_name === 'pages';
     const progress = this.getDependency('progress');
     const progressId = `auto-annotation-${job.job_id}`;
-    const heading = `${transfer ? 'Transferring' : 'Correcting'} annotations${title ? ` of "${title}"` : ''} using ${label}…`;
+    const heading = transfer
+      ? (title ? t('plugin.auto-annotation:transfer.progress.heading_title', { title, model: label }) : t('plugin.auto-annotation:transfer.progress.heading', { model: label }))
+      : (title ? t('plugin.auto-annotation:correct.progress.heading_title', { title, model: label }) : t('plugin.auto-annotation:correct.progress.heading', { model: label }));
+    /** @param {number} done @param {number} of @returns {string} */
+    const countLabel = (done, of) => pages
+      ? t('plugin.auto-annotation:progress.pages', { heading, done, total: of })
+      : t('plugin.auto-annotation:progress.units', { heading, done, total: of });
     const doubtBatches = job.doubt_batches ?? [];
     const total = job.batches.reduce((sum, b) => sum + b.length, 0) + doubtBatches.reduce((sum, b) => sum + b.length, 0);
     let cancelled = false;
     let lockLost = false;
-    progress.show(progressId, { title: transfer ? 'Annotation transfer' : 'Annotation auto-correction', label: `${heading} (0 of ${transfer ? total : job.unit_count} ${unitName})`, value: 0, cancellable: true, onCancel: () => { cancelled = true; } });
+    progress.show(progressId, { title: transfer ? t('plugin.auto-annotation:transfer.progress.title') : t('plugin.auto-annotation:correct.progress.title'), label: countLabel(0, transfer ? total : job.unit_count), value: 0, cancellable: true, onCancel: () => { cancelled = true; } });
     const refresher = setInterval(() => {
       this.callPluginApi('/api/plugins/auto-annotation/correct/heartbeat', 'POST', jobBody).catch(() => { lockLost = true; });
     }, this._lockRefreshMs);
@@ -495,7 +529,8 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
         onProgress: (processed, all, changed) => {
           const of = transfer ? total : all;
           progress.setValue(progressId, Math.round((processed / of) * 100));
-          progress.setLabel(progressId, `${heading} (${processed} of ${of} ${unitName}, ${changed} changed)`);
+          const params = { heading, done: processed, total: of, changed };
+          progress.setLabel(progressId, pages ? t('plugin.auto-annotation:progress.pages_changed', params) : t('plugin.auto-annotation:progress.units_changed', params));
         },
       });
       if (transfer && doubtBatches.length && outcome.state === 'done') {
@@ -504,7 +539,8 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
           isCancelled: () => cancelled || lockLost,
           onProgress: processed => {
             progress.setValue(progressId, Math.round(((done + processed) / total) * 100));
-            progress.setLabel(progressId, `${heading} (checking copied ${unitName}: ${done + processed} of ${total})`);
+            const params = { heading, done: done + processed, total };
+            progress.setLabel(progressId, pages ? t('plugin.auto-annotation:progress.checking_pages', params) : t('plugin.auto-annotation:progress.checking_units', params));
           },
         });
         for (const [index, doubt] of check.doubts) outcome.doubts.set(index, doubt);
@@ -515,31 +551,34 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
       }
       if (lockLost && outcome.state === 'cancelled') {
         outcome.state = 'failed';
-        outcome.error = 'The document is no longer locked for the correction.';
+        outcome.error = t('plugin.auto-annotation:lock_lost');
       }
       clearInterval(refresher);
       if (outcome.state === 'failed' && lockLost) {
-        notify(`The correction stopped: ${outcome.error}`, 'danger', 'exclamation-octagon');
+        notify(t('plugin.auto-annotation:stopped', { error: outcome.error }), 'danger', 'exclamation-octagon');
         return;
       }
       if (!outcome.corrections.size && !(transfer && (job.transfer?.copied || outcome.doubts.size))) {
-        if (outcome.state === 'done') notify(transfer ? 'There was nothing to transfer; no new version was created.' : `${label} found nothing to correct; no new version was created.`, 'success', 'check-circle');
-        else if (outcome.state === 'cancelled') notify(`The ${what} was cancelled.`, 'warning', 'exclamation-triangle');
-        else notify(`The ${what} failed: ${outcome.error}`, 'danger', 'exclamation-octagon');
+        if (outcome.state === 'done') notify(transfer ? t('plugin.auto-annotation:transfer.nothing') : t('plugin.auto-annotation:correct.nothing', { model: label }), 'success', 'check-circle');
+        else if (outcome.state === 'cancelled') notify(transfer ? t('plugin.auto-annotation:transfer.cancelled') : t('plugin.auto-annotation:correct.cancelled'), 'warning', 'exclamation-triangle');
+        else notify(transfer ? t('plugin.auto-annotation:transfer.failed', { error: outcome.error }) : t('plugin.auto-annotation:correct.failed', { error: outcome.error }), 'danger', 'exclamation-octagon');
         return;
       }
       if (outcome.state !== 'done') {
-        const reason = outcome.state === 'cancelled' ? 'was cancelled' : `failed (${escapeHtml(outcome.error ?? '')})`;
-        const keep = await dialog.confirm(
-          transfer
-            ? `The transfer ${reason}. Save the copied ${unitName} and the ${outcome.corrections.size} ${unitName} transferred by the model so far as a new version?`
-            : `The correction ${reason} after ${outcome.processed} of ${job.unit_count} ${unitName}. Save the ${outcome.corrections.size} corrected ${unitName === 'pages' ? 'page' : 'unit'}(s) so far as a new version?`,
-          dialogTitle
-        );
+        const params = { error: outcome.error ?? '', n: outcome.corrections.size, done: outcome.processed, total: job.unit_count };
+        const cancelled = outcome.state === 'cancelled';
+        const message = transfer
+          ? (pages
+            ? (cancelled ? t('plugin.auto-annotation:transfer.keep.cancelled_pages', params) : t('plugin.auto-annotation:transfer.keep.failed_pages', params))
+            : (cancelled ? t('plugin.auto-annotation:transfer.keep.cancelled_units', params) : t('plugin.auto-annotation:transfer.keep.failed_units', params)))
+          : (pages
+            ? (cancelled ? t('plugin.auto-annotation:correct.keep.cancelled_pages', params) : t('plugin.auto-annotation:correct.keep.failed_pages', params))
+            : (cancelled ? t('plugin.auto-annotation:correct.keep.cancelled_units', params) : t('plugin.auto-annotation:correct.keep.failed_units', params)));
+        const keep = await dialog.confirm(escapeHtml(message), dialogTitle);
         if (!keep) return;
       }
       progress.setValue(progressId, null);
-      progress.setLabel(progressId, transfer ? 'Saving the new version…' : 'Saving the corrected version…');
+      progress.setLabel(progressId, transfer ? t('plugin.auto-annotation:transfer.saving') : t('plugin.auto-annotation:correct.saving'));
       const { xml, changed, marks = [] } = /** @type {{xml: string, changed: number, marks?: {fingerprint: string, comment: string}[]}} */ (await this.callPluginApi('/api/plugins/auto-annotation/correct/finish', 'POST', {
         ...jobBody,
         provider_id: model.providerId, model_id: model.modelId, model_label: label,
@@ -548,7 +587,7 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
         ...(transfer ? { source_stable_id: transfer.sourceStableId, doubts: [...outcome.doubts].map(([index, comment]) => ({ index, comment })) } : {}),
       }));
       if (transfer && !changed && !marks.length) {
-        notify('The transfer changed nothing; no new version was created.', 'success', 'check-circle');
+        notify(t('plugin.auto-annotation:transfer.unchanged'), 'success', 'check-circle');
         return;
       }
       const client = this.getDependency('client');
@@ -556,24 +595,33 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
       savedId = saved.file_id;
       await this._release(jobBody);
       await this.getDependency('file-selection').reload({ refresh: true });
-      const summary = `${changed} of ${job.unit_count} ${unitName === 'pages' ? 'page' : 'unit'}(s) changed${marks.length ? `, ${marks.length} marked as doubtful` : ''}`;
+      const summaryParams = { changed, total: job.unit_count, doubts: marks.length };
+      const summary = pages
+        ? (marks.length ? t('plugin.auto-annotation:summary.pages_doubts', summaryParams) : t('plugin.auto-annotation:summary.pages', summaryParams))
+        : (marks.length ? t('plugin.auto-annotation:summary.units_doubts', summaryParams) : t('plugin.auto-annotation:summary.units', summaryParams));
       // the marks are set in the loaded version, so a transfer with marks always loads it
       if (this.state?.xml === sourceId || marks.length) {
         await this.getDependency('services').load({ xml: savedId });
         const recorded = marks.length ? await this._recordMarks(model, label, marks) : true;
-        const savedText = transfer ? 'The new version was saved and loaded' : 'The corrected version was saved and loaded';
-        notify(`${savedText} (${summary}).${recorded ? '' : ' The doubts could not be recorded as review marks.'}`, recorded ? 'success' : 'warning', recorded ? 'check-circle' : 'exclamation-triangle');
+        const loadedText = transfer
+          ? (recorded ? t('plugin.auto-annotation:transfer.loaded', { summary }) : t('plugin.auto-annotation:transfer.loaded_unrecorded', { summary }))
+          : (recorded ? t('plugin.auto-annotation:correct.loaded', { summary }) : t('plugin.auto-annotation:correct.loaded_unrecorded', { summary }));
+        notify(loadedText, recorded ? 'success' : 'warning', recorded ? 'check-circle' : 'exclamation-triangle');
         return;
       }
       // the save locked the new version for this session; it is locked again when loaded
       await client.apiClient.filesReleaseLock({ file_id: savedId }).catch(() => {});
+      const loadParams = { title, summary };
+      const loadMessage = transfer
+        ? (title ? t('plugin.auto-annotation:transfer.load_title', loadParams) : t('plugin.auto-annotation:transfer.load', loadParams))
+        : (title ? t('plugin.auto-annotation:correct.load_title', loadParams) : t('plugin.auto-annotation:correct.load', loadParams));
       const load = await dialog.confirm(
-        `The annotations${title ? ` of "${escapeHtml(title)}"` : ''} were ${transfer ? 'transferred' : 'corrected'} and saved as a new version (${summary}). Load it now?`,
-        transfer ? 'Annotations transferred' : 'Annotations corrected'
+        escapeHtml(loadMessage),
+        transfer ? t('plugin.auto-annotation:transfer.done_title') : t('plugin.auto-annotation:correct.done_title')
       );
       if (load) await this.getDependency('services').load({ xml: savedId });
     } catch (err) {
-      notify(`The ${what} failed: ${err.message}`, 'danger', 'exclamation-octagon');
+      notify(transfer ? t('plugin.auto-annotation:transfer.failed', { error: err.message }) : t('plugin.auto-annotation:correct.failed', { error: err.message }), 'danger', 'exclamation-octagon');
     } finally {
       clearInterval(refresher);
       progress.hide(progressId);

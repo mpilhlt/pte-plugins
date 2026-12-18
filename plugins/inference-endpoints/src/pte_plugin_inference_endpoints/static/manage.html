@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Inference Endpoints</title>
+  <title data-i18n="plugin.inference-endpoints:title">Inference Endpoints</title>
   <style>
     body { font-family: Arial, sans-serif; padding: 16px 20px; margin: 0; color: #333; font-size: 14px; }
     h2 { margin: 0 0 12px; border-bottom: 2px solid #2196F3; padding-bottom: 8px; font-size: 1.2em; }
@@ -41,90 +41,129 @@
   </style>
 </head>
 <body>
-  <h2>Inference Endpoints</h2>
+  <h2 data-i18n="plugin.inference-endpoints:title">Inference Endpoints</h2>
   <p class="hint">
-    OpenAI-compatible endpoints (Ollama, vLLM, LM Studio, llama.cpp, LiteLLM, OpenRouter, ...). Their models appear in the model picker under the endpoint name.
-    The server sends the requests, so the URL must be reachable from the server, not from your browser.
+    <span data-i18n="plugin.inference-endpoints:intro.models">OpenAI-compatible endpoints (Ollama, vLLM, LM Studio, llama.cpp, LiteLLM, OpenRouter, ...). Their models appear in the model picker under the endpoint name.</span>
+    <span data-i18n="plugin.inference-endpoints:intro.server">The server sends the requests, so the URL must be reachable from the server, not from your browser.</span>
   </p>
 
   <table>
     <thead>
-      <tr><th>Name</th><th>Base URL</th><th>Models</th><th>Key</th><th>Options</th><th></th></tr>
+      <tr>
+        <th data-i18n="plugin.inference-endpoints:columns.name">Name</th>
+        <th data-i18n="plugin.inference-endpoints:columns.base_url">Base URL</th>
+        <th data-i18n="plugin.inference-endpoints:columns.models">Models</th>
+        <th data-i18n="plugin.inference-endpoints:columns.key">Key</th>
+        <th data-i18n="plugin.inference-endpoints:columns.options">Options</th>
+        <th></th>
+      </tr>
     </thead>
     <tbody id="endpoints">
-      <tr><td colspan="6" class="empty">Loading...</td></tr>
+      <tr><td colspan="6" class="empty" data-i18n="plugin.inference-endpoints:list.loading">Loading...</td></tr>
     </tbody>
   </table>
 
-  <h3>Add endpoint</h3>
+  <h3 data-i18n="plugin.inference-endpoints:form.title">Add endpoint</h3>
   <form id="form" autocomplete="off">
     <div class="row">
       <div class="field">
-        <label for="name">Name</label>
-        <input type="text" id="name" required maxlength="80" placeholder="Ollama (local)">
+        <label for="name" data-i18n="plugin.inference-endpoints:form.name.label">Name</label>
+        <input type="text" id="name" required maxlength="80" placeholder="Ollama (local)" data-i18n-attr="placeholder=plugin.inference-endpoints:form.name.placeholder">
       </div>
       <div class="field" style="flex-basis: 320px">
-        <label for="base_url">Base URL</label>
+        <label for="base_url" data-i18n="plugin.inference-endpoints:form.base_url.label">Base URL</label>
         <input type="url" id="base_url" required placeholder="http://localhost:11434/v1">
-        <span class="hint">The part before <code>/chat/completions</code>; for Ollama it ends in <code>/v1</code>.</span>
+        <span class="hint" data-i18n="plugin.inference-endpoints:form.base_url.hint" data-i18n-code='{"path": "/chat/completions", "suffix": "/v1"}'>The part before <code>/chat/completions</code>; for Ollama it ends in <code>/v1</code>.</span>
       </div>
     </div>
     <div class="row">
       <div class="field">
-        <label for="key_mode">API key</label>
+        <label for="key_mode" data-i18n="plugin.inference-endpoints:form.key_mode.label">API key</label>
         <select id="key_mode">
-          <option value="none">No key</option>
-          <option value="shared">Shared key, used for all users</option>
-          <option value="user">Each user enters their own key</option>
+          <option value="none" data-i18n="plugin.inference-endpoints:form.key_mode.none">No key</option>
+          <option value="shared" data-i18n="plugin.inference-endpoints:form.key_mode.shared">Shared key, used for all users</option>
+          <option value="user" data-i18n="plugin.inference-endpoints:form.key_mode.user">Each user enters their own key</option>
         </select>
       </div>
       <div class="field" id="api_key_field">
-        <label for="api_key">Key</label>
+        <label for="api_key" data-i18n="plugin.inference-endpoints:form.api_key.label">Key</label>
         <input type="password" id="api_key" autocomplete="new-password">
         <span class="hint" id="api_key_hint"></span>
       </div>
     </div>
     <div class="row">
       <div class="field">
-        <label for="models">Models</label>
-        <input type="text" id="models" placeholder="e.g. llama3.2, qwen2.5vl:7b">
-        <span class="hint">Comma-separated model ids. Leave empty to offer all models the endpoint lists.</span>
+        <label for="models" data-i18n="plugin.inference-endpoints:form.models.label">Models</label>
+        <input type="text" id="models" placeholder="e.g. llama3.2, qwen2.5vl:7b" data-i18n-attr="placeholder=plugin.inference-endpoints:form.models.placeholder">
+        <span class="hint" data-i18n="plugin.inference-endpoints:form.models.hint">Comma-separated model ids. Leave empty to offer all models the endpoint lists.</span>
       </div>
       <div class="field narrow">
-        <label for="timeout">Timeout (s)</label>
+        <label for="timeout" data-i18n="plugin.inference-endpoints:form.timeout.label">Timeout (s)</label>
         <input type="number" id="timeout" min="10" max="3600" value="600">
       </div>
     </div>
     <div class="row">
-      <label class="check"><input type="checkbox" id="vision"> Models accept images (vision)</label>
-      <label class="check"><input type="checkbox" id="free"> Free: non-admin users may use these models</label>
+      <label class="check"><input type="checkbox" id="vision"> <span data-i18n="plugin.inference-endpoints:form.vision">Models accept images (vision)</span></label>
+      <label class="check"><input type="checkbox" id="free"> <span data-i18n="plugin.inference-endpoints:form.free">Free: non-admin users may use these models</span></label>
     </div>
     <div class="buttons">
-      <button type="button" class="secondary" id="test">Test connection</button>
-      <button type="submit" class="primary" id="add">Add endpoint</button>
+      <button type="button" class="secondary" id="test" data-i18n="plugin.inference-endpoints:form.test">Test connection</button>
+      <button type="submit" class="primary" id="add" data-i18n="plugin.inference-endpoints:form.add">Add endpoint</button>
     </div>
     <div id="status"></div>
   </form>
 
   <details>
-    <summary>Using a model on your own computer</summary>
-    <p>Requests go from the server to the endpoint. <code>localhost</code> therefore means the machine (or container) the editor runs on.</p>
+    <summary data-i18n="plugin.inference-endpoints:local.title">Using a model on your own computer</summary>
+    <p data-i18n="plugin.inference-endpoints:local.intro" data-i18n-code='{"localhost": "localhost"}'>Requests go from the server to the endpoint. <code>localhost</code> therefore means the machine (or container) the editor runs on.</p>
     <ul>
-      <li><b>Editor runs on your computer:</b> use <code>http://localhost:11434/v1</code>. If the editor runs in Docker, use <code>http://host.docker.internal:11434/v1</code> (on Linux, start the container with <code>--add-host=host.docker.internal:host-gateway</code> and let Ollama listen on all interfaces with <code>OLLAMA_HOST=0.0.0.0</code>).</li>
-      <li><b>Editor runs on a server:</b> the server cannot reach your computer's <code>localhost</code>. Make Ollama reachable from the server, e.g. through a VPN such as Tailscale (<code>http://my-laptop.tailnet-name.ts.net:11434/v1</code>), an SSH reverse tunnel (<code>ssh -R 11434:localhost:11434 server</code>, then <code>http://localhost:11434/v1</code>), or a tunnel service. Ollama has no authentication; protect a publicly reachable tunnel with a key and enter it here.</li>
-      <li>Browser CORS settings such as <code>OLLAMA_ORIGINS</code> are not needed, since the browser never calls the endpoint.</li>
+      <li><b data-i18n="plugin.inference-endpoints:local.same_machine.label">Editor runs on your computer:</b> <span data-i18n="plugin.inference-endpoints:local.same_machine.text" data-i18n-code='{"url": "http://localhost:11434/v1", "docker_url": "http://host.docker.internal:11434/v1", "add_host": "--add-host=host.docker.internal:host-gateway", "ollama_host": "OLLAMA_HOST=0.0.0.0"}'>use <code>http://localhost:11434/v1</code>. If the editor runs in Docker, use <code>http://host.docker.internal:11434/v1</code> (on Linux, start the container with <code>--add-host=host.docker.internal:host-gateway</code> and let Ollama listen on all interfaces with <code>OLLAMA_HOST=0.0.0.0</code>).</span></li>
+      <li><b data-i18n="plugin.inference-endpoints:local.server.label">Editor runs on a server:</b> <span data-i18n="plugin.inference-endpoints:local.server.text" data-i18n-code='{"localhost": "localhost", "tailscale_url": "http://my-laptop.tailnet-name.ts.net:11434/v1", "ssh": "ssh -R 11434:localhost:11434 server", "url": "http://localhost:11434/v1"}'>the server cannot reach your computer's <code>localhost</code>. Make Ollama reachable from the server, e.g. through a VPN such as Tailscale (<code>http://my-laptop.tailnet-name.ts.net:11434/v1</code>), an SSH reverse tunnel (<code>ssh -R 11434:localhost:11434 server</code>, then <code>http://localhost:11434/v1</code>), or a tunnel service. Ollama has no authentication; protect a publicly reachable tunnel with a key and enter it here.</span></li>
+      <li data-i18n="plugin.inference-endpoints:local.cors" data-i18n-code='{"origins": "OLLAMA_ORIGINS"}'>Browser CORS settings such as <code>OLLAMA_ORIGINS</code> are not needed, since the browser never calls the endpoint.</li>
     </ul>
   </details>
 
   <script>
     const BASE = '/api/plugins/inference-endpoints';
+    const NS = 'plugin.inference-endpoints:';
     const $ = (id) => document.getElementById(id);
+    const { t } = pteI18n;
 
     /** @param {string} text */
     function escapeHtml(text) {
       const div = document.createElement('div');
       div.textContent = text;
       return div.innerHTML;
+    }
+
+    /**
+     * Set the text of the elements marked with data-i18n and data-i18n-code: the message with its
+     * placeholders replaced by <code> elements with the given texts.
+     * @param {ParentNode} root
+     */
+    function renderCodeMessages(root) {
+      for (const element of root.querySelectorAll('[data-i18n][data-i18n-code]')) {
+        const codes = JSON.parse(element.getAttribute('data-i18n-code'));
+        const parts = t(element.getAttribute('data-i18n')).split(/(\{\{\w+\}\})/);
+        element.replaceChildren(...parts.map((part) => {
+          const name = /^\{\{(\w+)\}\}$/.exec(part)?.[1];
+          if (!name || !(name in codes)) return part;
+          const code = document.createElement('code');
+          code.textContent = codes[name];
+          return code;
+        }));
+      }
+    }
+
+    /**
+     * Call a route of the plugin; errors carry the message of the server in the user's locale.
+     * @param {string} path - Path below BASE
+     * @param {string} [method]
+     * @param {object} [body]
+     * @returns {Promise<any>}
+     */
+    function api(path, method = 'GET', body = null) {
+      return sandbox.callPluginApi(BASE + path, method, body);
     }
 
     /**
@@ -154,44 +193,49 @@
     function updateKeyField() {
       const mode = $('key_mode').value;
       $('api_key_field').style.display = mode === 'none' ? 'none' : '';
-      $('api_key_hint').textContent = mode === 'shared'
-        ? 'Stored encrypted on the server.'
-        : 'Optional, only used for "Test connection". Users enter their key under API Keys.';
+      $('api_key_hint').textContent = mode === 'shared' ? t(NS + 'form.api_key.hint_shared') : t(NS + 'form.api_key.hint_user');
     }
 
-    const KEY_LABELS = { none: 'none', shared: 'shared', user: 'per user' };
+    /**
+     * @param {string} keyMode
+     * @returns {string}
+     */
+    function keyLabel(keyMode) {
+      const labels = { none: t(NS + 'list.key.none'), shared: t(NS + 'list.key.shared'), user: t(NS + 'list.key.user') };
+      return labels[keyMode] ?? keyMode;
+    }
 
     async function load() {
       const tbody = $('endpoints');
       let endpoints;
       try {
-        endpoints = await sandbox.callPluginApi(`${BASE}/endpoints`, 'GET');
+        endpoints = await api('/endpoints');
       } catch (error) {
-        tbody.innerHTML = `<tr><td colspan="6" class="empty">Could not load the endpoints: ${escapeHtml(String(error.message || error))}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(t(NS + 'list.load_failed', { error: String(error.message || error) }))}</td></tr>`;
         return;
       }
       if (!endpoints.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty">No endpoints yet.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(t(NS + 'list.empty'))}</td></tr>`;
         return;
       }
       tbody.innerHTML = endpoints.map((e) => `
         <tr data-id="${escapeHtml(e.id)}">
           <td>${escapeHtml(e.name)}</td>
           <td class="url">${escapeHtml(e.base_url)}</td>
-          <td>${e.models.length ? e.models.map((m) => `<span class="tag">${escapeHtml(m)}</span>`).join('') : '<span class="hint">all listed</span>'}</td>
-          <td>${KEY_LABELS[e.key_mode]}${e.key_mode === 'shared' && !e.has_key ? ' <b>(missing)</b>' : ''}</td>
-          <td>${[e.vision ? 'vision' : '', e.free ? 'free' : '', `${e.timeout}s`].filter(Boolean).join(', ')}</td>
+          <td>${e.models.length ? e.models.map((m) => `<span class="tag">${escapeHtml(m)}</span>`).join('') : `<span class="hint">${escapeHtml(t(NS + 'list.all_models'))}</span>`}</td>
+          <td>${escapeHtml(keyLabel(e.key_mode))}${e.key_mode === 'shared' && !e.has_key ? ` <b>${escapeHtml(t(NS + 'list.key.missing'))}</b>` : ''}</td>
+          <td>${escapeHtml([e.vision ? t(NS + 'list.options.vision') : '', e.free ? t(NS + 'list.options.free') : '', t(NS + 'list.options.timeout', { seconds: e.timeout })].filter(Boolean).join(', '))}</td>
           <td class="actions">
-            <button type="button" class="secondary" data-action="test">Test</button>
-            <button type="button" class="danger" data-action="delete">Delete</button>
+            <button type="button" class="secondary" data-action="test">${escapeHtml(t(NS + 'list.test'))}</button>
+            <button type="button" class="danger" data-action="delete">${escapeHtml(t(NS + 'list.delete'))}</button>
           </td>
         </tr>`).join('');
     }
 
-    /** @param {{ok: boolean, message: string, models: string[]}} result */
+    /** @param {{ok: boolean, message: string, detail?: object|null, models: string[]}} result */
     function testMessage(result) {
-      const models = result.models.length ? `\nModels: ${result.models.join(', ')}` : '';
-      return `${result.message}${models}`;
+      const message = result.detail ? pteI18n.translateServerMessage(result.detail) : result.message;
+      return result.models.length ? t(NS + 'test.with_models', { message, models: result.models.join(', ') }) : message;
     }
 
     $('endpoints').addEventListener('click', async (event) => {
@@ -201,24 +245,24 @@
       const id = row.dataset.id;
       const name = row.cells[0].textContent;
       if (button.dataset.action === 'delete') {
-        if (!await pteDialog.confirm(`Delete the endpoint "${name}"? Its models will no longer be available.`, 'Delete endpoint', { okLabel: 'Delete', danger: true })) return;
+        if (!await pteDialog.confirm(t(NS + 'delete.confirm', { name }), t(NS + 'delete.title'), { okLabel: t(NS + 'list.delete'), danger: true })) return;
         button.disabled = true;
         try {
-          await sandbox.callPluginApi(`${BASE}/endpoints/${encodeURIComponent(id)}`, 'DELETE');
-          sandbox.notify(`Endpoint "${name}" deleted`, 'success', 'check-circle');
+          await api(`/endpoints/${encodeURIComponent(id)}`, 'DELETE');
+          sandbox.notify(t(NS + 'delete.done', { name }), 'success', 'check-circle');
           await load();
         } catch (error) {
           button.disabled = false;
-          showStatus(`Could not delete "${name}": ${error.message || error}`, 'error');
+          showStatus(t(NS + 'delete.failed', { name, error: String(error.message || error) }), 'error');
         }
       } else if (button.dataset.action === 'test') {
         button.disabled = true;
-        showStatus(`Testing "${name}"...`, '');
+        showStatus(t(NS + 'test.testing_endpoint', { name }), '');
         try {
-          const result = await sandbox.callPluginApi(`${BASE}/endpoints/${encodeURIComponent(id)}/test`, 'POST');
-          showStatus(`${name}: ${testMessage(result)}`, result.ok ? 'ok' : 'error');
+          const result = await api(`/endpoints/${encodeURIComponent(id)}/test`, 'POST');
+          showStatus(t(NS + 'test.result', { name, message: testMessage(result) }), result.ok ? 'ok' : 'error');
         } catch (error) {
-          showStatus(`${name}: ${error.message || error}`, 'error');
+          showStatus(t(NS + 'test.result', { name, message: String(error.message || error) }), 'error');
         } finally {
           button.disabled = false;
         }
@@ -227,9 +271,9 @@
 
     /** @returns {string|null} An error message, or null if the form is complete */
     function validate(data) {
-      if (!data.name) return 'Enter a name';
-      if (!/^https?:\/\/[^/]/.test(data.base_url)) return 'Enter a base URL starting with http:// or https://';
-      if (data.key_mode === 'shared' && !data.api_key) return 'Enter the shared key';
+      if (!data.name) return t(NS + 'validation.name');
+      if (!/^https?:\/\/[^/]/.test(data.base_url)) return t(NS + 'validation.base_url');
+      if (data.key_mode === 'shared' && !data.api_key) return t(NS + 'validation.shared_key');
       return null;
     }
 
@@ -238,9 +282,9 @@
       const problem = validate({ ...data, key_mode: 'none' });
       if (problem) return showStatus(problem, 'error');
       $('test').disabled = true;
-      showStatus('Testing...', '');
+      showStatus(t(NS + 'test.testing'), '');
       try {
-        const result = await sandbox.callPluginApi(`${BASE}/test`, 'POST', data);
+        const result = await api('/test', 'POST', data);
         showStatus(testMessage(result), result.ok ? 'ok' : 'error');
       } catch (error) {
         showStatus(String(error.message || error), 'error');
@@ -257,10 +301,10 @@
       if (data.key_mode !== 'shared') data.api_key = null;
       $('add').disabled = true;
       try {
-        const endpoint = await sandbox.callPluginApi(`${BASE}/endpoints`, 'POST', data);
+        const endpoint = await api('/endpoints', 'POST', data);
         $('form').reset();
         updateKeyField();
-        showStatus(`Endpoint "${endpoint.name}" added. Its models are now in the model picker.`, 'ok');
+        showStatus(t(NS + 'form.added', { name: endpoint.name }), 'ok');
         await load();
       } catch (error) {
         showStatus(String(error.message || error), 'error');
@@ -269,9 +313,12 @@
       }
     });
 
-    $('key_mode').addEventListener('change', updateKeyField);
-    updateKeyField();
-    load();
+    pteI18n.ready.then(() => {
+      renderCodeMessages(document);
+      $('key_mode').addEventListener('change', updateKeyField);
+      updateKeyField();
+      load();
+    });
   </script>
 </body>
 </html>

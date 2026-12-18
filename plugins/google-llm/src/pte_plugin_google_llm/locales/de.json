@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "name": "Google Gemini",
+    "description": "Registriert die Gemini-API von Google als Anbieter für LLM-Inferenz"
+  },
+  "secret": {
+    "label": "Google Gemini",
+    "description": "Wird für Gemini-Modelle in der Modellauswahl verwendet."
+  },
+  "manual": {
+    "google-gemini": {
+      "title": "Google Gemini",
+      "description": "Verwenden Sie die Gemini-Modelle mit Ihrem eigenen Google-API-Schlüssel."
+    }
+  }
+}

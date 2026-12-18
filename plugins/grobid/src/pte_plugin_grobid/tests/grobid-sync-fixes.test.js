@@ -6,11 +6,15 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+import { coreImport } from '../../../../../scripts/core.js';
 
 // Stub the browser-only base class before the dynamic import below.
 global.FrontendExtensionPlugin = class {};
 
-const { diffTokens, joinTokens, linePages, withPages, pendingPageMessage, code } = await import('../extensions/grobid-sync.js');
+const { setTranslator, diffTokens, joinTokens, linePages, withPages, pendingPageMessage, code } = await import('../extensions/grobid-sync.js');
+
+// The messages in English (scripts/english-catalogs.js loads the catalogs)
+setTranslator((await coreImport('app/src/modules/i18n.js')).t);
 
 /**
  * Whitespace-separated tokens of a text with their positions (enough for these tests).

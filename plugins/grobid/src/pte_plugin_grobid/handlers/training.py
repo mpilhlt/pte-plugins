@@ -11,6 +11,7 @@ from requests.exceptions import ConnectionError, RequestException, RetryError  #
 
 from fastapi_app.plugin_api import get_settings
 from fastapi_app.lib.extraction import get_retry_session
+from pte_plugin_grobid.errors import GrobidUserError
 from pte_plugin_grobid.handlers.base import GrobidHandler
 from pte_plugin_grobid.config import get_grobid_extraction_timeout, get_supported_variants, get_variant_content_locations
 
@@ -223,7 +224,7 @@ class TrainingHandler(GrobidHandler):
             logger.error(f"GROBID request failed: {reason}")
             parsed_url = urlparse(grobid_server_url)
             hostname = parsed_url.netloc or parsed_url.path
-            raise RuntimeError(f"GROBID request to {hostname} failed: {reason}") from None
+            raise GrobidUserError("plugin.grobid:errors.request_failed", host=hostname, reason=reason) from None
 
         # Save ZIP file
         zip_path = temp_dir / "training.zip"

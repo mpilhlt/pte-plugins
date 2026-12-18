@@ -16,6 +16,32 @@
  * @import { PluginContext } from '../../../../app/src/modules/plugin-context.js'
  */
 
+/**
+ * Translates a message; set to the i18n module's `t()` when the extension starts (see
+ * `setTranslator()`). Until then (e.g. in tests without i18n), the key itself.
+ * @type {(key: string, params?: Record<string, unknown>) => string}
+ */
+let translate = key => key;
+
+/**
+ * Sets the function that translates the messages, the i18n module's `t()`; also used by the
+ * functions of this module, which cannot reach the extension's dependencies.
+ * @param {(key: string, params?: Record<string, unknown>) => string} fn
+ */
+export function setTranslator(fn) {
+  translate = fn;
+}
+
+/**
+ * A message in the active locale.
+ * @param {string} key - `plugin.auto-annotation:<key>`
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+function t(key, params) {
+  return translate(key, params);
+}
+
 /** Roles that may run model tests. */
 const PROBE_ROLES = ['reviewer', 'admin'];
 
@@ -27,9 +53,18 @@ const PAGE_BATCH_SIZES = ['pages:1', 'pages:2', 'pages:4', 'pages:8', 'pages:all
 
 /** Output modes offered in the form. */
 const OUTPUT_MODES = [
-  { value: 'all', label: 'all units', checked: true },
-  { value: 'changed', label: 'changed units only', checked: false },
+  { value: 'all', checked: true },
+  { value: 'changed', checked: false },
 ];
+
+/**
+ * The label of an output mode.
+ * @param {string} mode
+ * @returns {string}
+ */
+function modeLabel(mode) {
+  return mode === 'all' ? t('plugin.auto-annotation:model_test.form.mode_all') : t('plugin.auto-annotation:model_test.form.mode_changed');
+}
 
 /** Default retries of a request after a provider overload (as RetryPolicy in correction.py). */
 const DEFAULT_RETRIES = 4;
@@ -68,6 +103,7 @@ const BATCH_SPEC = /^((units|pages|chars):[1-9]\d*|(units|pages):all)$/;
  * @property {number} current_run
  * @property {string|null} current
  * @property {string|null} error
+ * @property {{code: string, params?: Record<string, unknown>, message: string}|null} [error_detail] - `error` with a message code
  * @property {string} model_label
  * @property {string|null} doc_label
  * @typedef {{run_id: string, planned_runs: number, units: number, reference_is_gold: boolean, input_stable_id: string}} ProbeStartResult
@@ -110,7 +146,7 @@ export function inputChoices(fileData, stableId) {
   if (!found) return [];
   return (found.doc.artifacts ?? [])
     .filter(a => a.id !== stableId && a.variant === found.artifact.variant)
-    .map(a => ({ id: a.id, label: `${a.label || a.id}${a.is_gold_standard ? ' (gold)' : ''}` }));
+    .map(a => ({ id: a.id, label: a.is_gold_standard ? t('plugin.auto-annotation:gold_version', { label: a.label || a.id }) : a.label || a.id }));
 }
 
 /**
@@ -123,7 +159,7 @@ export function inputChoices(fileData, stableId) {
 export function parseBatchSpecs(checked, extra) {
   const specs = [...checked];
   for (const item of (extra ?? '').split(',').map(s => s.trim()).filter(Boolean)) {
-    if (!BATCH_SPEC.test(item)) throw new Error(`"${item}" is not a batch size; use units:N, pages:N, pages:all or chars:N`);
+    if (!BATCH_SPEC.test(item)) throw new Error(t('plugin.auto-annotation:model_test.form.invalid_batch', { batch: item }));
     specs.push(item);
   }
   return [...new Set(specs)];
@@ -161,9 +197,9 @@ export function startRequest(values, referenceStableId, docLabel) {
  * @returns {string}
  */
 export function progressLabel(status) {
-  const subject = `Testing ${status.model_label}${status.doc_label ? ` on "${status.doc_label}"` : ''}`;
-  if (!status.current) return `${subject}…`;
-  return `${subject}: run ${status.current_run} of ${status.planned_runs} (${status.current})`;
+  const params = { model: status.model_label, document: status.doc_label, run: status.current_run, runs: status.planned_runs, current: status.current };
+  if (!status.current) return status.doc_label ? t('plugin.auto-annotation:model_test.progress.testing_document', params) : t('plugin.auto-annotation:model_test.progress.testing', params);
+  return status.doc_label ? t('plugin.auto-annotation:model_test.progress.run_document', params) : t('plugin.auto-annotation:model_test.progress.run', params);
 }
 
 /**
@@ -189,7 +225,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'auto-annotation-model-test', deps: ['tools', 'inference-settings', 'xmleditor'], lazyDeps: ['acl-utils', 'backend-plugins', 'client', 'dialog', 'progress', 'sl-utils', 'tei-utils'] });
+    super(context, { name: 'auto-annotation-model-test', deps: ['tools', 'inference-settings', 'xmleditor', 'i18n'], lazyDeps: ['acl-utils', 'backend-plugins', 'client', 'dialog', 'progress', 'sl-utils', 'tei-utils'] });
     /** @type {HTMLElement|undefined} */
     this._testItem = undefined;
     /** @type {HTMLElement|undefined} */
@@ -207,11 +243,12 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
    * @returns {Promise<void>}
    */
   async start() {
+    setTranslator(this.getDependency('i18n').t);
     const test = document.createElement('sl-menu-item');
-    test.textContent = 'Test model with current document';
+    test.textContent = t('plugin.auto-annotation:model_test.menu.test');
     test.addEventListener('click', () => { this.testModel(); });
     const results = document.createElement('sl-menu-item');
-    results.textContent = 'Model test results';
+    results.textContent = t('plugin.auto-annotation:model_test.menu.results');
     results.addEventListener('click', () => { this.showResults(null); });
     this._testItem = test;
     this._resultsItem = results;
@@ -261,12 +298,12 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
    */
   _disabledReason() {
     const tree = this.getDependency('xmleditor').getXmlTree();
-    if (!this.state?.xml || !tree) return 'Requires an open document.';
+    if (!this.state?.xml || !tree) return t('plugin.auto-annotation:disabled.no_document');
     const guides = this.getDependency('tei-utils').getEditorialDeclGuides(tree);
     if (!guides.some(g => g.refs.some(r => r.subtype === 'machine'))) {
-      return 'Requires a document whose editorialDecl has machine-readable annotation rules (a ref with subtype="machine").';
+      return t('plugin.auto-annotation:disabled.no_rules');
     }
-    if (!this.getDependency('inference-settings').getModels().length) return 'No model is available. Configure a provider in AI tools → Model.';
+    if (!this.getDependency('inference-settings').getModels().length) return t('plugin.auto-annotation:disabled.no_models');
     return '';
   }
 
@@ -312,8 +349,8 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
     const docLabel = found ? documentLabel(found.doc) : '';
     if (!found?.artifact.is_gold_standard) {
       const go = await dialog.confirm(
-        'The current version is not a gold version. The model\'s corrections will be scored against annotations that may contain errors, so the scores may be misleading. Test the model anyway?',
-        'Test model with current document',
+        escapeHtml(t('plugin.auto-annotation:model_test.not_gold')),
+        t('plugin.auto-annotation:model_test.title'),
         'warning'
       );
       if (!go) return;
@@ -325,11 +362,11 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
     try {
       started = /** @type {ProbeStartResult} */ (await this.callPluginApi('/api/plugins/auto-annotation/probe/start', 'POST', startRequest(values, referenceId, docLabel)));
     } catch (err) {
-      dialog.error(`The model test could not be started: ${escapeHtml(err.message)}`);
+      dialog.error(escapeHtml(t('plugin.auto-annotation:model_test.start_failed', { error: err.message })));
       return;
     }
     this.getDependency('sl-utils').notify(
-      `The model test of ${values.modelLabel} has started (${started.planned_runs} runs on ${started.units} units). Its progress is shown at the bottom left.`,
+      t('plugin.auto-annotation:model_test.started', { model: values.modelLabel, runs: started.planned_runs, units: started.units }),
       'primary', 'info-circle'
     );
     this.track({
@@ -364,7 +401,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
       label: progressLabel(job), value: progressValue(job), cancellable: true, minimized: true,
       onCancel: () => {
         this.callPluginApi('/api/plugins/auto-annotation/probe/cancel', 'POST', { run_id: job.run_id })
-          .catch(err => dialog.error(`The model test could not be cancelled: ${escapeHtml(err.message)}`));
+          .catch(err => dialog.error(escapeHtml(t('plugin.auto-annotation:model_test.cancel_failed', { error: err.message }))));
       },
     });
     let status = job;
@@ -377,7 +414,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
           failures = 0;
         } catch (err) {
           if (++failures >= MAX_POLL_FAILURES) {
-            dialog.error(`The progress of the model test cannot be followed: ${escapeHtml(err.message)}. Its results will be listed in Tools → Model test results.`);
+            dialog.error(escapeHtml(t('plugin.auto-annotation:model_test.follow_failed', { error: err.message })));
             return;
           }
           continue;
@@ -388,13 +425,18 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
     } finally {
       progress.hide(progressId);
     }
-    const kept = status.finished_runs > 0 ? ` The results of the ${status.finished_runs} finished run(s) are kept; see Tools → Model test results.` : '';
     if (status.state === 'failed' || status.state === 'interrupted') {
-      dialog.error(`The model test of ${escapeHtml(status.model_label)} ${status.state === 'failed' ? 'failed' : 'was interrupted'}: ${escapeHtml(status.error ?? 'unknown error')}.${kept}`);
+      const error = status.error_detail ? this.getDependency('i18n').translateServerMessage(status.error_detail) : status.error;
+      const params = { model: status.model_label, error: error || t('plugin.auto-annotation:unknown_error'), n: status.finished_runs };
+      const kept = status.finished_runs > 0;
+      const message = status.state === 'failed'
+        ? (kept ? t('plugin.auto-annotation:model_test.failed_kept', params) : t('plugin.auto-annotation:model_test.failed', params))
+        : (kept ? t('plugin.auto-annotation:model_test.interrupted_kept', params) : t('plugin.auto-annotation:model_test.interrupted', params));
+      dialog.error(escapeHtml(message));
       return;
     }
     if (status.state === 'cancelled' && status.finished_runs === 0) {
-      this.getDependency('sl-utils').notify('The model test was cancelled before a run finished.', 'warning', 'exclamation-triangle');
+      this.getDependency('sl-utils').notify(t('plugin.auto-annotation:model_test.cancelled'), 'warning', 'exclamation-triangle');
       return;
     }
     await this.showResults(job.run_id);
@@ -434,7 +476,6 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
    */
   openForm(inputs, paged = false) {
     const sizes = paged ? PAGE_BATCH_SIZES : BATCH_SIZES;
-    const unitName = paged ? 'pages' : 'units';
     const settings = this.getDependency('inference-settings');
     /** @type {ModelChoice[]} */
     const models = settings.getModels();
@@ -442,7 +483,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
     const selected = Math.max(0, models.findIndex(m => preferred && m.providerId === preferred.providerId && m.modelId === preferred.modelId));
 
     const form = document.createElement('sl-dialog');
-    form.label = 'Test model with current document';
+    form.label = t('plugin.auto-annotation:model_test.title');
     form.dataset.testId = 'auto-annotation-model-test-dialog';
     form.style.setProperty('--width', '36rem');
     form.innerHTML = `
@@ -456,42 +497,42 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
         .mt-error { color: var(--sl-color-danger-600); }
       </style>
       <div class="mt-form">
-        <sl-select name="model" label="Model" value="${selected}" hoist>
+        <sl-select name="model" label="${escapeHtml(t('plugin.auto-annotation:model_test.form.model'))}" value="${selected}" hoist>
           ${models.map((m, i) => `<sl-option value="${i}">${escapeHtml(m.label)}</sl-option>`).join('')}
         </sl-select>
         <div>
-          <div class="mt-group-label">Batch sizes (${paged ? 'pages' : 'review units'} per request)</div>
+          <div class="mt-group-label">${escapeHtml(paged ? t('plugin.auto-annotation:model_test.form.batch_sizes_pages') : t('plugin.auto-annotation:model_test.form.batch_sizes_units'))}</div>
           <div class="mt-checks">
             ${sizes.map(b => `<sl-checkbox name="batch" value="${b}" checked>${b.split(':')[1]}</sl-checkbox>`).join('')}
           </div>
-          <sl-input name="extraBatches" size="small" placeholder="More sizes, e.g. ${paged ? 'pages:16, chars:20000' : 'units:64, chars:4000'}" style="margin-top: 0.4rem"></sl-input>
+          <sl-input name="extraBatches" size="small" placeholder="${escapeHtml(t('plugin.auto-annotation:model_test.form.more_sizes', { example: paged ? 'pages:16, chars:20000' : 'units:64, chars:4000' }))}" style="margin-top: 0.4rem"></sl-input>
         </div>
         <div>
-          <div class="mt-group-label">Output modes</div>
+          <div class="mt-group-label">${escapeHtml(t('plugin.auto-annotation:model_test.form.modes'))}</div>
           <div class="mt-checks">
-            ${OUTPUT_MODES.map(m => `<sl-checkbox name="mode" value="${m.value}" ${m.checked ? 'checked' : ''}>${m.label}</sl-checkbox>`).join('')}
+            ${OUTPUT_MODES.map(m => `<sl-checkbox name="mode" value="${m.value}" ${m.checked ? 'checked' : ''}>${escapeHtml(modeLabel(m.value))}</sl-checkbox>`).join('')}
           </div>
         </div>
         <div class="mt-row">
-          <sl-input name="repeats" type="number" label="Repetitions" value="1" min="1" max="10"></sl-input>
-          <sl-input name="concurrency" type="number" label="In parallel" value="1" min="1" max="8"></sl-input>
-          <sl-input name="retries" type="number" label="Retries" value="${DEFAULT_RETRIES}" min="0" max="10"></sl-input>
-          <sl-input name="temperature" type="number" label="Temperature" value="0" min="0" max="2" step="0.1"></sl-input>
+          <sl-input name="repeats" type="number" label="${escapeHtml(t('plugin.auto-annotation:model_test.form.repeats'))}" value="1" min="1" max="10"></sl-input>
+          <sl-input name="concurrency" type="number" label="${escapeHtml(t('plugin.auto-annotation:model_test.form.concurrency'))}" value="1" min="1" max="8"></sl-input>
+          <sl-input name="retries" type="number" label="${escapeHtml(t('plugin.auto-annotation:model_test.form.retries'))}" value="${DEFAULT_RETRIES}" min="0" max="10"></sl-input>
+          <sl-input name="temperature" type="number" label="${escapeHtml(t('plugin.auto-annotation:model_test.form.temperature'))}" value="0" min="0" max="2" step="0.1"></sl-input>
         </div>
         <div class="mt-row">
-          <sl-input name="maxUnits" type="number" label="Only the first ${unitName}" placeholder="all" min="1" help-text="For a quick test"></sl-input>
-          <sl-select name="input" label="Version to correct" value="auto" hoist style="flex: 2 1 12rem"
-            help-text="Automatic: the extraction the current version derives from, else the earliest extraction">
-            <sl-option value="auto">Automatic</sl-option>
+          <sl-input name="maxUnits" type="number" label="${escapeHtml(paged ? t('plugin.auto-annotation:model_test.form.max_pages') : t('plugin.auto-annotation:model_test.form.max_units'))}" placeholder="${escapeHtml(t('plugin.auto-annotation:model_test.form.max_all'))}" min="1" help-text="${escapeHtml(t('plugin.auto-annotation:model_test.form.max_help'))}"></sl-input>
+          <sl-select name="input" label="${escapeHtml(t('plugin.auto-annotation:model_test.form.input'))}" value="auto" hoist style="flex: 2 1 12rem"
+            help-text="${escapeHtml(t('plugin.auto-annotation:model_test.form.input_help'))}">
+            <sl-option value="auto">${escapeHtml(t('plugin.auto-annotation:model_test.form.input_auto'))}</sl-option>
             ${inputs.map((v, i) => `<sl-option value="v${i}">${escapeHtml(v.label)}</sl-option>`).join('')}
           </sl-select>
         </div>
-        <sl-checkbox name="forceBusy">Start even if the model is reported as busy</sl-checkbox>
+        <sl-checkbox name="forceBusy">${escapeHtml(t('plugin.auto-annotation:model_test.form.force_busy'))}</sl-checkbox>
         <div class="mt-estimate" data-name="estimate"></div>
         <div class="mt-error" data-name="error"></div>
       </div>
-      <sl-button slot="footer" data-name="cancel">Cancel</sl-button>
-      <sl-button slot="footer" variant="primary" data-name="start">Start test</sl-button>
+      <sl-button slot="footer" data-name="cancel">${escapeHtml(t('plugin.auto-annotation:cancel'))}</sl-button>
+      <sl-button slot="footer" variant="primary" data-name="start">${escapeHtml(t('plugin.auto-annotation:model_test.form.start'))}</sl-button>
     `;
     document.body.appendChild(form);
 
@@ -510,7 +551,7 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
       let batches = 0;
       try { batches = parseBatchSpecs(checkedValues('batch'), field('extraBatches').value).length; } catch { batches = checkedValues('batch').length; }
       const runs = batches * checkedValues('mode').length * Math.max(1, numberValue('repeats', 1));
-      estimate.textContent = `${runs} run(s); each run sends all ${unitName} of the document to the model once.`;
+      estimate.textContent = paged ? t('plugin.auto-annotation:model_test.form.estimate_pages', { n: runs }) : t('plugin.auto-annotation:model_test.form.estimate_units', { n: runs });
     };
     form.addEventListener('sl-change', updateEstimate);
     form.addEventListener('sl-input', updateEstimate);
@@ -524,10 +565,10 @@ export default class AutoAnnotationModelTestExtension extends FrontendExtensionP
         try {
           const batches = parseBatchSpecs(checkedValues('batch'), field('extraBatches').value);
           const modes = checkedValues('mode');
-          if (!batches.length) throw new Error('Choose at least one batch size.');
-          if (!modes.length) throw new Error('Choose at least one output mode.');
+          if (!batches.length) throw new Error(t('plugin.auto-annotation:model_test.form.no_batch'));
+          if (!modes.length) throw new Error(t('plugin.auto-annotation:model_test.form.no_mode'));
           const model = models[Number(field('model').value)];
-          if (!model) throw new Error('Choose a model.');
+          if (!model) throw new Error(t('plugin.auto-annotation:model_test.form.no_model'));
           const inputValue = String(field('input').value);
           result = {
             providerId: model.providerId, modelId: model.modelId, modelLabel: model.label, batches, modes,

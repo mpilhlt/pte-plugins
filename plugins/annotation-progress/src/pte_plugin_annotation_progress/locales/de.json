@@ -1,0 +1,72 @@
+{
+ "metadata": {
+  "name": "Annotationsfortschritt",
+  "description": "Den Annotationsfortschritt in der aktuellen Sammlung anzeigen"
+ },
+ "endpoints": {
+  "show_progress": {
+   "label": "Annotationsfortschritt",
+   "description": "Übersicht der Annotationen der aktuellen Sammlung anzeigen"
+  }
+ },
+ "select_collection": "Bitte wählen Sie zuerst eine Sammlung aus.",
+ "select_variant": "Bitte wählen Sie eine bestimmte Variante aus, bevor Sie den Bericht zum Annotationsfortschritt erstellen.",
+ "access_denied": "Kein Zugriff auf die Sammlung",
+ "title": "Annotationsfortschritt – {{collection}}",
+ "title_no_variant": "Annotationsfortschritt – {{collection}} (ohne Variante)",
+ "title_variant": "Annotationsfortschritt – {{collection}} ({{variant}})",
+ "columns": {
+  "document": "Dokument",
+  "document_id": "Dokument-ID",
+  "history": "Versionsverlauf",
+  "last_change": "Letzte Änderung",
+  "last_annotator": "Letzter Annotator",
+  "status": "Status",
+  "date": "Datum"
+ },
+ "no_annotations": "Keine Annotationen",
+ "history": {
+  "show": "(Verlauf anzeigen)",
+  "hide": "(Verlauf ausblenden)"
+ },
+ "status": {
+  "extraction": "Extraktion",
+  "unfinished": "Unfertig",
+  "draft": "Entwurf",
+  "checked": "Kontrolliert",
+  "in-review": "In Prüfung",
+  "approved": "Freigegeben",
+  "candidate": "Kandidat",
+  "published": "Veröffentlicht",
+  "none": "ohne Status"
+ },
+ "summary": {
+  "total_documents": "Dokumente insgesamt",
+  "total_progress": "Gesamtfortschritt",
+  "total_annotations": "Annotationen insgesamt",
+  "distribution": "Verteilung nach Status im Prüfablauf",
+  "hint": "(Klicken Sie auf ein Etikett, um seine Dokumente aus- oder einzublenden)",
+  "badge_title": "Klicken, um diese Dokumente aus- oder einzublenden",
+  "no_data": "Keine Daten"
+ },
+ "share": {
+  "button": "Link teilen",
+  "tooltip": "Einen Link kopieren, der diese Ansicht öffnet",
+  "copied": "Link in die Zwischenablage kopiert",
+  "prompt": "Kopieren Sie diesen Link:"
+ },
+ "dashboard": {
+  "title": "Annotationsfortschritt ({{status}} oder später)",
+  "project_percentage": "{{percentage}} % {{status}}",
+  "ring_label": "{{collection}}, {{variant}}",
+  "ring_tooltip": "{{variant}}: {{done}} / {{total}} {{status}} ({{percentage}} %)",
+  "documents_one": "{{count}} Dok.",
+  "documents_other": "{{count}} Dok."
+ },
+ "manual": {
+  "annotation-progress": {
+   "title": "Den Annotationsfortschritt verfolgen",
+   "description": "Sehen Sie, welche Dokumente einer Sammlung fertig sind und wer zuletzt daran gearbeitet hat, und teilen Sie die Ansicht."
+  }
+ }
+}

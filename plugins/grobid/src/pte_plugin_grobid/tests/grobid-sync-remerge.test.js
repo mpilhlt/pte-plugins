@@ -7,6 +7,9 @@
 
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert';
+import { coreImport } from '../../../../../scripts/core.js';
+
+const i18n = await coreImport('app/src/modules/i18n.js');
 
 /** @type {Record<string, object>} */
 let dependencies = {};
@@ -48,6 +51,7 @@ async function setup(xml) {
   /** @type {(view: object) => object[]} */
   let lint = () => [];
   dependencies = {
+    i18n,
     xmleditor: {
       /** @param {(view: object) => object[]} fn */
       registerLintSource: fn => { lint = fn; },

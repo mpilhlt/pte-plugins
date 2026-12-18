@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "name": "Anthropic Claude",
+    "description": "Registriert die Claude-API von Anthropic als Anbieter für LLM-Inferenz"
+  },
+  "secret": {
+    "label": "Anthropic Claude",
+    "description": "Wird für Claude-Modelle in der Modellauswahl und für Funktionen verwendet, die mit Claude arbeiten."
+  },
+  "manual": {
+    "anthropic-claude": {
+      "title": "Anthropic Claude",
+      "description": "Verwenden Sie die Claude-Modelle mit Ihrem eigenen Anthropic-API-Schlüssel."
+    }
+  }
+}

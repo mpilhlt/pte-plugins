@@ -8,6 +8,18 @@
     'use strict';
 
     /**
+     * The message of a key in the page's locale (`window.pteI18n` of the sandbox client); the key
+     * itself where the page has no translations (unit tests).
+     *
+     * @param {string} key
+     * @param {Record<string, any>} [params]
+     * @returns {string}
+     */
+    function t(key, params) {
+        return typeof window !== 'undefined' && window.pteI18n ? window.pteI18n.t(key, params) : key;
+    }
+
+    /**
      * Extract line number from data-line attribute in XML content
      *
      * @param {string} content - XML line content
@@ -337,7 +349,7 @@
         function addClickHandler(lineDiv, stableId, lineNumber) {
             lineDiv.addEventListener('click', async () => {
                 if (!window.sandbox) {
-                    await window.pteDialog.alert('Sandbox API not available - open this page via plugin', 'Error');
+                    await window.pteDialog.alert(t('plugin.iaa-analyzer:diff.no_sandbox'), t('plugin.iaa-analyzer:diff.error'));
                     return;
                 }
 
@@ -345,12 +357,12 @@
                     await window.sandbox.openDocumentAtLine(stableId, lineNumber, 0);
                 } catch (error) {
                     console.error('Failed to open document:', error);
-                    await window.pteDialog.alert('Failed to open document: ' + error.message, 'Error');
+                    await window.pteDialog.alert(t('plugin.iaa-analyzer:diff.open_failed', { error: error.message }), t('plugin.iaa-analyzer:diff.error'));
                 }
             });
 
             // Add title attribute for hint
-            lineDiv.title = 'Click to open document at line ' + lineNumber;
+            lineDiv.title = t('plugin.iaa-analyzer:diff.open_at_line', { line: lineNumber });
         }
 
         /**
@@ -373,13 +385,15 @@
             // Render summary
             const summary = document.getElementById('summary');
             if (diffBlocks.length === 0) {
-                summary.textContent = 'No differences found.';
-                document.getElementById('diffResults').innerHTML =
-                    '<div class="empty-message">The documents are identical.</div>';
+                summary.textContent = t('plugin.iaa-analyzer:diff.none');
+                const empty = document.createElement('div');
+                empty.className = 'empty-message';
+                empty.textContent = t('plugin.iaa-analyzer:diff.identical');
+                document.getElementById('diffResults').replaceChildren(empty);
                 return;
             }
 
-            summary.textContent = `Found ${diffBlocks.length} difference block(s)`;
+            summary.textContent = t('plugin.iaa-analyzer:diff.found', { count: diffBlocks.length });
 
             // Render diff blocks
             const resultsContainer = document.getElementById('diffResults');
@@ -391,9 +405,9 @@
                 header.className = 'diff-block-header';
                 // Show line numbers only if they're not empty strings
                 if (block.startLine1 !== '' && block.startLine2 !== '') {
-                    header.textContent = `Difference #${idx + 1} - Lines ${block.startLine1} ↔ ${block.startLine2}`;
+                    header.textContent = t('plugin.iaa-analyzer:diff.block_lines', { number: idx + 1, line1: block.startLine1, line2: block.startLine2 });
                 } else {
-                    header.textContent = `Difference #${idx + 1}`;
+                    header.textContent = t('plugin.iaa-analyzer:diff.block', { number: idx + 1 });
                 }
                 blockDiv.appendChild(header);
 

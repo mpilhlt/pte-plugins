@@ -18,7 +18,7 @@ The library's read router is deliberately not mounted: it returns API keys.
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
 from mpcdf_llm.manager import ProvisioningManager
 from mpcdf_llm.presets import Preset
@@ -26,6 +26,7 @@ from mpcdf_llm.storage import FileStateStore
 from mpcdf_llm.web import admin_router
 from pydantic import BaseModel, ValidationError
 
+from fastapi_app.lib.i18n.messages import user_error
 from fastapi_app.lib.permissions.acl_utils import user_is_admin
 from fastapi_app.lib.plugins.plugin_tools import load_plugin_html
 from fastapi_app.lib.secrets import get_secret_store
@@ -42,7 +43,7 @@ router = APIRouter(prefix=BASE, tags=[PLUGIN_ID])
 def _catalog_writes_for_admins(request: Request, user: dict[str, Any] = Depends(require_authenticated_user)) -> None:
     """Presets are an installation-wide catalog: only admins change it."""
     if request.method in ("PUT", "DELETE") and request.url.path.startswith(f"{BASE}/my/presets/") and not user_is_admin(user):
-        raise HTTPException(status_code=403, detail="Only administrators can change the presets")
+        raise user_error(403, "plugin.mpcdf-llm:errors.admins_only")
 
 
 router.include_router(
@@ -57,7 +58,7 @@ async def _own_manager(user: dict[str, Any] = Depends(require_authenticated_user
     try:
         return await get_user_manager(user)
     except LookupError:
-        raise HTTPException(status_code=503, detail="MPCDF LLM is not initialized") from None
+        raise user_error(503, "plugin.mpcdf-llm:errors.not_initialized") from None
 
 
 class PageContext(BaseModel):

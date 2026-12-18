@@ -28,6 +28,7 @@ from fastapi_app.lib.core.dependencies import (
     require_session_id,
 )
 from fastapi_app.lib.core.database import DatabaseManager
+from fastapi_app.lib.i18n.messages import UserMessage, user_error, user_message
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.plugin_api import (
     FileRepository as PluginFileRepository,
@@ -43,6 +44,7 @@ from pte_plugin_grobid.cache import cache_training_data, check_cache, package_lo
 from pte_plugin_grobid.config import get_grobid_server_url, get_model_path, get_grobid_server_timeout, is_grobid_cache_disabled
 from pte_plugin_grobid.pdf_source import get_source_pdf
 from pte_plugin_grobid.sync import parse_encoding_labels
+from pte_plugin_grobid.training_import import ImportReportDict
 
 logger = logging.getLogger(__name__)
 
@@ -346,12 +348,12 @@ async def reload_feature_file_preview(
     try:
         target = resolve_reload_target(file_repo, file_storage, xml, user)
     except ReloadPreconditionError as e:
-        return HTMLResponse(content=render_precondition_error_html(str(e)))
+        return HTMLResponse(content=render_precondition_error_html(e.user_message))
 
     grobid_server_url = get_grobid_server_url()
     if not grobid_server_url:
         return HTMLResponse(
-            content=render_preview_html(target, None, "GROBID server not configured.")
+            content=render_preview_html(target, None, user_message("plugin.grobid:errors.server_not_configured"))
         )
 
     try:
@@ -392,16 +394,16 @@ async def reload_feature_file_execute(
     try:
         target = resolve_reload_target(file_repo, file_storage, xml, user)
     except ReloadPreconditionError as e:
-        return HTMLResponse(content=render_precondition_error_html(str(e)))
+        return HTMLResponse(content=render_precondition_error_html(e.user_message))
 
     grobid_server_url = get_grobid_server_url()
     if not grobid_server_url:
-        return HTMLResponse(content=render_error_html("GROBID server not configured."))
+        return HTMLResponse(content=render_error_html(user_message("plugin.grobid:errors.server_not_configured")))
 
     try:
         result = await perform_reload(target, grobid_server_url, file_repo, file_storage)
     except RuntimeError as e:
-        return HTMLResponse(content=render_error_html(str(e)))
+        return HTMLResponse(content=render_error_html(e))
 
     return HTMLResponse(content=render_result_html(result))
 
@@ -589,6 +591,21 @@ def _failed_documents_summary(failures: list[tuple[str, str]], limit: int = 5) -
     return f"GROBID could not create training data for {count} {noun} ({names})."
 
 
+def _missing_documents_message(failures: list[tuple[str, str]], limit: int = 5) -> UserMessage:
+    """
+    The notification of a download that misses the documents GROBID returned no training data for.
+
+    Args:
+        failures: (doc_id, reason) pairs
+        limit: Maximum number of document ids to name
+    """
+    doc_ids = [doc_id for doc_id, _ in failures]
+    names = ", ".join(doc_ids[:limit])
+    if len(doc_ids) > limit:
+        return user_message("plugin.grobid:download.missing_documents_more", {"count": len(doc_ids), "names": names, "more": len(doc_ids) - limit})
+    return user_message("plugin.grobid:download.missing_documents", {"count": len(doc_ids), "names": names})
+
+
 def _skipped_documents_report(failures: list[tuple[str, str]]) -> str:
     """
     Build the skipped-documents.txt report that is added to the training ZIP.
@@ -644,7 +661,7 @@ async def download_training_package(
 
     # Check collection access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.grobid:download.errors.no_access", collection=collection)
 
     try:
         db = get_db()
@@ -656,12 +673,12 @@ async def download_training_package(
         pdf_files = [f for f in all_files if f.file_type == "pdf" and not f.deleted]
 
         if not pdf_files:
-            raise HTTPException(status_code=404, detail="No PDF files in collection")
+            raise user_error(404, "plugin.grobid:download.errors.no_pdfs", collection=collection)
 
         # Get GROBID server URL
         grobid_server_url = get_grobid_server_url()
         if not grobid_server_url:
-            raise HTTPException(status_code=503, detail="GROBID server not configured")
+            raise user_error(503, "plugin.grobid:errors.server_not_configured")
 
         # Get GROBID version info for cache key
         from pte_plugin_grobid.extractor import GrobidTrainingExtractor
@@ -680,12 +697,11 @@ async def download_training_package(
             cancellation_token = CancellationToken(progress.progress_id)
 
             progress.show(
-                label=f"Processing {len(pdf_files)} documents...",
+                label=user_message("plugin.grobid:download.progress.processing", {"count": len(pdf_files)}),
                 cancellable=True,
                 cancel_url=cancel_url
             )
-            if hasattr(progress, "set_title"):  # widget titles need an editor core with ProgressBar.set_title()
-                progress.set_title("GROBID training package")
+            progress.set_title(user_message("plugin.grobid:download.progress.title"))
             await asyncio.sleep(0)  # Yield to allow SSE event delivery
 
         try:
@@ -707,11 +723,11 @@ async def download_training_package(
                     if cancellation_token and cancellation_token.is_cancelled:
                         send_notification(
                             sse_service, session_id,
-                            "Download cancelled", "warning"
+                            user_message("plugin.grobid:download.cancelled"), "warning"
                         )
                         progress.hide() # type:ignore
                         cancellation_token.cleanup()
-                        raise HTTPException(status_code=499, detail="Download cancelled by user")
+                        raise user_error(499, "plugin.grobid:download.cancelled")
 
                     doc_id = pdf_file.doc_id
                     if not doc_id:
@@ -719,7 +735,10 @@ async def download_training_package(
                         continue
 
                     if progress:
-                        progress.set_label(f"Document {i+1}/{len(pdf_files)}: {doc_id[:20]}...")
+                        progress.set_label(user_message(
+                            "plugin.grobid:download.progress.document",
+                            {"index": i + 1, "total": len(pdf_files), "doc_id": doc_id[:20]},
+                        ))
                         progress.set_value(int((i / len(pdf_files)) * 100))
                         await asyncio.sleep(0)  # Yield to allow SSE event delivery
 
@@ -858,14 +877,8 @@ async def download_training_package(
 
             if documents_processed == 0:
                 if grobid_failures:
-                    raise HTTPException(
-                        status_code=502,
-                        detail=f"No training data could be downloaded: {_failed_documents_summary(grobid_failures)}"
-                    )
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"No documents with gold standard training data in collection '{collection}' ({documents_skipped} skipped)."
-                )
+                    raise user_error(502, "plugin.grobid:download.errors.none_downloaded", failures=_failed_documents_summary(grobid_failures))
+                raise user_error(404, "plugin.grobid:download.errors.no_gold", collection=collection, skipped=documents_skipped)
 
             zip_buffer.seek(0)
 
@@ -873,15 +886,11 @@ async def download_training_package(
             if not no_progress:
                 send_notification(
                     sse_service, session_id,
-                    f"Processed {documents_processed} documents ({documents_skipped} skipped)",
+                    user_message("plugin.grobid:download.done", {"count": documents_processed, "skipped": documents_skipped}),
                     "success"
                 )
                 if grobid_failures:
-                    send_notification(
-                        sse_service, session_id,
-                        f"The download is missing documents: {_failed_documents_summary(grobid_failures)} The ZIP lists them in skipped-documents.txt.",
-                        "warning"
-                    )
+                    send_notification(sse_service, session_id, _missing_documents_message(grobid_failures), "warning")
 
             # Return ZIP as streaming response
             return StreamingResponse(
@@ -963,7 +972,7 @@ async def import_training(
     file_storage: FileStorage = Depends(get_file_storage),
     sse_service: SSEService = Depends(get_sse_service),
     session_manager: SessionManager = Depends(get_session_manager),
-) -> dict[str, int | list[dict[str, str]] | list[str]]:
+) -> ImportReportDict:
     """
     Import GROBID training data from a ZIP (#68): the PDFs, their annotations as gold files (or
     versions if a gold file exists) and the raw feature files into the extraction cache.
@@ -982,13 +991,13 @@ async def import_training(
 
     settings = get_settings()
     if not collection:
-        raise HTTPException(status_code=400, detail="No collection given")
+        raise user_error(400, "plugin.grobid:import.errors.no_collection")
     # Only into an existing collection: documents of a collection that does not exist are in no
     # project and so invisible
     if collection not in {cid for cid, _ in _importable_collections(user)}:
-        raise HTTPException(status_code=400, detail=f"Collection '{collection}' does not exist or you have no access to it. Create it first.")
+        raise user_error(400, "plugin.grobid:import.errors.unknown_collection", collection=collection)
     if flavor not in get_processing_flavors():
-        raise HTTPException(status_code=400, detail=f"Unknown flavor '{flavor}'")
+        raise user_error(400, "plugin.grobid:import.errors.unknown_flavor", flavor=flavor)
 
     data = await file.read()
     settings.tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -997,7 +1006,7 @@ async def import_training(
         try:
             unpack_upload(data, root)
         except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
+            raise user_error(400, "plugin.grobid:import.errors.not_zip") from e
         importer = TrainingDataImporter(
             FileRepository(db), file_storage, collection, flavor, revision.strip(), user.get("username")
         )

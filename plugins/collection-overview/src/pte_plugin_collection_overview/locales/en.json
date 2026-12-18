@@ -1,0 +1,61 @@
+{
+ "metadata": {
+  "name": "Collection Coverage Overview",
+  "description": "Overview of gold-standard coverage and annotation progress across all accessible collections"
+ },
+ "endpoints": {
+  "show_overview": {
+   "label": "Collection coverage",
+   "description": "Overview of gold-standard coverage and annotation progress across all accessible collections"
+  }
+ },
+ "heading": "Annotation Coverage Matrix",
+ "intro": "Every collection you can access, broken down by annotation variant — gold-standard coverage and lifecycle progress side by side, so you can see at a glance where work still needs to happen.",
+ "facets": {
+  "collection": "Collection",
+  "variant": "Variant",
+  "all_collections": "All collections",
+  "all_variants": "All variants",
+  "clear": "Clear filters"
+ },
+ "kpi": {
+  "collections": "Collections in scope",
+  "documents": "Documents tracked",
+  "combinations": "Combinations",
+  "attention": "Rows needing attention",
+  "attention_value": "{{count}} / {{total}}"
+ },
+ "table_heading": "Collection × Variant",
+ "attention_only": "Show needs-attention only",
+ "columns": {
+  "collection": "Collection",
+  "variant": "Variant",
+  "documents": "Documents",
+  "gold": "Gold standard",
+  "progress": "Progress",
+  "action": "Action"
+ },
+ "no_variant": "— none —",
+ "stage_share": "{{stage}}: {{count}} of {{total}} documents ({{percentage}}%)",
+ "mostly": "mostly {{stage}}",
+ "mostly_without_status": "mostly {{stage}} · {{count}} no status",
+ "no_status_yet": "no status yet",
+ "open_progress": {
+  "label": "Open progress",
+  "title": "Open Annotation Progress for {{collection}} / {{variant}}",
+  "default_variant": "default",
+  "failed": "Could not open Annotation Progress: {{error}}"
+ },
+ "load_failed": "Failed to load coverage data ({{status}}).",
+ "error": "Error",
+ "status": {
+  "extraction": "Extraction",
+  "unfinished": "Unfinished",
+  "draft": "Draft",
+  "checked": "Checked",
+  "in-review": "In-review",
+  "approved": "Approved",
+  "candidate": "Candidate",
+  "published": "Published"
+ }
+}

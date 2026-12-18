@@ -6,18 +6,35 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, Response
 
 from fastapi_app.lib.core.dependencies import (
     get_db,
     get_file_storage,
 )
 from pte_plugin_rng_converter.rng_generator import generate_rng_schema
-from fastapi_app.plugin_api import require_authenticated_user
+from fastapi_app.lib.i18n.messages import user_error
+from fastapi_app.plugin_api import load_plugin_html, require_authenticated_user
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins/rng-converter", tags=["rng-converter"])
+
+
+@router.get("/info", response_class=HTMLResponse)
+async def info_page(
+    user: dict[str, Any] = Depends(require_authenticated_user),
+) -> HTMLResponse:
+    """
+    The description shown in the plugin dialog above its Export button (static/info.html).
+
+    Args:
+        user: Authenticated user
+
+    Returns:
+        HTML page
+    """
+    return HTMLResponse(content=load_plugin_html(__file__, "info.html"))
 
 
 @router.get("/download")
@@ -50,13 +67,11 @@ async def download_rng(
         # Get file metadata
         file_metadata = file_repo.get_file_by_stable_id(file_id)
         if not file_metadata:
-            raise HTTPException(status_code=404, detail="File not found")
+            raise user_error(404, "plugin.rng-converter:errors.file_not_found")
 
         # Check file type
         if file_metadata.file_type != "tei":
-            raise HTTPException(
-                status_code=400, detail="File must be a TEI document"
-            )
+            raise user_error(400, "plugin.rng-converter:errors.not_tei")
 
         # Check access via collections
         from fastapi_app.lib.permissions.user_utils import user_has_collection_access
@@ -68,12 +83,12 @@ async def download_rng(
                 break
 
         if not user_has_access:
-            raise HTTPException(status_code=403, detail="Access denied")
+            raise user_error(403, "plugin.rng-converter:errors.access_denied")
 
         # Read file content
         content_bytes = file_storage.read_file(file_metadata.id, "tei")
         if not content_bytes:
-            raise HTTPException(status_code=404, detail="File content not found")
+            raise user_error(404, "plugin.rng-converter:errors.content_not_found")
 
         xml_content = content_bytes.decode("utf-8")
 
@@ -103,4 +118,4 @@ async def download_rng(
         raise
     except Exception as e:
         logger.error(f"Failed to generate RNG schema: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise user_error(500, "plugin.rng-converter:errors.failed", error=str(e))

@@ -15,7 +15,7 @@ const IS_ARCHIVAL_EDITION = '//tei:application[@type="extractor"]//tei:label[@ty
 export default class ArchivalHtmlViewExtension extends FrontendExtensionPlugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'archival-edition-html-view', deps: ['xsl-viewer'] });
+    super(context, { name: 'archival-edition-html-view', deps: ['xsl-viewer', 'i18n'] });
   }
 
   /**
@@ -31,7 +31,7 @@ export default class ArchivalHtmlViewExtension extends FrontendExtensionPlugin {
         return;
       }
       this.getDependency('xsl-viewer').register({
-        label: 'Archival edition (pages)',
+        label: this.getDependency('i18n').t('plugin.archival-edition:html_view.label'),
         xmlns: TEI_NS,
         xslDoc,
         appliesTo: IS_ARCHIVAL_EDITION

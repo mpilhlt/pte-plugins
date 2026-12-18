@@ -1,0 +1,188 @@
+{
+  "metadata": {
+    "name": "MPCDF LLM",
+    "description": "Startet bei der MPCDF gehostete LLM-Endpunkte mit dem eigenen MPCDF-Konto des Benutzers und bietet sie als Modelle an"
+  },
+  "endpoints": {
+    "manage": {
+      "label": "Meine MPCDF-Endpunkte",
+      "description": "Mit dem eigenen Konto bei der MPCDF anmelden und LLM-Endpunkte starten oder beenden"
+    }
+  },
+  "page": {
+    "title": "Meine MPCDF-Endpunkte",
+    "intro": "Startet GPU-Endpunkte beim MPCDF-LLM-Dienst mit Ihrem eigenen MPCDF-Konto. Ihre bereiten Endpunkte erscheinen in Ihrer Modellauswahl; andere Benutzer sehen und nutzen sie nicht."
+  },
+  "loading": "Wird geladen...",
+  "cancel": "Abbrechen",
+  "unreachable": "Der Server ist nicht erreichbar",
+  "request_failed": "Die Anfrage ist fehlgeschlagen ({{status}})",
+  "columns": {
+    "preset": "Voreinstellung",
+    "model": "Modell",
+    "status": "Status",
+    "time_left": "Restzeit",
+    "until": "Bis",
+    "name": "Name",
+    "hardware": "Hardware",
+    "user": "Benutzer",
+    "session": "Sitzung",
+    "last_activity": "Letzte Aktivität"
+  },
+  "session": {
+    "heading": "1. MPCDF-Sitzung",
+    "hint": "Melden Sie sich mit Ihrem eigenen MPCDF-Konto an. Der Server speichert Ihre Sitzung verschlüsselt, damit er Ihre Endpunkte auch in Ihrer Abwesenheit verlängern kann, bis Sie sich abmelden. „Alle Schlüssel entfernen“ im Dialog API-Schlüssel meldet Sie ebenfalls ab.",
+    "logout": "Abmelden",
+    "logged_in": "Angemeldet als {{username}}, Sitzung gültig bis {{until}}.",
+    "unknown": "unbekannt"
+  },
+  "login": {
+    "username": "Benutzername",
+    "password": "Passwort",
+    "otp": "Einmalcode",
+    "submit": "Anmelden",
+    "success": "Bei der MPCDF angemeldet",
+    "failed": "Die Anmeldung ist fehlgeschlagen",
+    "request_failed": "Die Anmeldeanfrage ist fehlgeschlagen"
+  },
+  "start": {
+    "heading": "2. Starten",
+    "preset": "Voreinstellung",
+    "until": "Aktiv halten bis (optional)",
+    "hf_hint": "Sie haben kein Hugging-Face-Lesetoken gespeichert. Voreinstellungen für zugangsbeschränkte Modelle benötigen eines: Fügen Sie es als „Hugging-Face-Lesetoken“ im Dialog API-Schlüssel hinzu (Benutzermenü > API-Schlüssel).",
+    "button": "Starten",
+    "no_preset_admin": "Legen Sie zuerst eine Voreinstellung an",
+    "no_preset_user": "Es gibt noch keine Voreinstellungen; bitten Sie einen Administrator, eine hinzuzufügen",
+    "ready": "Der Endpunkt für „{{name}}“ ist bereit",
+    "stream_ended": "Der Fortschrittsstrom wurde beendet. Die Tabelle der Endpunkte zeigt den aktuellen Stand."
+  },
+  "phases": {
+    "login_required": "Anmeldung erforderlich",
+    "reusing": "laufender Endpunkt wird weiterverwendet",
+    "submitting": "wird übermittelt",
+    "queued": "in der Warteschlange",
+    "building": "wird aufgebaut",
+    "verifying": "wird überprüft",
+    "pulling": "Modell wird heruntergeladen",
+    "ready": "bereit",
+    "failed": "fehlgeschlagen",
+    "canceled": "abgebrochen",
+    "idle": "untätig",
+    "replaced": "ersetzt",
+    "expired": "abgelaufen",
+    "idle_canceled": "wegen Untätigkeit beendet",
+    "session": "Sitzung"
+  },
+  "time_left": {
+    "expired": "abgelaufen",
+    "hours": "{{hours}} Std. {{minutes}} Min.",
+    "minutes": "{{minutes}} Min."
+  },
+  "my_endpoints": {
+    "heading": "3. Meine Endpunkte",
+    "login_needed": "Melden Sie sich bei der MPCDF an, um die Endpunkte zu sehen.",
+    "unmanaged": "nicht verwaltet",
+    "cancel_title": "Endpunkt beenden",
+    "cancel_confirm": "Endpunkt {{id}} beenden?",
+    "canceled": "Endpunkt {{id}} beendet",
+    "none": "Keine Endpunkte."
+  },
+  "presets": {
+    "heading": "4. Voreinstellungen",
+    "hint": "Voreinstellungen gelten für alle Benutzer; nur Administratoren ändern sie. Beim Speichern im Formular wird eine Voreinstellung gegen die Optionen des Dienstes geprüft; dafür ist Ihre eigene MPCDF-Anmeldung nötig.",
+    "new": "Neue Voreinstellung",
+    "export": "Exportieren",
+    "import": "Importieren",
+    "accepts_images": "{{model}} (verarbeitet Bilder)",
+    "edit": "Bearbeiten",
+    "duplicate": "Duplizieren",
+    "delete": "Löschen",
+    "delete_title": "Voreinstellung löschen",
+    "delete_confirm": "Voreinstellung „{{name}}“ löschen?",
+    "none": "Noch keine Voreinstellungen."
+  },
+  "form": {
+    "name": { "label": "Name" },
+    "description": { "label": "Beschreibung" },
+    "framework": { "label": "Framework" },
+    "model": { "label": "Modell" },
+    "image": { "label": "Image (optional)" },
+    "machine": { "label": "Maschine" },
+    "gpu_type": { "label": "GPU-Typ" },
+    "gpus": { "label": "GPUs" },
+    "time": { "label": "Laufzeit" },
+    "queue_time": { "label": "Wartezeit" },
+    "extra_args": { "label": "Zusätzliche Argumente (eines pro Zeile)" },
+    "envs": { "label": "Umgebung (SCHLÜSSEL=WERT pro Zeile)" },
+    "min_remaining": { "label": "Mindestrestzeit (Min.)" },
+    "idle_timeout": { "label": "Leerlaufzeit (Min.)" },
+    "build_timeout": {
+      "label": "Aufbauzeit (Min.)",
+      "title": "Längste Wartezeit für Herunterladen und Laden; leer: 30 Min. Große Modelle brauchen beim ersten Start mehr."
+    },
+    "vision": {
+      "label": "Verarbeitet Bilder",
+      "title": "Das Modell ist ein Vision-Modell: Der Editor sendet ihm Bilder, z. B. die Seitenbilder bei der Prüfung von OCR-Fehlern."
+    },
+    "save": "Voreinstellung speichern",
+    "login_needed": "Melden Sie sich bei der MPCDF an, um Voreinstellungen zu bearbeiten (die Optionen des Formulars kommen vom Anbieter).",
+    "name_exists": "Eine Voreinstellung mit diesem Namen existiert bereits",
+    "saved": "Voreinstellung „{{name}}“ gespeichert",
+    "invalid": "Die Voreinstellung ist ungültig"
+  },
+  "export": {
+    "none": "Es gibt keine Voreinstellungen zum Exportieren"
+  },
+  "import": {
+    "replace": "Ersetzen",
+    "merge": "Zusammenführen",
+    "question_one": "Die Datei enthält {{count}} Voreinstellung. Vorhandene Voreinstellungen: {{existing}}. Die vorhandenen Voreinstellungen durch die importierten ersetzen, oder zusammenführen, wobei nur die Voreinstellungen hinzukommen, deren Name noch nicht existiert?",
+    "question_other": "Die Datei enthält {{count}} Voreinstellungen. Vorhandene Voreinstellungen: {{existing}}. Die vorhandenen Voreinstellungen durch die importierten ersetzen, oder zusammenführen, wobei nur die Voreinstellungen hinzukommen, deren Name noch nicht existiert?",
+    "no_presets": "Die Datei enthält keine Voreinstellungen",
+    "imported_one": "{{count}} Voreinstellung importiert.",
+    "imported_other": "{{count}} Voreinstellungen importiert.",
+    "skipped_one": "{{count}} vorhandene Voreinstellung übersprungen: {{names}}.",
+    "skipped_other": "{{count}} vorhandene Voreinstellungen übersprungen: {{names}}.",
+    "removed_one": "{{count}} Voreinstellung entfernt.",
+    "removed_other": "{{count}} Voreinstellungen entfernt.",
+    "not_imported": "Nicht importiert:",
+    "none_removed": "Es wurden keine Voreinstellungen entfernt.",
+    "not_removed": "Nicht entfernt:"
+  },
+  "overview": {
+    "heading": "5. Endpunkte aller Benutzer",
+    "hint": "Aus den Statusdateien der Benutzer gelesen, ohne ihre Sitzungen zu verwenden. Administratoren können die Endpunkte anderer Benutzer nicht beenden; wird die gespeicherte Sitzung eines Benutzers entfernt, handelt der Server nicht mehr für ihn, und die Endpunkte laufen dann bei der MPCDF aus oder werden wegen Untätigkeit beendet.",
+    "session_stored": "gespeichert",
+    "session_none": "keine",
+    "ready": "bereit",
+    "starting": "startet",
+    "remove_session": "Sitzung entfernen",
+    "remove_confirm": "Die gespeicherte MPCDF-Sitzung von {{username}} entfernen? Der Server verlängert oder nutzt dann seine Endpunkte nicht mehr.",
+    "removed": "Die MPCDF-Sitzung von {{username}} wurde entfernt",
+    "none": "Bisher hat niemand die MPCDF genutzt."
+  },
+  "errors": {
+    "login_required": "MPCDF-Anmeldung erforderlich",
+    "admins_only": "Nur Administratoren können die Voreinstellungen ändern",
+    "not_initialized": "MPCDF LLM ist nicht initialisiert",
+    "time_format": "Die Uhrzeit muss im Format HH:MM angegeben werden",
+    "import_not_json": "Die Datei ist kein gültiges JSON",
+    "import_not_export": "Die Datei ist kein Export von MPCDF-LLM-Voreinstellungen",
+    "import_no_name": "Voreinstellung {{index}} hat keinen Namen",
+    "import_duplicate": "Der Name „{{name}}“ kommt mehrfach vor"
+  },
+  "secret": {
+    "label": "Hugging-Face-Lesetoken",
+    "description": "Lesezugriffstoken Ihres Hugging-Face-Kontos. Wird benötigt, um MPCDF-Endpunkte zu starten, die zugangsbeschränkte Modelle bereitstellen."
+  },
+  "manual": {
+    "mpcdf-endpoints": {
+      "title": "Ein Modell beim MPCDF-LLM-Dienst ausführen",
+      "description": "Starten Sie ein Sprachmodell auf den GPU-Clustern der MPCDF mit Ihrem eigenen MPCDF-Konto und verwenden Sie es im Editor."
+    },
+    "mpcdf-presets": {
+      "title": "MPCDF-Voreinstellungen einrichten",
+      "description": "Die Modelle und die Hardware, die Benutzer beim MPCDF-LLM-Dienst starten können, und die Endpunkte aller Benutzer."
+    }
+  }
+}

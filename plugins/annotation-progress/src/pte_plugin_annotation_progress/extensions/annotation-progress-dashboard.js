@@ -43,6 +43,9 @@ const RING_STROKE = 4;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** Namespace of the plugin's catalogs */
+const NS = 'plugin.annotation-progress';
+
 /**
  * Number of grid rows for the given projects.
  * @param {ProjectProgress[]} projects
@@ -119,7 +122,27 @@ function renderRing(fraction) {
 
 export default class AnnotationProgressDashboardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'annotation-progress-dashboard', deps: ['backend-plugins'], optionalDeps: ['dashboard'] });
+    super(context, { name: 'annotation-progress-dashboard', deps: ['backend-plugins', 'i18n'], optionalDeps: ['dashboard'] });
+  }
+
+  /**
+   * @param {string} key - Catalog key
+   * @param {Record<string, any>} [params]
+   * @returns {string}
+   */
+  #t(key, params) {
+    return this.getDependency('i18n').t(key, params);
+  }
+
+  /**
+   * The name of a lifecycle status in the active locale; the status itself if the catalogs have none.
+   * @param {string} status
+   * @returns {string}
+   */
+  statusLabel(status) {
+    const key = `${NS}:status.${status}`;
+    const i18n = this.getDependency('i18n');
+    return i18n.hasTranslation(key) ? i18n.t(key) : status;
   }
 
   static extensionPoints = ['dashboard.contributions'];
@@ -148,7 +171,7 @@ export default class AnnotationProgressDashboardExtension extends FrontendExtens
 
     return [{
       id: 'annotation-progress',
-      title: `Annotation progress (${data.threshold} or later)`,
+      title: this.#t('plugin.annotation-progress:dashboard.title', { status: this.statusLabel(data.threshold) }),
       icon: 'graph-up-arrow',
       element: this.renderProgress(projects, data.threshold),
       cols: 1,
@@ -201,7 +224,7 @@ export default class AnnotationProgressDashboardExtension extends FrontendExtens
       const name = document.createElement('span');
       name.textContent = project.name;
       const percentage = document.createElement('span');
-      percentage.textContent = `${projectPercentage(project)} % ${threshold}`;
+      percentage.textContent = this.#t('plugin.annotation-progress:dashboard.project_percentage', { percentage: projectPercentage(project), status: this.statusLabel(threshold) });
       heading.append(name, percentage);
       container.appendChild(heading);
 
@@ -243,12 +266,12 @@ export default class AnnotationProgressDashboardExtension extends FrontendExtens
       const button = document.createElement('button');
       button.className = 'annotation-progress-ring';
       button.dataset.testId = `annotation-progress-ring-${batch.id}-${variant}`;
-      button.setAttribute('aria-label', `${batch.name}, ${variant}`);
+      button.setAttribute('aria-label', this.#t('plugin.annotation-progress:dashboard.ring_label', { collection: batch.name, variant }));
       button.appendChild(renderRing(fraction));
       button.addEventListener('click', () => this.openProgressView(batch.id, variant));
 
       const tooltip = document.createElement('sl-tooltip');
-      tooltip.content = `${variant}: ${progress.done} / ${batch.total} ${threshold} (${Math.round(fraction * 100)} %)`;
+      tooltip.content = this.#t('plugin.annotation-progress:dashboard.ring_tooltip', { variant, done: progress.done, total: batch.total, status: this.statusLabel(threshold), percentage: Math.round(fraction * 100) });
       tooltip.hoist = true;
       tooltip.appendChild(button);
       rings.appendChild(tooltip);
@@ -256,7 +279,7 @@ export default class AnnotationProgressDashboardExtension extends FrontendExtens
 
     const total = document.createElement('span');
     total.className = 'annotation-progress-total';
-    total.textContent = `${batch.total} ${batch.total === 1 ? 'doc' : 'docs'}`;
+    total.textContent = this.#t('plugin.annotation-progress:dashboard.documents', { count: batch.total });
 
     line.append(name, rings, total);
     return line;

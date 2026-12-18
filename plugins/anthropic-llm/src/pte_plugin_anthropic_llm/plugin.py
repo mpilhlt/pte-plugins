@@ -76,6 +76,7 @@ class AnthropicLLMPlugin(Plugin):
                 "Anthropic Claude",
                 "Used for Claude models in the inference model picker and for features that run on Claude.",
                 "https://console.anthropic.com/settings/keys",
+                i18n_prefix="plugin.anthropic-llm:secret",
             )
             LLMProviderRegistry.get_instance().register(
                 AnthropicLLMProvider(

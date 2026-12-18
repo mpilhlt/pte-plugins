@@ -10,13 +10,14 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from lxml import etree
 
 from fastapi_app.lib.core.dependencies import (
     get_db,
     get_file_storage,
 )
+from fastapi_app.lib.i18n.messages import user_error, user_message
 from fastapi_app.plugin_api import FileRepository, require_authenticated_user
 from pte_plugin_iaa_analyzer.diff_utils import (
     escape_html,
@@ -24,6 +25,7 @@ from pte_plugin_iaa_analyzer.diff_utils import (
     preprocess_for_diff,
     serialize_with_linebreaks,
 )
+from pte_plugin_iaa_analyzer.plugin import NAMESPACE, marked, text
 
 logger = logging.getLogger(__name__)
 
@@ -57,65 +59,9 @@ async def export_csv(
     from pte_plugin_iaa_analyzer.plugin import IAAAnalyzerPlugin
 
     try:
-        db = get_db()
-        file_repo = FileRepository(db)
-        file_storage = get_file_storage()
-
-        # Get doc_id from the PDF's stable_id or file hash
-        doc_id = file_repo.get_doc_id_by_file_id(pdf)
-        if not doc_id:
-            raise HTTPException(status_code=404, detail="PDF file not found")
-
-        # Get all TEI files for this document
-        all_files = file_repo.get_files_by_doc_id(doc_id)
-        tei_files = [f for f in all_files if f.file_type == "tei"]
-
-        # Filter by variant if specified (and not "all" or empty)
-        if variant and variant not in ("all", ""):
-            tei_files = [
-                f for f in tei_files if getattr(f, "variant", None) == variant
-            ]
-
-        if len(tei_files) < 2:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Need at least 2 TEI versions to compare. Found {len(tei_files)} version(s).",
-            )
-
-        # Reuse plugin methods to extract data
-        plugin = IAAAnalyzerPlugin()
-        versions = []
-
-        for file_metadata in tei_files:
-            try:
-                content_bytes = file_storage.read_file(file_metadata.id, "tei")
-                if not content_bytes:
-                    logger.warning(f"Empty content for file {file_metadata.id}")
-                    continue
-
-                xml_content = content_bytes.decode("utf-8")
-                metadata = plugin._extract_metadata(xml_content, file_metadata)
-                elements = plugin._extract_element_sequence(xml_content)
-
-                versions.append(
-                    {
-                        "file_id": file_metadata.id,
-                        "metadata": metadata,
-                        "elements": elements,
-                    }
-                )
-            except Exception as e:
-                logger.error(f"Failed to parse TEI file {file_metadata.id}: {e}")
-                continue
-
-        if len(versions) < 2:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Need at least 2 valid TEI versions to compare. Found {len(versions)} valid version(s).",
-            )
-
-        # Compute pairwise agreements
-        comparisons = plugin._compute_pairwise_agreements(versions)
+        comparisons, reason, params = IAAAnalyzerPlugin().analyze(pdf, variant)
+        if reason:
+            raise user_error(500 if reason == "analysis_failed" else 404, f"{NAMESPACE}:{reason}", **params)
 
         # Generate CSV
         output = StringIO()
@@ -183,6 +129,64 @@ async def export_csv(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+VIEW_CSS = """
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; margin: 16px; }
+"""
+
+
+@router.get("/view", response_class=HTMLResponse)
+async def view_agreement(
+    pdf: str = Query("", description="PDF stable_id or file hash"),
+    variant: str = Query("", description="Variant filter (or 'all')"),
+    user: dict[str, Any] = Depends(require_authenticated_user),
+) -> HTMLResponse:
+    """
+    The pairwise agreement of the TEI versions of a PDF as an HTML page, shown in the plugin dialog
+    (outputUrl of the compute_agreement endpoint). Its texts are marked for translation in the browser.
+
+    Args:
+        pdf: PDF stable_id or file hash
+        variant: Variant filter (or 'all')
+        user: Authenticated user
+
+    Returns:
+        HTML page with the agreement table, or the reason why there is nothing to compare
+    """
+    from fastapi_app.lib.plugins.plugin_tools import generate_sandbox_client_script
+    from pte_plugin_iaa_analyzer.plugin import IAAAnalyzerPlugin
+
+    plugin = IAAAnalyzerPlugin()
+    comparisons, reason, params = plugin.analyze(pdf, variant)
+    if reason:
+        message = user_message(f"{NAMESPACE}:{reason}", params)
+        content = f"<p data-message=\"{escape_html(message.model_dump_json())}\">{escape_html(message.message)}</p>"
+    else:
+        content = plugin._generate_html_table(comparisons)
+
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{escape_html(text("metadata.name"))}</title>
+    <script>{generate_sandbox_client_script()}</script>
+    <style>{VIEW_CSS}</style>
+</head>
+<body>
+    {content}
+    <script>
+        // a message with parameters: the reason why there is nothing to compare
+        pteI18n.ready.then(function () {{
+            document.querySelectorAll('[data-message]').forEach(function (element) {{
+                element.textContent = pteI18n.translateServerMessage(JSON.parse(element.dataset.message));
+            }});
+        }});
+    </script>
+</body>
+</html>"""
+    return HTMLResponse(content=html)
+
+
 def _generate_diff_html(
     title1: str,
     title2: str,
@@ -229,12 +233,16 @@ def _generate_diff_html(
     # Get sandbox client script
     sandbox_script = generate_sandbox_client_script()
 
+    # A missing title is shown as "Document 1" or "Document 2", which the page translates
+    title1_html = f"<span>{escape_html(title1)}</span>" if title1 else marked("diff.document1")
+    title2_html = f"<span>{escape_html(title2)}</span>" if title2 else marked("diff.document2")
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XML Diff: {escape_html(title1)} vs {escape_html(title2)}</title>
+    <title>{escape_html(text("diff.title", title1=title1 or text("diff.document1"), title2=title2 or text("diff.document2")))}</title>
 
     <!-- Sandbox client for parent window communication -->
     <script>{sandbox_script}</script>
@@ -252,18 +260,18 @@ def _generate_diff_html(
 </head>
 <body>
     <div class="header">
-        <h1>TEI XML Comparison - Differences Only</h1>
+        {marked("diff.heading", "h1")}
         <div class="titles">
-            <span>{escape_html(title1)}</span>
-            <span>{escape_html(title2)}</span>
+            {title1_html}
+            {title2_html}
         </div>
         <div class="controls">
-            <span class="toggle-label">Show all differences</span>
+            {marked("diff.all_differences", "span", ' class="toggle-label"')}
             <label class="toggle-switch">
                 <input type="checkbox" id="semanticToggle">
                 <span class="toggle-slider"></span>
             </label>
-            <span class="toggle-label">Show semantic differences only</span>
+            {marked("diff.semantic_differences", "span", ' class="toggle-label"')}
         </div>
         <div class="summary" id="summary"></div>
     </div>
@@ -275,8 +283,11 @@ def _generate_diff_html(
 {_DIFF_VIEWER_JS}
     </script>
 
-    <!-- Initialize diff viewer with data -->
+    <!-- Initialize diff viewer with data, once the texts are translated -->
     <script>
+        pteI18n.ready.then(function () {{
+        var titles = document.querySelectorAll('.titles span');
+        document.title = pteI18n.t('plugin.iaa-analyzer:diff.title', {{ title1: titles[0].textContent, title2: titles[1].textContent }});
         initDiffViewer({{
             xml1Original: {xml1_original_escaped},
             xml2Original: {xml2_original_escaped},
@@ -288,6 +299,7 @@ def _generate_diff_html(
             lineOffset2: {line_offset2},
             stableId1: {json.dumps(stable_id1)},
             stableId2: {json.dumps(stable_id2)}
+        }});
         }});
     </script>
 </body>
@@ -330,7 +342,7 @@ async def show_diff(
     file2 = file_repo.get_file_by_stable_id(stable_id2)
 
     if not file1 or not file2:
-        raise HTTPException(status_code=404, detail="One or both documents not found")
+        raise user_error(404, "plugin.iaa-analyzer:documents_not_found")
 
     # No collection-level access control - this is a read-only operation
     # with unguessable stable IDs (user already authenticated)
@@ -341,7 +353,7 @@ async def show_diff(
         xml2 = file_storage.read_file(file2.id, "tei").decode("utf-8")
     except Exception as e:
         logger.error(f"Failed to read TEI files: {e}")
-        raise HTTPException(status_code=500, detail="Failed to read TEI files")
+        raise user_error(500, "plugin.iaa-analyzer:read_failed")
 
     # Extract metadata for headers
     try:
@@ -351,12 +363,12 @@ async def show_diff(
         meta1 = extract_tei_metadata(root1)
         meta2 = extract_tei_metadata(root2)
 
-        title1 = meta1.get("edition_title") or meta1.get("title", "Document 1")
-        title2 = meta2.get("edition_title") or meta2.get("title", "Document 2")
+        title1 = meta1.get("edition_title") or meta1.get("title", "")
+        title2 = meta2.get("edition_title") or meta2.get("title", "")
     except Exception as e:
         logger.error(f"Failed to extract metadata: {e}")
-        title1 = "Document 1"
-        title2 = "Document 2"
+        title1 = ""
+        title2 = ""
 
     # Extract content element for comparison using XPath
     try:
@@ -367,10 +379,7 @@ async def show_diff(
         content2_elem = root2.find(content_xpath, ns)
 
         if content1_elem is None or content2_elem is None:
-            raise HTTPException(
-                status_code=400,
-                detail=f"One or both documents missing element at XPath: {content_xpath}"
-            )
+            raise user_error(400, "plugin.iaa-analyzer:missing_element", xpath=content_xpath)
 
         # Find line offset of content element in full document
         content1_line_offset = find_element_line_offset(xml1, content1_elem)
@@ -405,7 +414,7 @@ async def show_diff(
         raise
     except Exception as e:
         logger.error(f"Failed to process XML for diff: {e}")
-        raise HTTPException(status_code=500, detail="Failed to process XML for diff")
+        raise user_error(500, "plugin.iaa-analyzer:diff_failed")
 
     # Render HTML page with embedded XML
     html = _generate_diff_html(

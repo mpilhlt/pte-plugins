@@ -71,6 +71,22 @@ function findTeiByAttr(parent, localName, attrName, attrValue) {
   return null;
 }
 
+/** Prefix of the catalog keys of the errors (namespace of the metadata-extraction plugin) */
+const ERRORS = "plugin.metadata-extraction:enhancements.enrich-tei-header.errors.";
+
+/**
+ * An error that the wizard shows in the interface language: the English text, the catalog key
+ * (`code`) and its parameters (see the tei_wizard README of the editor).
+ *
+ * @param {string} key - Key below `enhancements.enrich-tei-header.errors`
+ * @param {string} message - The English text
+ * @param {Record<string, string|number>} [params] - Placeholder values of the message
+ * @returns {Error}
+ */
+function userError(key, message, params = {}) {
+  return Object.assign(new Error(message), { code: ERRORS + key, params });
+}
+
 /**
  * Fetches metadata from the backend and enriches the TEI header.
  * Only fills in fields that are currently empty or missing.
@@ -87,13 +103,13 @@ export async function execute(xmlDoc, currentState, configMap) {
 
   const stableId = currentState.pdf;
   if (!stableId) {
-    throw new Error("No PDF document is currently open (state.pdf is empty)");
+    throw userError("no_pdf", "No PDF document is currently open (state.pdf is empty)");
   }
 
   // Try to extract existing DOI from TEI header
   const teiHeader = findTei(xmlDoc.documentElement, "teiHeader");
   if (!teiHeader) {
-    throw new Error("No teiHeader element found in document");
+    throw userError("no_header", "No teiHeader element found in document");
   }
 
   // The DOI of the source is in sourceDesc/biblStruct (directly or in analytic/monogr)
@@ -123,7 +139,7 @@ export async function execute(xmlDoc, currentState, configMap) {
 
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(`Metadata extraction failed (${response.status}): ${detail}`);
+    throw userError("failed", `Metadata extraction failed (${response.status}): ${detail}`, { status: response.status, detail });
   }
 
   const meta = await response.json();

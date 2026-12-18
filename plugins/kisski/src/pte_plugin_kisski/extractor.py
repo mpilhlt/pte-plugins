@@ -32,6 +32,7 @@ class KisskiExtractor(LLMBaseExtractor):
             "id": "kisski-neural-chat",
             "name": "KISSKI API",
             "description": "Text processing using KISSKI Academic Cloud API",
+            "i18n_prefix": "plugin.kisski:extractor",
             "input": ["text", "image"],
             "output": ["text", "json"],
             "requires_api_key": True,
