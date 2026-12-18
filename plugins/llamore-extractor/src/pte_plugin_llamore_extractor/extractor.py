@@ -69,6 +69,7 @@ class LLamoreExtractor(BaseExtractor):
             "id": EXTRACTOR_ID,
             "name": "LLamore",
             "description": "Extract bibliographic references from PDF using the LLamore library with the configured LLM model",
+            "i18n_prefix": "plugin.llamore:extractor",
             "input": ["pdf"],
             "output": ["tei-document"],
             "uses_inference_model": True,

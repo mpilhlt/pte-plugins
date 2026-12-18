@@ -2,5 +2,15 @@
   "metadata": {
     "name": "Anthropic Claude",
     "description": "Registers Anthropic's Claude API as an LLM inference provider"
+  },
+  "secret": {
+    "label": "Anthropic Claude",
+    "description": "Used for Claude models in the inference model picker and for features that run on Claude."
+  },
+  "manual": {
+    "anthropic-claude": {
+      "title": "Anthropic Claude",
+      "description": "Use the Claude models with your own Anthropic API key."
+    }
   }
 }

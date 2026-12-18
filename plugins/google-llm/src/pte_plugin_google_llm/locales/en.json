@@ -2,5 +2,15 @@
   "metadata": {
     "name": "Google Gemini",
     "description": "Registers Google's Gemini API as an LLM inference provider"
+  },
+  "secret": {
+    "label": "Google Gemini",
+    "description": "Used for Gemini models in the inference model picker."
+  },
+  "manual": {
+    "google-gemini": {
+      "title": "Google Gemini",
+      "description": "Use the Gemini models with your own Google API key."
+    }
   }
 }

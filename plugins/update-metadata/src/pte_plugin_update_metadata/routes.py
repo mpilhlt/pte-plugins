@@ -37,7 +37,7 @@ _cancellation_tokens: dict[str, bool] = {}
 def _i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str | int) -> str:
     """
     An element with a message of the plugin's catalog: the English text, which the result page
-    translates (`data-i18n`, with `data-i18n-params` for the placeholders, see static/result.html).
+    translates (`data-i18n`, with `data-i18n-params` for the placeholders).
 
     Args:
         tag: Element name
@@ -179,14 +179,15 @@ async def execute_update(
     progress = ProgressBar(sse_service, session_id)
     cancellation_token = CancellationToken(progress.progress_id)
 
-    mode_label = "retrieval + extraction" if extraction_fallback else "retrieval only"
     progress.show(
-        label=f"Starting metadata update ({mode_label})...",
+        label=user_message(
+            "plugin.update-metadata:progress.start_with_extraction" if extraction_fallback
+            else "plugin.update-metadata:progress.start"
+        ),
         cancellable=True,
         cancel_url=f"/api/plugins/update-metadata/cancel/{progress.progress_id}"
     )
-    if hasattr(progress, "set_title"):  # widget titles need an editor core with ProgressBar.set_title()
-        progress.set_title("Metadata update")
+    progress.set_title(user_message("plugin.update-metadata:progress.title"))
     await asyncio.sleep(0)  # Yield to allow SSE event delivery
 
     try:

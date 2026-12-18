@@ -69,6 +69,7 @@ class GoogleLLMPlugin(Plugin):
                 "Google Gemini",
                 "Used for Gemini models in the inference model picker.",
                 "https://aistudio.google.com/apikey",
+                i18n_prefix="plugin.google-llm:secret",
             )
             LLMProviderRegistry.get_instance().register(
                 GoogleLLMProvider(id="google", label="Google Gemini", api_key=None, secret_service=SECRET_SERVICE_ID)

@@ -146,7 +146,7 @@ class GrobidPlugin(Plugin):
         # Garbage collection deletes only the cache entries no training document refers to
         register_gc_task(
             f"plugin:{self.metadata['id']}", "GROBID training-data cache (unreferenced entries)",
-            collect_cache_garbage, order=850,
+            collect_cache_garbage, order=850, i18n_prefix="plugin.grobid:gc.cache",
         )
         if has_layout_api():
             from fastapi_app.plugin_api import register_layout_provider

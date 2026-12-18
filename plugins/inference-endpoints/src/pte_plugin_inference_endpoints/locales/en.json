@@ -125,5 +125,11 @@
     "key_required": "Enter the API key, or choose another key mode",
     "store_key": "Could not store the API key: {{error}}",
     "not_found": "No inference endpoint '{{id}}'"
+  },
+  "manual": {
+    "inference-endpoints": {
+      "title": "Adding inference endpoints",
+      "description": "Offer the models of Ollama, vLLM and other OpenAI-compatible servers in the editor."
+    }
   }
 }

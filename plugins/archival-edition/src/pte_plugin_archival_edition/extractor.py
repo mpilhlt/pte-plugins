@@ -90,6 +90,7 @@ class ArchivalEditionExtractor(BaseExtractor):
             "id": EXTRACTOR_ID,
             "name": "Archival edition (embedded description + transcription)",
             "description": "Reads the description embedded in the PDF (made by \"Archival document from images\") into the TEI header and transcribes all pages with the selected model",
+            "i18n_prefix": "plugin.archival-edition:extractor",
             "input": ["pdf"],
             "output": ["tei-document"],
             # the extraction dialog offers the models with image input of all providers;

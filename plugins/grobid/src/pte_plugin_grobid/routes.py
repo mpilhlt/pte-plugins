@@ -697,12 +697,11 @@ async def download_training_package(
             cancellation_token = CancellationToken(progress.progress_id)
 
             progress.show(
-                label=f"Processing {len(pdf_files)} documents...",
+                label=user_message("plugin.grobid:download.progress.processing", {"count": len(pdf_files)}),
                 cancellable=True,
                 cancel_url=cancel_url
             )
-            if hasattr(progress, "set_title"):  # widget titles need an editor core with ProgressBar.set_title()
-                progress.set_title("GROBID training package")
+            progress.set_title(user_message("plugin.grobid:download.progress.title"))
             await asyncio.sleep(0)  # Yield to allow SSE event delivery
 
         try:
@@ -736,7 +735,10 @@ async def download_training_package(
                         continue
 
                     if progress:
-                        progress.set_label(f"Document {i+1}/{len(pdf_files)}: {doc_id[:20]}...")
+                        progress.set_label(user_message(
+                            "plugin.grobid:download.progress.document",
+                            {"index": i + 1, "total": len(pdf_files), "doc_id": doc_id[:20]},
+                        ))
                         progress.set_value(int((i / len(pdf_files)) * 100))
                         await asyncio.sleep(0)  # Yield to allow SSE event delivery
 

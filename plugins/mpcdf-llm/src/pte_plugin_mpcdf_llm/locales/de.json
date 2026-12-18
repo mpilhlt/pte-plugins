@@ -49,7 +49,7 @@
     "heading": "2. Starten",
     "preset": "Voreinstellung",
     "until": "Aktiv halten bis (optional)",
-    "hf_hint": "Sie haben kein Hugging-Face-Lesetoken gespeichert. Voreinstellungen für zugangsbeschränkte Modelle benötigen eines: Fügen Sie es als „Hugging Face read token“ im Dialog API-Schlüssel hinzu (Benutzermenü > API-Schlüssel).",
+    "hf_hint": "Sie haben kein Hugging-Face-Lesetoken gespeichert. Voreinstellungen für zugangsbeschränkte Modelle benötigen eines: Fügen Sie es als „Hugging-Face-Lesetoken“ im Dialog API-Schlüssel hinzu (Benutzermenü > API-Schlüssel).",
     "button": "Starten",
     "no_preset_admin": "Legen Sie zuerst eine Voreinstellung an",
     "no_preset_user": "Es gibt noch keine Voreinstellungen; bitten Sie einen Administrator, eine hinzuzufügen",
@@ -170,5 +170,19 @@
     "import_not_export": "Die Datei ist kein Export von MPCDF-LLM-Voreinstellungen",
     "import_no_name": "Voreinstellung {{index}} hat keinen Namen",
     "import_duplicate": "Der Name „{{name}}“ kommt mehrfach vor"
+  },
+  "secret": {
+    "label": "Hugging-Face-Lesetoken",
+    "description": "Lesezugriffstoken Ihres Hugging-Face-Kontos. Wird benötigt, um MPCDF-Endpunkte zu starten, die zugangsbeschränkte Modelle bereitstellen."
+  },
+  "manual": {
+    "mpcdf-endpoints": {
+      "title": "Ein Modell beim MPCDF-LLM-Dienst ausführen",
+      "description": "Starten Sie ein Sprachmodell auf den GPU-Clustern der MPCDF mit Ihrem eigenen MPCDF-Konto und verwenden Sie es im Editor."
+    },
+    "mpcdf-presets": {
+      "title": "MPCDF-Voreinstellungen einrichten",
+      "description": "Die Modelle und die Hardware, die Benutzer beim MPCDF-LLM-Dienst starten können, und die Endpunkte aller Benutzer."
+    }
   }
 }

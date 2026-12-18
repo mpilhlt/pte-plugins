@@ -21,6 +21,22 @@ export const description = "Marks the start of every PDF page with <pb n=\"…\"
  */
 export const variants = ["grobid.training.segmentation"];
 
+/** Prefix of the catalog keys of the errors (namespace of the grobid plugin) */
+const ERRORS = "plugin.grobid:enhancements.insert-page-breaks.errors.";
+
+/**
+ * An error that the wizard shows in the interface language: the English text, the catalog key
+ * (`code`) and its parameters (see the tei_wizard README of the editor).
+ *
+ * @param {string} key - Key below `enhancements.insert-page-breaks.errors`
+ * @param {string} message - The English text
+ * @param {Record<string, string|number>} [params] - Placeholder values of the message
+ * @returns {Error}
+ */
+function userError(key, message, params = {}) {
+  return Object.assign(new Error(message), { code: ERRORS + key, params });
+}
+
 /**
  * Inserts the page breaks on the server and returns the resulting document.
  *
@@ -33,7 +49,7 @@ export async function execute(xmlDoc, currentState) {
     throw new Error(`Invalid parameter: Expected document, got ${xmlDoc}`);
   }
   if (!currentState.xml) {
-    throw new Error("No XML document is currently open");
+    throw userError("no_document", "No XML document is currently open");
   }
   const xml = new XMLSerializer().serializeToString(xmlDoc);
   const response = await fetch(`/api/plugins/grobid/insert-page-breaks`, {
@@ -42,18 +58,22 @@ export async function execute(xmlDoc, currentState) {
     body: JSON.stringify({ stable_id: currentState.xml, xml })
   });
   if (!response.ok) {
-    throw new Error(`Inserting page breaks failed (${response.status}): ${await response.text()}`);
+    const detail = await response.text();
+    throw userError("failed", `Inserting page breaks failed (${response.status}): ${detail}`, { status: response.status, detail });
   }
   const result = await response.json();
+  if (result.status === "not_segmentation" || result.status === "no_feature_file") {
+    throw userError(result.status, result.message);
+  }
   if (result.status !== "ok") {
     throw new Error(result.message);
   }
   if (result.inserted === 0) {
-    throw new Error("Every page already has a page break.");
+    throw userError("nothing_to_insert", "Every page already has a page break.");
   }
   const doc = new DOMParser().parseFromString(result.xml, "application/xml");
   if (doc.getElementsByTagName("parsererror").length > 0) {
-    throw new Error("The document with page breaks could not be parsed");
+    throw userError("unparsable", "The document with page breaks could not be parsed");
   }
   return doc;
 }

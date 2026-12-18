@@ -22,7 +22,7 @@ KNOWN_STATUSES = {"extraction", "unfinished", "draft", "checked", "in-review", "
 def i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str) -> str:
     """
     An element with a message of the plugin's catalog: the English text, which the page translates
-    (`data-i18n`, with `data-i18n-params` for the placeholders, see static/view.html).
+    (`data-i18n`, with `data-i18n-params` for the placeholders).
 
     Args:
         tag: Element name

@@ -62,5 +62,10 @@
     "updated_other": "Updated {{count}} TEI files from {{processed}} PDFs",
     "cancelled": "Metadata update cancelled",
     "failed": "Metadata update failed: {{error}}"
+  },
+  "progress": {
+    "title": "Metadata update",
+    "start": "Starting metadata update (retrieval only)...",
+    "start_with_extraction": "Starting metadata update (retrieval + extraction)..."
   }
 }

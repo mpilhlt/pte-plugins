@@ -20,7 +20,15 @@
   "enhancements": {
     "insert-page-breaks": {
       "name": "Seitenumbrüche einfügen",
-      "description": "Markiert den Anfang jeder PDF-Seite mit <pb n=\"…\"/>, anhand der GROBID-Feature-Datei der Extraktion des Dokuments. Seiten, die bereits in der Nähe ein <pb/> haben, bleiben unverändert."
+      "description": "Markiert den Anfang jeder PDF-Seite mit <pb n=\"…\"/>, anhand der GROBID-Feature-Datei der Extraktion des Dokuments. Seiten, die bereits in der Nähe ein <pb/> haben, bleiben unverändert.",
+      "errors": {
+        "no_document": "Es ist kein XML-Dokument geöffnet",
+        "failed": "Das Einfügen der Seitenumbrüche ist fehlgeschlagen ({{status}}): {{detail}}",
+        "not_segmentation": "Seitenumbrüche werden nur in GROBID-Segmentierungsdokumente eingefügt.",
+        "no_feature_file": "Die Feature-Datei der Extraktion dieses Dokuments fehlt oder passt nicht zu seinen Zeilen. „Feature-Datei neu laden“ (Menü Werkzeuge, Abschnitt GROBID) ruft sie erneut ab.",
+        "nothing_to_insert": "Jede Seite hat bereits einen Seitenumbruch.",
+        "unparsable": "Das Dokument mit den Seitenumbrüchen konnte nicht gelesen werden"
+      }
     }
   },
   "sync": {
@@ -93,6 +101,12 @@
       "no_pdfs": "Keine PDF-Dateien in der Sammlung {{collection}}",
       "none_downloaded": "Es konnten keine Trainingsdaten heruntergeladen werden: {{failures}}",
       "no_gold": "Keine Dokumente mit Gold-Standard-Trainingsdaten in der Sammlung „{{collection}}“ ({{skipped}} übersprungen)."
+    },
+    "progress": {
+      "title": "GROBID-Trainingspaket",
+      "processing_one": "{{count}} Dokument wird verarbeitet …",
+      "processing_other": "{{count}} Dokumente werden verarbeitet …",
+      "document": "Dokument {{index}}/{{total}}: {{doc_id}} …"
     }
   },
   "import": {
@@ -137,6 +151,93 @@
       "skipped_document": "{{name}} übersprungen: {{reason}}",
       "result_one": "{{count}} Dokument importiert ({{files}} Dateien), {{skipped}} übersprungen.",
       "result_other": "{{count}} Dokumente importiert ({{files}} Dateien), {{skipped}} übersprungen."
+    }
+  },
+  "manual": {
+    "llm-review-tutorial": {
+      "title": "Die LLM-Prüfung mit GROBID verwenden",
+      "description": "Lassen Sie ein Sprachmodell GROBID-Trainingsdokumente Teil für Teil prüfen, wobei jeder Schritt umkehrbar bleibt."
+    },
+    "llm-review-tutorial-review": {
+      "title": "Die LLM-Prüfung mit GROBID verwenden",
+      "description": "Lassen Sie ein Sprachmodell GROBID-Trainingsdokumente Teil für Teil prüfen."
+    },
+    "training-data": {
+      "title": "GROBID-Trainingsdaten extrahieren",
+      "description": "Wählen Sie das GROBID-Modell und den Flavor, laden Sie die Feature-Datei neu und laden Sie die Trainingsdaten einer Sammlung herunter."
+    }
+  },
+  "extractor": {
+    "name": "GROBID-Extraktion",
+    "description": "TEI mit einem entfernten GROBID-Server aus einem PDF extrahieren (Trainingsdaten oder vollständige Dokumente)",
+    "options": {
+      "doi": {
+        "label": "DOI",
+        "description": "DOI des Dokuments, um Metadaten hinzuzufügen"
+      },
+      "variant_id": {
+        "label": "Varianten-ID",
+        "description": "Varianten-ID für die Art der Trainingsdaten"
+      },
+      "flavor": {
+        "label": "GROBID-Verarbeitungs-Flavor",
+        "description": "Verarbeitungs-Flavor, der bestimmt, wie GROBID die Struktur des Dokuments analysiert"
+      }
+    },
+    "variants": {
+      "grobid.training.segmentation": {
+        "label": "Dokumentsegmentierung",
+        "description": "Trainingsdaten für das GROBID-Modell „segmentation“, das die Seiten eines Dokuments in Zonen einteilt: Titelseite, Kopf, Hauptteil, Fußnoten, Kopf- und Fußzeilen, Bibliographie, Anhänge und Danksagungen."
+      },
+      "grobid.training.header": {
+        "label": "Dokumentkopf",
+        "description": "Trainingsdaten für das GROBID-Modell „header“, das die bibliographischen Metadaten eines Dokuments in seiner Kopfzone erkennt: Titel, Autoren, Affiliationen, Abstract, Schlagwörter, Datumsangaben und Publikationsangaben."
+      },
+      "grobid.training.header.authors": {
+        "label": "Autorennamen im Dokumentkopf",
+        "description": "Trainingsdaten für das GROBID-Modell „name-header“, das die Autorennamen des Dokumentkopfs in Vornamen, Nachnamen, Titel und andere Namensteile zerlegt."
+      },
+      "grobid.training.header.affiliation": {
+        "label": "Affiliationen im Dokumentkopf",
+        "description": "Trainingsdaten für das GROBID-Modell „affiliation-address“, das die Affiliationen des Dokumentkopfs in Institutionen, Abteilungen und Adressbestandteile zerlegt."
+      },
+      "grobid.training.header.date": {
+        "label": "Datumsangaben im Dokumentkopf",
+        "description": "Trainingsdaten für das GROBID-Modell „date“, das die Datumsangaben des Dokumentkopfs in Tag, Monat und Jahr zerlegt."
+      },
+      "grobid.training.references.referenceSegmenter": {
+        "label": "Segmentierung der Literaturangaben",
+        "description": "Trainingsdaten für das GROBID-Modell „reference-segmenter“, das die Zonen der Bibliographie und der Fußnoten in einzelne Literaturangaben zerlegt."
+      },
+      "grobid.training.references": {
+        "label": "Literaturangaben",
+        "description": "Trainingsdaten für das GROBID-Modell „citation“, das die Felder einer einzelnen Literaturangabe erkennt: Autoren, Titel, Titel des übergeordneten Werks, Herausgeber, Band, Seiten, Datum, Verlag usw."
+      },
+      "grobid.training.references.authors": {
+        "label": "Autorennamen in Literaturangaben",
+        "description": "Trainingsdaten für das GROBID-Modell „name-citation“, das die Autoren- und Herausgebernamen von Literaturangaben in Vornamen, Nachnamen und andere Namensteile zerlegt."
+      },
+      "grobid.training.table": {
+        "label": "Tabellen",
+        "description": "Trainingsdaten für das GROBID-Modell „table“, das die Teile einer Tabelle erkennt: Bezeichnung, Überschrift, Inhalt, Anmerkungen."
+      },
+      "grobid.training.figure": {
+        "label": "Abbildungen",
+        "description": "Trainingsdaten für das GROBID-Modell „figure“, das die Teile einer Abbildung erkennt: Bezeichnung, Überschrift, Bildunterschrift und Inhalt."
+      },
+      "grobid.service.fulltext": {
+        "label": "Volltext",
+        "description": "Vollständiges TEI-Dokument vom GROBID-Dienst processFulltextDocument, der die gesamte Modellkaskade ausführt (Segmentierung, Kopf, Volltext, Literaturangaben und mehr)."
+      },
+      "grobid.service.references": {
+        "label": "Literaturverzeichnis",
+        "description": "Bibliographie des Dokuments vom GROBID-Dienst processReferences, der die Modelle „segmentation“, „reference-segmenter“, „citation“ und „name-citation“ ausführt."
+      }
+    }
+  },
+  "gc": {
+    "cache": {
+      "label": "Zwischenspeicher der GROBID-Trainingsdaten (nicht referenzierte Einträge)"
     }
   }
 }

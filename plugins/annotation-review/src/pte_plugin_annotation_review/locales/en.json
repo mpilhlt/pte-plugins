@@ -50,5 +50,11 @@
     "node_has_no_text": "The node to review has no text",
     "no_rule_excerpts": "No rule excerpts could be resolved for this document",
     "provider_not_found": "LLM provider '{{provider_id}}' not found"
+  },
+  "manual": {
+    "models-and-cost": {
+      "title": "LLM Reviewer: models and cost",
+      "description": "Set the default model, restrict the models users can use, and keep the cost of reviews under control."
+    }
   }
 }

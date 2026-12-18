@@ -62,5 +62,10 @@
     "updated_other": "{{count}} TEI-Dateien aus {{processed}} PDFs aktualisiert",
     "cancelled": "Metadatenaktualisierung abgebrochen",
     "failed": "Metadatenaktualisierung fehlgeschlagen: {{error}}"
+  },
+  "progress": {
+    "title": "Metadaten aktualisieren",
+    "start": "Metadatenaktualisierung wird gestartet (nur Abruf) …",
+    "start_with_extraction": "Metadatenaktualisierung wird gestartet (Abruf und Extraktion) …"
   }
 }

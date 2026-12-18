@@ -291,5 +291,19 @@
         "none": "Es wurde noch kein Modelltest durchgeführt. Starten Sie einen mit KI-Werkzeuge → Modell → Modell mit aktuellem Dokument testen."
       }
     }
+  },
+  "manual": {
+    "correct-and-transfer": {
+      "title": "Annotationen mit einem Sprachmodell korrigieren und übertragen",
+      "description": "Lassen Sie ein Sprachmodell die Annotation eines Dokuments korrigieren oder die Annotation einer anderen Version übernehmen, jeweils in eine neue Version."
+    },
+    "transfer-after-ocr": {
+      "title": "Annotationsentscheidungen nach der Texterkennung beibehalten",
+      "description": "Übertragen Sie die Annotation einer früheren Version auf eine neue Extraktion desselben Dokuments."
+    },
+    "model-test": {
+      "title": "Ein Modell mit dem aktuellen Dokument testen",
+      "description": "Messen Sie, wie gut ein Modell ein Dokument korrigiert, dessen Annotation als richtig bekannt ist."
+    }
   }
 }

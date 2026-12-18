@@ -65,13 +65,8 @@
 <body>
 __CONTENT__
     <script>
-        // Texts with parameters in the page's locale
+        // The window title follows the translated heading
         pteI18n.ready.then(() => {
-            const { t, hasTranslation } = pteI18n;
-            for (const element of document.querySelectorAll('[data-i18n][data-i18n-params]')) {
-                const key = element.getAttribute('data-i18n');
-                if (hasTranslation(key)) element.textContent = t(key, JSON.parse(element.getAttribute('data-i18n-params')));
-            }
             document.title = document.querySelector('h2')?.textContent || document.title;
         });
     </script>

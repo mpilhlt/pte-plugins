@@ -2,5 +2,19 @@
   "metadata": {
     "name": "KISSKI-Extraktor",
     "description": "Text- und PDF-Verarbeitung mit der API der KISSKI Academic Cloud"
+  },
+  "secret": {
+    "label": "KISSKI Academic Cloud",
+    "description": "Wird für KISSKI-Modelle in der Modellauswahl verwendet."
+  },
+  "manual": {
+    "kisski": {
+      "title": "KISSKI Academic Cloud",
+      "description": "Verwenden Sie die kostenlosen Modelle des KISSKI-LLM-Dienstes."
+    }
+  },
+  "extractor": {
+    "name": "KISSKI-API",
+    "description": "Textverarbeitung mit der API der KISSKI Academic Cloud"
   }
 }

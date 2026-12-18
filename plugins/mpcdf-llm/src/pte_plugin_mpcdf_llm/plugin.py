@@ -65,6 +65,7 @@ class MpcdfLlmPlugin(Plugin):
             "Hugging Face read token",
             description="Read access token of your Hugging Face account. Needed to start MPCDF endpoints that serve gated models.",
             help_url="https://huggingface.co/settings/tokens",
+            i18n_prefix="plugin.mpcdf-llm:secret",
         )
         await manager.start()
         if self._watch_task is not None:

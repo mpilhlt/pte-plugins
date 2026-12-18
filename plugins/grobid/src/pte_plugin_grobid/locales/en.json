@@ -20,7 +20,15 @@
   "enhancements": {
     "insert-page-breaks": {
       "name": "Insert page breaks",
-      "description": "Marks the start of every PDF page with <pb n=\"…\"/>, from the GROBID feature file of the document's extraction. Pages that already have a <pb/> nearby are left alone."
+      "description": "Marks the start of every PDF page with <pb n=\"…\"/>, from the GROBID feature file of the document's extraction. Pages that already have a <pb/> nearby are left alone.",
+      "errors": {
+        "no_document": "No XML document is currently open",
+        "failed": "Inserting page breaks failed ({{status}}): {{detail}}",
+        "not_segmentation": "Page breaks are only inserted into GROBID segmentation documents.",
+        "no_feature_file": "The feature file of this document's extraction is missing or does not match its lines. \"Reload feature file\" (Tools menu, section GROBID) fetches it again.",
+        "nothing_to_insert": "Every page already has a page break.",
+        "unparsable": "The document with page breaks could not be parsed"
+      }
     }
   },
   "sync": {
@@ -93,6 +101,12 @@
       "no_pdfs": "No PDF files in collection {{collection}}",
       "none_downloaded": "No training data could be downloaded: {{failures}}",
       "no_gold": "No documents with gold standard training data in collection '{{collection}}' ({{skipped}} skipped)."
+    },
+    "progress": {
+      "title": "GROBID training package",
+      "processing_one": "Processing {{count}} document...",
+      "processing_other": "Processing {{count}} documents...",
+      "document": "Document {{index}}/{{total}}: {{doc_id}}..."
     }
   },
   "import": {
@@ -137,6 +151,93 @@
       "skipped_document": "Skipped {{name}}: {{reason}}",
       "result_one": "Imported {{count}} document ({{files}} files), skipped {{skipped}}.",
       "result_other": "Imported {{count}} documents ({{files}} files), skipped {{skipped}}."
+    }
+  },
+  "manual": {
+    "llm-review-tutorial": {
+      "title": "How to use the LLM Reviewer with GROBID",
+      "description": "Let a language model check GROBID training documents part by part, and keep every step reversible."
+    },
+    "llm-review-tutorial-review": {
+      "title": "How to use the LLM Reviewer with GROBID",
+      "description": "Let a language model check GROBID training documents part by part."
+    },
+    "training-data": {
+      "title": "Extracting GROBID training data",
+      "description": "Choose the GROBID model and flavor, reload the feature file, and download the training data of a collection."
+    }
+  },
+  "extractor": {
+    "name": "GROBID Extraction",
+    "description": "Extract TEI from PDF using remote GROBID server (training data or full documents)",
+    "options": {
+      "doi": {
+        "label": "DOI",
+        "description": "DOI of the document for metadata enrichment"
+      },
+      "variant_id": {
+        "label": "Variant identifier",
+        "description": "Variant identifier for the training data type"
+      },
+      "flavor": {
+        "label": "GROBID processing flavor",
+        "description": "Processing flavor that determines how GROBID analyzes the document structure"
+      }
+    },
+    "variants": {
+      "grobid.training.segmentation": {
+        "label": "Document segmentation",
+        "description": "Training data for the GROBID model 'segmentation', which divides the pages of a document into zones: cover, header, body, footnotes, page headers and footers, bibliography, annexes and acknowledgements."
+      },
+      "grobid.training.header": {
+        "label": "Header",
+        "description": "Training data for the GROBID model 'header', which identifies the bibliographic metadata of a document in its header zone: title, authors, affiliations, abstract, keywords, dates and publication details."
+      },
+      "grobid.training.header.authors": {
+        "label": "Header author names",
+        "description": "Training data for the GROBID model 'name-header', which splits the author names of the document header into forenames, surnames, titles and other name parts."
+      },
+      "grobid.training.header.affiliation": {
+        "label": "Header affiliations",
+        "description": "Training data for the GROBID model 'affiliation-address', which splits the affiliations of the document header into institutions, departments and address parts."
+      },
+      "grobid.training.header.date": {
+        "label": "Header dates",
+        "description": "Training data for the GROBID model 'date', which splits the dates of the document header into day, month and year."
+      },
+      "grobid.training.references.referenceSegmenter": {
+        "label": "Reference segmentation",
+        "description": "Training data for the GROBID model 'reference-segmenter', which splits the bibliography and footnote zones into individual references."
+      },
+      "grobid.training.references": {
+        "label": "References",
+        "description": "Training data for the GROBID model 'citation', which identifies the fields of a single reference: authors, title, container title, editors, volume, pages, date, publisher and so on."
+      },
+      "grobid.training.references.authors": {
+        "label": "Reference author names",
+        "description": "Training data for the GROBID model 'name-citation', which splits the author and editor names of references into forenames, surnames and other name parts."
+      },
+      "grobid.training.table": {
+        "label": "Tables",
+        "description": "Training data for the GROBID model 'table', which identifies the parts of a table: label, heading, content, notes."
+      },
+      "grobid.training.figure": {
+        "label": "Figures",
+        "description": "Training data for the GROBID model 'figure', which identifies the parts of a figure: label, heading, caption and content."
+      },
+      "grobid.service.fulltext": {
+        "label": "Full text",
+        "description": "Full TEI document from the GROBID service processFulltextDocument, which runs the whole model cascade (segmentation, header, full text, references and more)."
+      },
+      "grobid.service.references": {
+        "label": "Reference list",
+        "description": "Bibliography of the document from the GROBID service processReferences, which runs the models 'segmentation', 'reference-segmenter', 'citation' and 'name-citation'."
+      }
+    }
+  },
+  "gc": {
+    "cache": {
+      "label": "GROBID training-data cache (unreferenced entries)"
     }
   }
 }
