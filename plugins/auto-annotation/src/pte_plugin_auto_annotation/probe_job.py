@@ -21,6 +21,8 @@ import logging
 import time
 from collections.abc import Sequence
 
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
+
 from .correction import ChatClient, RetryPolicy
 from .evaluation import EvalSource, EvaluationResult, RunConfig, evaluate
 from .probe_store import HEARTBEAT_SECONDS, ProbeStatus, ProbeStore, now_iso
@@ -35,7 +37,11 @@ _tasks: dict[str, asyncio.Task[None]] = {}
 
 
 class RunFailedError(Exception):
-    """Every request of a run failed; the test is stopped."""
+    """Every request of a run failed; the test is stopped. `user_message`: the message with its code."""
+
+    def __init__(self, message: UserMessage):
+        super().__init__(message.message)
+        self.user_message = message
 
 
 def config_label(config: RunConfig) -> str:
@@ -82,7 +88,7 @@ async def run_job(
         store.write_status(run_id, status)
         error = _all_requests_failed(result, configs[result.finished_runs - 1])
         if error is not None:
-            raise RunFailedError(f"All requests of the run {config_label(configs[result.finished_runs - 1])} failed: {error}")
+            raise RunFailedError(user_message("plugin.auto-annotation:model_test.run_failed", {"run": config_label(configs[result.finished_runs - 1]), "error": error}))
 
     work: asyncio.Future[EvaluationResult] = asyncio.ensure_future(
         evaluate(client, model, source, configs, concurrency, progress, max_units=max_units, retry=retry, on_update=update)
@@ -108,7 +114,9 @@ async def run_job(
             # the worker shuts down
             work.cancel()
             status.state = "interrupted"
-            status.error = "The test was stopped because the server shut down. The results of the finished runs are kept."
+            interrupted = user_message("plugin.auto-annotation:model_test.shut_down")
+            status.error = interrupted.message
+            status.error_detail = interrupted.model_dump()
             status.finished_at = now_iso()
             store.write_status(run_id, status)
             raise
@@ -118,6 +126,8 @@ async def run_job(
             logger.exception(f"auto-annotation: model test {run_id} failed")
         status.state = "failed"
         status.error = str(e)
+        if isinstance(e, RunFailedError):
+            status.error_detail = e.user_message.model_dump()
     status.current = None
     status.finished_at = now_iso()
     status.heartbeat = time.time()

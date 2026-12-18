@@ -6,6 +6,7 @@
 
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert';
+import { coreImport } from '../../../../../scripts/core.js';
 
 class FakeFrontendExtensionPlugin {
   constructor(context, config = {}) {
@@ -26,7 +27,10 @@ class FakeFrontendExtensionPlugin {
 global.FrontendExtensionPlugin = FakeFrontendExtensionPlugin;
 global.document = { createElement: () => ({ addEventListener(t, fn) { this._click = fn; }, style: {} }) };
 
-const { default: AutoAnnotationExtension, runCorrection, transferSources, preferredSource } = await import('../extensions/auto-annotation.js');
+const { setTranslator, default: AutoAnnotationExtension, runCorrection, transferSources, preferredSource } = await import('../extensions/auto-annotation.js');
+
+// The messages in English (scripts/english-catalogs.js loads the catalogs)
+setTranslator((await coreImport('app/src/modules/i18n.js')).t);
 
 /** @param {number[]} units @param {Record<number, string>} changed */
 function batchResult(units, changed = {}, status = 'ok', error = null) {
