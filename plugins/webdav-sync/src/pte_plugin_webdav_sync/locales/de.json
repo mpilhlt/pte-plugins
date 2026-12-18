@@ -1,0 +1,49 @@
+{
+ "metadata": {
+  "name": "WebDAV-Synchronisation",
+  "description": "Dateien mit einem WebDAV-Server synchronisieren"
+ },
+ "endpoints": {
+  "execute": {
+   "label": "Mit WebDAV-Server synchronisieren",
+   "description": "Dateien mit dem WebDAV-Server synchronisieren"
+  }
+ },
+ "status": {
+  "tooltip": "Klicken, um die Dateien zu synchronisieren",
+  "no_messages": "Noch keine Meldungen der Synchronisation",
+  "skipped": "Synchronisation übersprungen: {{reason}}",
+  "in_sync": "Synchronisation übersprungen: bereits synchron",
+  "done": "Synchronisation abgeschlossen — {{changes}}",
+  "done_no_changes": "Synchronisation abgeschlossen — keine Änderungen",
+  "deleted_remote": "auf dem Server gelöscht:{{count}}",
+  "deleted_local": "lokal gelöscht:{{count}}",
+  "conflicts": "Konflikte:{{count}}",
+  "errors": "Fehler:{{count}}"
+ },
+ "progress": {
+  "starting": "Synchronisation wird gestartet ...",
+  "no_changes": "Keine Änderungen zu synchronisieren",
+  "acquiring_lock": "Sperre für die Synchronisation wird angefordert ...",
+  "downloading_queue": "Warteschlange der Synchronisation wird heruntergeladen ...",
+  "applying_remote_one": "{{count}} Änderung vom Server wird übernommen ...",
+  "applying_remote_other": "{{count}} Änderungen vom Server werden übernommen ...",
+  "no_remote_changes": "Keine Änderungen auf dem Server",
+  "uploading_local_one": "{{count}} lokale Änderung wird hochgeladen ...",
+  "uploading_local_other": "{{count}} lokale Änderungen werden hochgeladen ...",
+  "no_local_changes": "Keine lokalen Änderungen hochzuladen",
+  "uploading_queue": "Warteschlange der Synchronisation wird hochgeladen ...",
+  "complete": "Synchronisation abgeschlossen"
+ },
+ "files": {
+  "downloading_one": "{{count}} Datei wird heruntergeladen ...",
+  "downloading_other": "{{count}} Dateien werden heruntergeladen ...",
+  "uploading_one": "{{count}} Datei wird hochgeladen ...",
+  "uploading_other": "{{count}} Dateien werden hochgeladen ...",
+  "restored": "↓ {{file}} (wiederhergestellt)",
+  "updated": "↓ {{file}} (aktualisiert)",
+  "conflict": "⚠ Konflikt: {{file}}",
+  "kept_open": "⚠ {{file}}: auf dem Server gelöscht, aber lokal geöffnet — behalten, wird erneut hochgeladen",
+  "delete_failed": "✕ Löschen von {{file}}: {{error}}"
+ }
+}

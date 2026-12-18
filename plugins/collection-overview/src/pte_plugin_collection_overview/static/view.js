@@ -5,7 +5,33 @@
  * KPI tiles, the faceted filter bar, and the sortable coverage table
  * entirely client-side (row counts are small - a few dozen at most - so no
  * pagination/virtualization library is needed).
+ *
+ * Texts are translated with `window.pteI18n` (injected with the sandbox client).
  */
+
+/**
+ * @param {string} key
+ * @param {Record<string, any>} [params]
+ * @returns {string} The message of the key in the page's locale
+ */
+const t = (key, params) => pteI18n.t(key, params);
+
+/**
+ * @param {string} stage
+ * @returns {string} The name of a lifecycle stage in the page's locale; the stage itself if the catalogs have none
+ */
+function stageLabel(stage) {
+  const key = `plugin.collection-overview:status.${stage}`;
+  return pteI18n.hasTranslation(key) ? pteI18n.t(key) : stage;
+}
+
+/**
+ * @param {number} value
+ * @returns {string} The number formatted for the page's locale
+ */
+function formatNumber(value) {
+  return new Intl.NumberFormat(pteI18n.locale).format(value);
+}
 
 let ROWS = [];
 let LIFECYCLE_ORDER = [];
@@ -72,9 +98,10 @@ function escapeHtml(str) {
 // -- Data loading -------------------------------------------------------------
 
 async function loadData() {
+  await pteI18n.ready;
   const res = await fetch('/api/plugins/collection-overview/data');
   if (!res.ok) {
-    document.getElementById('app').innerHTML = `<p class="error">Failed to load coverage data (${res.status}).</p>`;
+    document.getElementById('app').innerHTML = `<p class="error">${escapeHtml(t('plugin.collection-overview:load_failed', { status: res.status }))}</p>`;
     return;
   }
   const data = await res.json();
@@ -89,8 +116,8 @@ async function loadData() {
 }
 
 function renderLegend() {
-  document.getElementById('legend-start').textContent = LIFECYCLE_ORDER[0] || '';
-  document.getElementById('legend-end').textContent = LIFECYCLE_ORDER[LIFECYCLE_ORDER.length - 1] || '';
+  document.getElementById('legend-start').textContent = LIFECYCLE_ORDER.length ? stageLabel(LIFECYCLE_ORDER[0]) : '';
+  document.getElementById('legend-end').textContent = LIFECYCLE_ORDER.length ? stageLabel(LIFECYCLE_ORDER[LIFECYCLE_ORDER.length - 1]) : '';
   document.getElementById('legend-ramp').style.background = `linear-gradient(90deg, ${STAGE_COLORS.join(',')})`;
 }
 
@@ -113,7 +140,7 @@ function isAttention(row) {
   return avgProgressFromRow(row) < ATTENTION_PROGRESS_THRESHOLD || !dominantStage(row.stage_counts);
 }
 
-function variantLabel(variant) { return variant || '— none —'; }
+function variantLabel(variant) { return variant || t('plugin.collection-overview:no_variant'); }
 
 // -- KPI tiles ------------------------------------------------------------
 
@@ -136,10 +163,10 @@ function renderKpis(rows) {
   const totalDocs = [...distinctCollections.values()].reduce((a, b) => a + b, 0);
   const needsAttention = rows.filter(isAttention).length;
 
-  document.getElementById('kpi-collections').textContent = distinctCollections.size;
-  document.getElementById('kpi-docs').textContent = totalDocs;
-  document.getElementById('kpi-combinations').textContent = rows.length;
-  document.getElementById('kpi-attention').textContent = `${needsAttention} / ${rows.length}`;
+  document.getElementById('kpi-collections').textContent = formatNumber(distinctCollections.size);
+  document.getElementById('kpi-docs').textContent = formatNumber(totalDocs);
+  document.getElementById('kpi-combinations').textContent = formatNumber(rows.length);
+  document.getElementById('kpi-attention').textContent = t('plugin.collection-overview:kpi.attention_value', { count: formatNumber(needsAttention), total: formatNumber(rows.length) });
 }
 
 // -- Table rendering --------------------------------------------------------
@@ -155,7 +182,8 @@ function stageSegBar(row) {
     const n = counts[name] || 0;
     if (!n) return '';
     const share = (n / docs) * 100;
-    return `<span title="${escapeHtml(name)}: ${n} of ${docs} documents (${Math.round(share)}%)" style="width:${share.toFixed(2)}%;background:${stageColor(i)}"></span>`;
+    const title = t('plugin.collection-overview:stage_share', { stage: stageLabel(name), count: n, total: docs, percentage: Math.round(share) });
+    return `<span title="${escapeHtml(title)}" style="width:${share.toFixed(2)}%;background:${stageColor(i)}"></span>`;
   }).join('');
   return `<span class="seg-bar">${segs}</span>`;
 }
@@ -169,7 +197,7 @@ function renderRow(row) {
   const noStatus = row.stage_counts['no-status'] || 0;
   const variantPill = row.variant
     ? `<span class="variant-pill">${escapeHtml(row.variant)}</span>`
-    : `<span class="variant-pill none">— none —</span>`;
+    : `<span class="variant-pill none">${escapeHtml(t('plugin.collection-overview:no_variant'))}</span>`;
   const progressUrl = `/api/plugins/annotation-progress/view?collection=${encodeURIComponent(row.collection_id)}` +
     `&variant=${encodeURIComponent(row.variant || NO_VARIANT)}`;
 
@@ -191,15 +219,17 @@ function renderRow(row) {
           ${stageSegBar(row)}
           <div class="dominant">
             ${dom
-              ? `<span class="dot" style="background:${stageColor(domIdx)}"></span><span>mostly ${escapeHtml(dom)}${noStatus > 0 ? ` · ${noStatus} no status` : ''}</span>`
-              : `<span class="dot" style="background:var(--track)"></span><span>no status yet</span>`}
+              ? `<span class="dot" style="background:${stageColor(domIdx)}"></span><span>${escapeHtml(noStatus > 0
+                ? t('plugin.collection-overview:mostly_without_status', { stage: stageLabel(dom), count: noStatus })
+                : t('plugin.collection-overview:mostly', { stage: stageLabel(dom) }))}</span>`
+              : `<span class="dot" style="background:var(--track)"></span><span>${escapeHtml(t('plugin.collection-overview:no_status_yet'))}</span>`}
           </div>
         </div>
       </div>
     </td>
     <td class="action">
-      <a href="#" data-progress-url="${escapeHtml(progressUrl)}" data-collection="${escapeHtml(row.collection_id)}" data-variant="${row.variant ? escapeHtml(row.variant) : NO_VARIANT}" title="Open Annotation Progress for ${escapeHtml(row.collection_name)} / ${row.variant ? escapeHtml(row.variant) : 'default'}">
-        Open progress
+      <a href="#" data-progress-url="${escapeHtml(progressUrl)}" data-collection="${escapeHtml(row.collection_id)}" data-variant="${row.variant ? escapeHtml(row.variant) : NO_VARIANT}" title="${escapeHtml(t('plugin.collection-overview:open_progress.title', { collection: row.collection_name, variant: row.variant || t('plugin.collection-overview:open_progress.default_variant') }))}">
+        ${escapeHtml(t('plugin.collection-overview:open_progress.label'))}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </td>
@@ -225,7 +255,7 @@ document.getElementById('rows').addEventListener('click', (e) => {
         variant: link.dataset.variant
       })
     : sandbox.openControlledWindow(link.dataset.progressUrl);
-  opened.catch((err) => pteDialog.alert('Could not open Annotation Progress: ' + err.message, 'Error'));
+  opened.catch((err) => pteDialog.alert(t('plugin.collection-overview:open_progress.failed', { error: err.message }), t('plugin.collection-overview:error')));
 });
 
 // -- Sorting ---------------------------------------------------------------
@@ -290,7 +320,8 @@ function renderFacetTags(facet) {
   const wrap = document.getElementById(`tags-${facet}`);
   const selected = [...facetState[facet]];
   if (!selected.length) {
-    wrap.innerHTML = `<span class="placeholder">All ${facet === 'collection' ? 'collections' : 'variants'}</span>`;
+    const placeholder = facet === 'collection' ? t('plugin.collection-overview:facets.all_collections') : t('plugin.collection-overview:facets.all_variants');
+    wrap.innerHTML = `<span class="placeholder">${escapeHtml(placeholder)}</span>`;
     return;
   }
   const values = facetValues(facet);

@@ -26,7 +26,7 @@ const MAX_MESSAGES = 50;
 
 export default class WebdavSyncExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'webdav-sync-extension', lazyDeps: ['client', 'config', 'file-selection', 'sse'] });
+    super(context, { name: 'webdav-sync-extension', deps: ['i18n'], lazyDeps: ['client', 'config', 'file-selection', 'sse'] });
   }
 
   static extensionPoints = ['sync.syncFiles'];
@@ -59,7 +59,7 @@ export default class WebdavSyncExtension extends FrontendExtensionPlugin {
 
     sse.addEventListener('syncMessage', (event) => {
       console.debug(`Sync: ${event.data}`);
-      this._addMessage(event.data);
+      this._addMessage(this._messageText(event.data));
     });
 
     this._syncProgressWidget = document.createElement('status-progress');
@@ -73,7 +73,7 @@ export default class WebdavSyncExtension extends FrontendExtensionPlugin {
     this._syncIcon.name = 'arrow-repeat';
     this._syncIcon.style.marginRight = '4px';
     this._syncIcon.style.cursor = 'pointer';
-    this._syncIcon.title = 'Click to sync files';
+    this._syncIcon.title = this.getDependency('i18n').t('plugin.webdav-sync:status.tooltip');
     this._syncIcon.addEventListener('click', (e) => { e.stopPropagation(); this._onClickSyncBtn(); });
 
     this._syncContainer = document.createElement('div');
@@ -148,13 +148,13 @@ export default class WebdavSyncExtension extends FrontendExtensionPlugin {
         params: {}
       });
       const summary = response?.result;
+      const { t } = this.getDependency('i18n');
       if (summary && summary.skipped) {
-        const reason = summary.message || 'already in sync';
-        console.debug(`Sync skipped: ${reason}`);
-        this._addMessage(`Sync skipped: ${reason}`);
+        console.debug(`Sync skipped: ${summary.message || 'already in sync'}`);
+        this._addMessage(summary.message ? t('plugin.webdav-sync:status.skipped', { reason: summary.message }) : t('plugin.webdav-sync:status.in_sync'));
       } else if (summary) {
         console.debug(`Sync completed: ${JSON.stringify(summary)}`);
-        this._addMessage(_formatSummary(summary));
+        this._addMessage(formatSummary(summary, t));
       }
       return summary;
     } finally {
@@ -164,6 +164,23 @@ export default class WebdavSyncExtension extends FrontendExtensionPlugin {
         this._syncProgressWidget.value = 0;
       }
     }
+  }
+
+  /**
+   * The text of a syncMessage event: the server sends messages of the plugin's catalog as JSON
+   * (`{code, params, message}`), file names and errors as plain text.
+   * @param {string} data
+   * @returns {string}
+   */
+  _messageText(data) {
+    if (data.startsWith('{')) {
+      try {
+        return this.getDependency('i18n').translateServerMessage(JSON.parse(data));
+      } catch {
+        // not JSON: plain text
+      }
+    }
+    return data;
   }
 
   /** @param {string} text */
@@ -178,7 +195,7 @@ export default class WebdavSyncExtension extends FrontendExtensionPlugin {
     this._messageList.innerHTML = '';
     if (this._messageLog.length === 0) {
       const placeholder = document.createElement('div');
-      placeholder.textContent = 'No sync messages yet';
+      placeholder.textContent = this.getDependency('i18n').t('plugin.webdav-sync:status.no_messages');
       placeholder.style.opacity = '0.5';
       this._messageList.appendChild(placeholder);
     } else {
@@ -232,16 +249,17 @@ export default class WebdavSyncExtension extends FrontendExtensionPlugin {
 /**
  * Format a SyncResult into a human-readable summary line.
  * @param {SyncResult} summary
+ * @param {(key: string, params?: Record<string, any>) => string} t - Translation function of the i18n module
  * @returns {string}
  */
-function _formatSummary(summary) {
+export function formatSummary(summary, t) {
   const parts = [];
   if (summary.uploaded) parts.push(`↑${summary.uploaded}`);
   if (summary.downloaded) parts.push(`↓${summary.downloaded}`);
   if (summary.metadata_synced) parts.push(`≡${summary.metadata_synced}`);
-  if (summary.deleted_remote) parts.push(`remote_del:${summary.deleted_remote}`);
-  if (summary.deleted_local) parts.push(`local_del:${summary.deleted_local}`);
-  if (summary.conflicts) parts.push(`conflicts:${summary.conflicts}`);
-  if (summary.errors) parts.push(`errors:${summary.errors}`);
-  return parts.length ? `Sync done — ${parts.join(' ')}` : 'Sync done — no changes';
+  if (summary.deleted_remote) parts.push(t('plugin.webdav-sync:status.deleted_remote', { count: summary.deleted_remote }));
+  if (summary.deleted_local) parts.push(t('plugin.webdav-sync:status.deleted_local', { count: summary.deleted_local }));
+  if (summary.conflicts) parts.push(t('plugin.webdav-sync:status.conflicts', { count: summary.conflicts }));
+  if (summary.errors) parts.push(t('plugin.webdav-sync:status.errors', { count: summary.errors }));
+  return parts.length ? t('plugin.webdav-sync:status.done', { changes: parts.join(' ') }) : t('plugin.webdav-sync:status.done_no_changes');
 }

@@ -36,6 +36,8 @@ from fastapi_app.lib.sync.models import (
     SyncSummary,
 )
 from fastapi_app.lib.core.locking import get_all_active_locks
+from fastapi_app.lib.i18n.catalog import read_catalog_file
+from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, user_message
 from fastapi_app.lib.utils.hash_utils import get_file_extension, get_storage_path
 from .remote_queue import RemoteQueueManager
 
@@ -63,6 +65,16 @@ def _known_fields(file_data: Dict[str, Any]) -> Dict[str, Any]:
     make the update fail.
     """
     return {k: v for k, v in file_data.items() if k in FileMetadata.model_fields}
+
+
+
+_NAMESPACE = "plugin.webdav-sync"
+_ENGLISH_CATALOG = Path(__file__).parent / "locales" / "en.json"
+
+
+def _message(key: str, **params: ParamValue) -> UserMessage:
+    """A syncMessage of the plugin's catalog (plugin.webdav-sync:<key>), with its English text."""
+    return user_message(f"{_NAMESPACE}:{key}", params, read_catalog_file(_ENGLISH_CATALOG, _NAMESPACE))
 
 
 class SyncService(SyncServiceBase):
@@ -170,30 +182,30 @@ class SyncService(SyncServiceBase):
         summary = SyncSummary()
 
         try:
-            def send_progress(pct: int, message: str = "") -> None:
+            def send_progress(pct: int, message: UserMessage | None = None) -> None:
                 if self.sse_service and client_id:
                     self.sse_service.send_message(client_id, "syncProgress", str(pct))
                     if message:
-                        self.sse_service.send_message(client_id, "syncMessage", message)
+                        self._send_message(client_id, message)
 
-            send_progress(0, "Starting sync...")
+            send_progress(0, _message("progress.starting"))
 
             if not force:
                 check = self.check_if_sync_needed()
                 if not check["needs_sync"]:
                     summary.skipped = True
                     summary.duration_ms = int((time.time() - start_time) * 1000)
-                    send_progress(100, "No changes to sync")
+                    send_progress(100, _message("progress.no_changes"))
                     return summary
 
-            send_progress(10, "Acquiring sync lock...")
+            send_progress(10, _message("progress.acquiring_lock"))
             if not self._acquire_lock():
                 raise Exception("Failed to acquire sync lock")
 
             try:
                 own_client_id = self._get_or_create_client_id()
 
-                send_progress(20, "Downloading sync queue...")
+                send_progress(20, _message("progress.downloading_queue"))
                 queue_mgr = RemoteQueueManager(self.webdav_config, self.logger)
                 queue_db_path = queue_mgr.download()
                 queue_mgr.connect(queue_db_path)
@@ -240,24 +252,24 @@ class SyncService(SyncServiceBase):
                         )
 
                     if pending_ops:
-                        send_progress(30, f"Applying {len(pending_ops)} remote op(s)...")
+                        send_progress(30, _message("progress.applying_remote", count=len(pending_ops)))
                         self._apply_ops(pending_ops, summary, client_id)
                     else:
-                        send_progress(30, "No remote changes")
+                        send_progress(30, _message("progress.no_remote_changes"))
 
                     own_ops = self._collect_own_ops(own_client_id, summary, client_id)
                     if self.logger:
                         self.logger.debug(f"Own ops to append: {len(own_ops)}")
                     if own_ops:
-                        send_progress(60, f"Uploading {sum(1 for o in own_ops if o['op_type'] == 'upsert')} local change(s)...")
+                        send_progress(60, _message("progress.uploading_local", count=sum(1 for o in own_ops if o['op_type'] == 'upsert')))
                     else:
-                        send_progress(60, "No local changes to upload")
+                        send_progress(60, _message("progress.no_local_changes"))
                     max_seq = queue_mgr.append_ops(own_ops)
 
                     queue_mgr.update_client_seq(own_client_id, max_seq)
                     queue_mgr.compact()
 
-                    send_progress(90, "Uploading sync queue...")
+                    send_progress(90, _message("progress.uploading_queue"))
                     queue_mgr.upload(queue_db_path)
 
                     self._set_remote_version(max_seq)
@@ -273,7 +285,7 @@ class SyncService(SyncServiceBase):
             finally:
                 self._release_lock()
 
-            send_progress(100, "Sync complete")
+            send_progress(100, _message("progress.complete"))
 
         except Exception as exc:
             if self.logger:
@@ -402,7 +414,7 @@ class SyncService(SyncServiceBase):
 
         # --- Downloads (parallel) ---
         if upserts:
-            self._send_message(client_id, f"Downloading {len(upserts)} file(s)...")
+            self._send_message(client_id, _message("files.downloading", count=len(upserts)))
 
         download_errors: Dict[str, Exception] = {}
 
@@ -450,7 +462,7 @@ class SyncService(SyncServiceBase):
                 self._apply_delete_op(op, summary, client_id)
             except Exception as exc:
                 self._send_message(
-                    client_id, f"✕ delete {op.get('stable_id', op['file_id'][:8])}: {exc}"
+                    client_id, _message("files.delete_failed", file=op.get('stable_id', op['file_id'][:8]), error=str(exc))
                 )
                 if self.logger:
                     self.logger.error(
@@ -484,7 +496,7 @@ class SyncService(SyncServiceBase):
             )
             self.file_repo.apply_remote_metadata(file_id, file_data)
             summary.downloaded += 1
-            self._send_message(client_id, f"↓ {file_data.get('filename', stable_id[:8])} (restored)")
+            self._send_message(client_id, _message("files.restored", file=file_data.get('filename', stable_id[:8])))
             if self.logger:
                 self.logger.info(f"Restored remotely: {file_data.get('filename')}")
             return
@@ -534,7 +546,7 @@ class SyncService(SyncServiceBase):
                 self._replace_local_file_hash(existing, file_id, file_data, op["seq"])
                 summary.downloaded += 1
                 self._send_message(
-                    client_id, f"↓ {file_data.get('filename', stable_id[:8])} (updated)"
+                    client_id, _message("files.updated", file=file_data.get('filename', stable_id[:8]))
                 )
             else:
                 # Both sides modified the same file — conflict.
@@ -542,7 +554,7 @@ class SyncService(SyncServiceBase):
                 summary.conflicts += 1
                 self._send_message(
                     client_id,
-                    f"⚠ conflict: {file_data.get('filename', stable_id[:8])}",
+                    _message("files.conflict", file=file_data.get('filename', stable_id[:8])),
                 )
 
     def _apply_delete_op(
@@ -580,7 +592,7 @@ class SyncService(SyncServiceBase):
                         )
                     self._send_message(
                         client_id,
-                        f"⚠ {local_file.filename}: deleted remotely but open locally — kept, will re-upload"
+                        _message("files.kept_open", file=local_file.filename)
                     )
                     # Mark as modified so it gets re-uploaded on next sync,
                     # overriding the remote deletion.
@@ -630,7 +642,7 @@ class SyncService(SyncServiceBase):
         if self.logger:
             self.logger.debug(f"Files to upload: {len(to_upload)}")
         if to_upload:
-            self._send_message(client_id, f"Uploading {len(to_upload)} file(s)...")
+            self._send_message(client_id, _message("files.uploading", count=len(to_upload)))
 
         remote_file_index = self._build_remote_file_index(to_upload) if to_upload else set()
 
@@ -787,10 +799,11 @@ class SyncService(SyncServiceBase):
             if self.logger:
                 self.logger.warning(f"Failed to mark conflict for {file_id[:8]}: {exc}")
 
-    def _send_message(self, client_id: Optional[str], message: str) -> None:
-        """Send a syncMessage SSE event."""
+    def _send_message(self, client_id: Optional[str], message: str | UserMessage) -> None:
+        """Send a syncMessage SSE event: a text as it is, a message of the catalog as JSON (translated by the frontend extension)."""
         if self.sse_service and client_id:
-            self.sse_service.send_message(client_id, "syncMessage", message)
+            data = message.model_dump_json() if isinstance(message, UserMessage) else message
+            self.sse_service.send_message(client_id, "syncMessage", data)
 
     def _get_remote_version(self) -> int:
         """Read the current max seq from version.txt."""
