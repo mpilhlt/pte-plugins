@@ -64,7 +64,8 @@
     },
     "locked_file": "{{file}}: gesperrt",
     "notification_one": "Metadaten für {{updated}} von {{count}} Dokument in {{collection}} ergänzt",
-    "notification_other": "Metadaten für {{updated}} von {{count}} Dokumenten in {{collection}} ergänzt"
+    "notification_other": "Metadaten für {{updated}} von {{count}} Dokumenten in {{collection}} ergänzt",
+    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus."
   },
   "errors": {
     "collection_not_found": "Sammlung nicht gefunden: {{collection}}"

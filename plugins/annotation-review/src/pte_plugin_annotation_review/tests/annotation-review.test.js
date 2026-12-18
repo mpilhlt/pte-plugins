@@ -1034,37 +1034,3 @@ describe('chunk position after concurrent edits', () => {
     assert.strictEqual(ext._chunkRange(sent, '<TEI/>', start, end), undefined);
   });
 });
-
-describe('callPluginApi', () => {
-  /**
-   * Call the extension's own callPluginApi() (buildExtension() stubs it) with a fetch that answers
-   * with the given error response.
-   * @param {number} status
-   * @param {any} body
-   */
-  async function failingCall(status, body) {
-    const { ext } = buildExtension();
-    const saved = { fetch: globalThis.fetch, window: globalThis.window };
-    globalThis.window = { location: { origin: 'http://localhost' } };
-    globalThis.fetch = async () => ({ ok: false, status, statusText: 'Unprocessable', json: async () => body });
-    try {
-      await AnnotationReviewExtension.prototype.callPluginApi.call(ext, '/api/plugins/annotation-review/plan', 'POST', { xml: '' });
-      return null;
-    } catch (err) {
-      return err.message;
-    } finally {
-      globalThis.fetch = saved.fetch;
-      globalThis.window = saved.window;
-    }
-  }
-
-  it('throws the message of a coded error detail from the catalog', async () => {
-    const message = await failingCall(422, { detail: { code: 'plugin.annotation-review:errors.no_rule_excerpts', params: {}, message: 'English text' } });
-    assert.strictEqual(message, 'No rule excerpts could be resolved for this document');
-  });
-
-  it('throws a plain detail as it is, and the message of a detail without a catalog entry', async () => {
-    assert.strictEqual(await failingCall(502, { detail: 'LLM provider request failed: boom' }), 'LLM provider request failed: boom');
-    assert.strictEqual(await failingCall(428, { detail: { code: 'secret_required', message: 'X needs your API key' } }), 'X needs your API key');
-  });
-});

@@ -139,41 +139,6 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * Like `FrontendExtensionPlugin.callPluginApi()`, but an error whose `detail` is a message with a
-   * code (see `user_error()` on the server) is thrown with the message in the user's language.
-   * The base class turns such a detail into "[object Object]".
-   * @param {string} endpoint - Plugin endpoint path
-   * @param {string} [method='GET'] - HTTP method
-   * @param {Object|null} [params=null] - Query params for GET, or JSON body for POST/PUT
-   * @returns {Promise<any>} Parsed JSON response
-   */
-  async callPluginApi(endpoint, method = 'GET', params = null) {
-    const url = new URL(endpoint, window.location.origin);
-    /** @type {RequestInit} */
-    const options = { method, headers: { 'X-Session-ID': this.state?.sessionId || '' } };
-    if (params) {
-      if (method === 'GET') {
-        Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
-      } else {
-        options.headers = { ...options.headers, 'Content-Type': 'application/json' };
-        options.body = JSON.stringify(params);
-      }
-    }
-    const response = await fetch(url.toString(), options);
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({ detail: response.statusText }));
-      const detail = err.detail;
-      let message = response.statusText;
-      if (typeof detail === 'string' && detail) message = detail;
-      else if (detail && typeof detail === 'object' && detail.message) {
-        message = detail.code ? this.getDependency('i18n').translateServerMessage(detail) : detail.message;
-      }
-      throw new Error(message);
-    }
-    return response.json();
-  }
-
-  /**
    * Key of a review in `_runs`.
    * @param {string|null} xml - Stable id of the document
    * @param {string|null} xpath - Navigation xpath of the reviewed node, null for the whole document

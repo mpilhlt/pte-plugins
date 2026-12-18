@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlencode
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import Plugin, PluginContext
 from fastapi_app.plugins.tei_wizard.plugin import TeiWizardPlugin
 
@@ -60,7 +61,7 @@ class MetadataExtractionPlugin(Plugin):
         """
         collection_id = params.get("collection")
         if not collection_id:
-            return {"error": "Please select a collection first.", "notify": True}
+            return {"error": user_message("plugin.metadata-extraction:backfill.no_collection").model_dump(), "notify": True}
         return {
             "outputUrl": f"/api/plugins/metadata-extraction/backfill/options?{urlencode({'collection': collection_id})}",
         }

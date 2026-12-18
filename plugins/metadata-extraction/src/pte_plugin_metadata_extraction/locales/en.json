@@ -64,7 +64,8 @@
     },
     "locked_file": "{{file}}: locked",
     "notification_one": "Backfilled metadata for {{updated}} of {{count}} document in {{collection}}",
-    "notification_other": "Backfilled metadata for {{updated}} of {{count}} documents in {{collection}}"
+    "notification_other": "Backfilled metadata for {{updated}} of {{count}} documents in {{collection}}",
+    "no_collection": "Please select a collection first."
   },
   "errors": {
     "collection_not_found": "Collection not found: {{collection}}"
