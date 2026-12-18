@@ -131,5 +131,10 @@
       "title": "Inferenz-Endpunkte hinzufügen",
       "description": "Bieten Sie die Modelle von Ollama, vLLM und anderen OpenAI-kompatiblen Servern im Editor an."
     }
+  },
+  "secrets": {
+    "endpoint": {
+      "description": "Für die Modelle des Inferenz-Endpunkts {{url}}."
+    }
   }
 }

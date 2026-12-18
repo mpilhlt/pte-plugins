@@ -131,5 +131,10 @@
       "title": "Adding inference endpoints",
       "description": "Offer the models of Ollama, vLLM and other OpenAI-compatible servers in the editor."
     }
+  },
+  "secrets": {
+    "endpoint": {
+      "description": "Used for the models of the inference endpoint {{url}}."
+    }
   }
 }

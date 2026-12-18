@@ -36,6 +36,8 @@ def register_user_key_service(endpoint: Endpoint) -> None:
         endpoint.secret_service,
         endpoint.name,
         f"Used for the models of the inference endpoint {endpoint.base_url}.",
+        i18n_prefix="plugin.inference-endpoints:secrets.endpoint",
+        i18n_params={"url": endpoint.base_url},
     )
 
 
