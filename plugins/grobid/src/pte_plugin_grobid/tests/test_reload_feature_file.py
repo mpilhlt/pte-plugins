@@ -443,6 +443,12 @@ class RenderHtmlTestCase(unittest.TestCase):
         self.assertIn("rev-2", html)
         self.assertIn("will be updated to match", html)
 
+    def test_preview_html_marks_the_messages_for_translation(self):
+        target = self._make_target(revision="rev-1")
+        html = render_preview_html(target, live_revision="rev-2", live_error=None)
+        self.assertIn("plugin.grobid:reload.preview.label_updated", html)
+        self.assertIn("pteI18n.translateServerMessage", html)
+
     def test_preview_html_reports_no_pending_update_when_revision_matches(self):
         target = self._make_target(revision="rev-2")
         html = render_preview_html(target, live_revision="rev-2", live_error=None)

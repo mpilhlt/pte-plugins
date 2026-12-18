@@ -236,7 +236,8 @@ class ImportRouteTestCase(unittest.TestCase):
     def test_collection_must_exist(self):
         response = self.post(self.zip, collection="new-collection")
         self.assertEqual(response.status_code, 400)
-        self.assertIn("Create it first", response.json()["detail"])
+        self.assertIn("Create it first", response.json()["detail"]["message"])
+        self.assertEqual(response.json()["detail"]["code"], "plugin.grobid:import.errors.unknown_collection")
         self.assertEqual(self.repo.get_files_by_doc_id(DOC_ID), [])
 
     def test_view_lists_the_collections(self):

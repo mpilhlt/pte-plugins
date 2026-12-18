@@ -54,6 +54,7 @@ from fastapi_app.lib.core.dependencies import (
 from fastapi_app.lib.core.locking import acquire_lock, release_lock
 from fastapi_app.lib.core.sessions import SessionManager
 from fastapi_app.lib.core.url_cache import UrlCache
+from fastapi_app.lib.i18n.messages import user_error, user_message
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.lib.permissions.access_control import check_file_access
 from fastapi_app.lib.utils.tei_utils import extract_last_revision_status
@@ -112,7 +113,7 @@ def require_annotator(user: dict[str, object] = Depends(require_authenticated_us
     """The user, if they may create versions (annotator, reviewer or admin)."""
     roles = user.get("roles")
     if not isinstance(roles, list) or not any(role in ALLOWED_ROLES for role in roles):
-        raise HTTPException(status_code=403, detail="Annotator or reviewer role required")
+        raise user_error(403, "plugin.auto-annotation:errors.role_required")
     return user
 
 
@@ -151,9 +152,9 @@ def load_source(stable_id: str, user: dict[str, object], repo: FileRepository, s
         else:
             units = document_units(xml, unit_path)
     except ValueError as e:
-        raise SourceError(f"{stable_id}: {e}") from e
+        raise SourceError(user_message("plugin.auto-annotation:errors.unreadable", {"stable_id": stable_id, "error": str(e)})) from e
     if not units:
-        raise SourceError("The document has no units to correct" + (f" ({unit_path})" if unit_path else ""))
+        raise SourceError(user_message("plugin.auto-annotation:errors.no_units_path", {"path": unit_path}) if unit_path else user_message("plugin.auto-annotation:errors.no_units"))
     rules = gather_rules(xml, UrlCache(get_settings().annotation_rules_cache_dir)) if with_rules else []
     return CorrectionSource(file, xml, unit_path, units, rules, is_segmenting_variant(file.variant), zone)
 
@@ -162,13 +163,13 @@ def _source(stable_id: str, user: dict[str, object], repo: FileRepository, stora
     try:
         return load_source(stable_id, user, repo, storage, with_rules)
     except SourceError as e:
-        raise HTTPException(status_code=e.status, detail=str(e)) from e
+        raise HTTPException(status_code=e.status, detail=e.detail) from e
 
 
 def _keep_lock(stable_id: str, job_id: str) -> None:
     """Refresh the job's lock; 409 if the job no longer holds it."""
     if not acquire_lock(stable_id, job_holder(job_id), get_settings().db_dir, logger):
-        raise HTTPException(status_code=409, detail="The document is no longer locked for this correction; it may have been opened for editing in the meantime")
+        raise user_error(409, "plugin.auto-annotation:errors.lock_lost")
 
 
 def _model_http_error(e: ModelResolutionError) -> HTTPException:
@@ -188,11 +189,11 @@ def load_transfer_source(
     """
     source = tei_file(repo, source_stable_id)
     if not check_file_access(source, user, "read"):
-        raise SourceError(f"No read access to {source_stable_id}", 403)
+        raise SourceError(user_message("plugin.auto-annotation:errors.no_read_access", {"stable_id": source_stable_id}), 403)
     if source.stable_id == target.file.stable_id:
-        raise SourceError("The annotation cannot be transferred from the version itself")
+        raise SourceError(user_message("plugin.auto-annotation:errors.transfer_from_itself"))
     if source.doc_id != target.file.doc_id or source.variant != target.file.variant:
-        raise SourceError("The annotation can only be transferred from a version of the same document and variant")
+        raise SourceError(user_message("plugin.auto-annotation:errors.transfer_other_document"))
     return source, read_tei(storage, source)
 
 
@@ -205,9 +206,12 @@ def plan_transfer(target: CorrectionSource, source_xml: str) -> TransferPlan:
     """
     try:
         plan = plan_zone_transfer(source_xml, target.zone) if target.zone is not None else plan_unit_transfer(source_xml, target.xml, target.unit_path)
-        check_coverage(plan)
     except ValueError as e:  # includes TransferError
         raise SourceError(str(e)) from e
+    try:
+        check_coverage(plan)
+    except TransferError as e:
+        raise SourceError(user_message("plugin.auto-annotation:errors.low_coverage", {"coverage": f"{plan.coverage:.0%}"})) from e
     return plan
 
 
@@ -216,7 +220,7 @@ def _transfer(source_stable_id: str, target: CorrectionSource, user: dict[str, o
         file, xml = load_transfer_source(source_stable_id, target, user, repo, storage)
         return file, xml, plan_transfer(target, xml)
     except SourceError as e:
-        raise HTTPException(status_code=e.status, detail=str(e)) from e
+        raise HTTPException(status_code=e.status, detail=e.detail) from e
 
 
 def _new_fingerprints(target: CorrectionSource, xml: str) -> list[str]:
@@ -388,7 +392,7 @@ def start(
     # the user's own lock, if their session holds it; another session's lock stays and makes the acquisition fail
     release_lock(stable_id, session_id, db_dir, logger)
     if not acquire_lock(stable_id, job_holder(job_id), db_dir, logger):
-        raise HTTPException(status_code=423, detail="The document is being edited by another user")
+        raise user_error(423, "plugin.auto-annotation:errors.locked")
     what = f"transfer from {body.source_stable_id}" if plan is not None else "correction"
     logger.info(f"auto-annotation: {what} {job_id} of {stable_id} started by {current_user['username']} with {body.provider_id}/{body.model_id}")
     return StartResponse(

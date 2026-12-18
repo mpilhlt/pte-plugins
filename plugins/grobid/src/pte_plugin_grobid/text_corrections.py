@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 
 from pte_plugin_grobid.cache import cache_training_data, get_cache_zip
 from pte_plugin_grobid.config import get_feature_suffix, get_grobid_server_url
+from pte_plugin_grobid.errors import GrobidUserError
 from pte_plugin_grobid.handlers.training import TrainingHandler
 from pte_plugin_grobid.layout import MIN_MATCHED_SHARE, SEGMENTATION, LineToken, _zone_document, align, line_token, read_feature_rows, token_matches
 from pte_plugin_grobid.reload_feature_file import check_grobid_revision
@@ -126,13 +127,13 @@ def corrected_pdf_handler(xml: str, doc_id: str, pdf_path: Path, pdf_hash: str, 
     labels = parse_encoding_labels(xml)
     old_revision = labels.get("revision")
     if not old_revision:
-        raise RuntimeError("The document has no GROBID revision label, so its feature file cannot be replaced.")
+        raise GrobidUserError("plugin.grobid:corrected_pdf.no_revision")
     grobid_server_url = get_grobid_server_url()
     if not grobid_server_url:
-        raise RuntimeError("No GROBID server is configured.")
+        raise GrobidUserError("plugin.grobid:errors.server_not_configured")
     tokens = _line_tokens(xml, doc_id)
     if tokens is None:
-        raise RuntimeError("The document cannot be read as zones.")
+        raise GrobidUserError("plugin.grobid:corrected_pdf.no_zones")
 
     before = unmatched_lines(xml, doc_id, labels)
     _, revision = check_grobid_revision(grobid_server_url)
@@ -141,12 +142,12 @@ def corrected_pdf_handler(xml: str, doc_id: str, pdf_path: Path, pdf_hash: str, 
     updated = set_pdf_hash_label(set_revision_label(xml, old_revision, revision), pdf_hash)
     updated_labels = parse_encoding_labels(updated)
     if updated_labels.get("revision") != revision or updated_labels.get("pdf-hash") != pdf_hash:
-        raise RuntimeError("The revision and pdf-hash labels of the document could not be updated for the corrected PDF.")
+        raise GrobidUserError("plugin.grobid:corrected_pdf.labels_not_updated")
     flavor = labels.get("flavor", "default")
     try:
         temp_dir, files = TrainingHandler()._fetch_training_package(str(pdf_path), grobid_server_url, flavor)
     except zipfile.BadZipFile as e:
-        raise RuntimeError(f"GROBID did not return a training package for the corrected PDF: {e}") from e
+        raise GrobidUserError("plugin.grobid:corrected_pdf.no_package", error=str(e)) from e
     try:
         cache_training_data(doc_id, revision, flavor, temp_dir, files, pdf_hash=pdf_hash)
     finally:
@@ -154,7 +155,7 @@ def corrected_pdf_handler(xml: str, doc_id: str, pdf_path: Path, pdf_hash: str, 
 
     after =unmatched_lines(updated, doc_id, {**labels, "revision": revision, "pdf-hash": pdf_hash})
     if after is None:
-        raise RuntimeError("GROBID returned no segmentation feature file for the corrected PDF.")
+        raise GrobidUserError("plugin.grobid:corrected_pdf.no_feature_file")
 
     if before is None:
         with_text = sum(1 for t in tokens if t is not None)

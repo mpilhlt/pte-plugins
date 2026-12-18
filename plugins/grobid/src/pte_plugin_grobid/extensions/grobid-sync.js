@@ -166,8 +166,31 @@ export const PAGE_BREAK_VICINITY = 3;
 // Source of the diagnostics, which marks them as this extension's in the shared diagnostic set
 export const SOURCE = 'grobid-sync';
 
-// What the diagnostics report drift with, for the sync prompt of the core
-export const SYNC_TARGET = 'GROBID training data';
+/**
+ * Translates a message of this plugin; set to the i18n module's `t()` when the extension is
+ * installed (see `setTranslator()`). Until then (e.g. in tests without i18n), the key itself.
+ * @type {(key: string, params?: Record<string, unknown>) => string}
+ */
+let translate = key => key;
+
+/**
+ * Sets the function that translates the messages of the diagnostics: the i18n module's `t()`.
+ * The functions of this module are pure and cannot reach the extension's dependencies.
+ * @param {(key: string, params?: Record<string, unknown>) => string} t
+ */
+export function setTranslator(t) {
+  translate = t;
+}
+
+/**
+ * A message in the active locale.
+ * @param {string} key - `plugin.grobid:<key>`
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+function t(key, params) {
+  return translate(key, params);
+}
 
 // Tokens not preceded by a space when missing tokens are inserted
 const NO_SPACE_BEFORE = /^[,.;:!?)\]}»”’%]/;
@@ -286,7 +309,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
           from: xmlToken.from,
           to: xmlToken.to,
           severity: 'warning',
-          message: `Sync: ${d} token(s) missing before here (expected ${code(primaryForm(featureTokens[fi]))})`,
+          message: t('plugin.grobid:sync.missing', { n: d, expected: code(primaryForm(featureTokens[fi])) }),
           index: xi
         };
         if (!lineBased) {
@@ -306,7 +329,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
           from: xmlToken.from,
           to,
           severity: 'warning',
-          message: `Sync: unexpected token(s) ${code(xmlToken.token)} (expected ${code(primaryForm(featureTokens[fi]))})`,
+          message: t('plugin.grobid:sync.unexpected', { found: code(xmlToken.token), expected: code(primaryForm(featureTokens[fi])) }),
           index: xi
         };
         // only text between the tokens, no markup, is deleted with them
@@ -330,7 +353,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
         from: xmlToken.from,
         to: xmlToken.to,
         severity: 'error',
-        message: `Sync: expected ${code(primaryForm(featureTokens[fi]))}, found ${code(xmlToken.token)}`,
+        message: t('plugin.grobid:sync.mismatch', { expected: code(primaryForm(featureTokens[fi])), found: code(xmlToken.token) }),
         replacement: escapeXml(primaryForm(featureTokens[fi])),
         index: xi
       });
@@ -344,7 +367,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
       from: /** @type {XmlToken} */ (xmlTokens[xi]).from,
       to: /** @type {XmlToken} */ (xmlTokens[xmlTokens.length - 1]).to,
       severity: 'warning',
-      message: `Sync: ${xmlTokens.length - xi} extra token(s) at end (feature file has ${featureTokens.length} tokens)`,
+      message: t('plugin.grobid:sync.extra_at_end', { n: xmlTokens.length - xi, total: featureTokens.length }),
       index: xi
     });
   }
@@ -359,7 +382,7 @@ export function diffTokens(featureTokens, xmlTokens, xmlText, lineBased) {
  * @returns {string}
  */
 export function pendingPageMessage(page) {
-  return `Page ${page + 1}: the GROBID feature file does not include the text corrections written to the PDF for this page yet. To update it, run "Reload feature file" (reviewers) or "Write text corrections to PDF" for the whole document (Tools menu).`;
+  return t('plugin.grobid:sync.pending_page', { page: page + 1 });
 }
 
 /**
@@ -377,7 +400,7 @@ export function withUnwritableNotes(diagnostics, lines, unwritable) {
   return diagnostics.map(d => {
     const entry = byIndex.get(d.index);
     if (!entry || d.severity === 'info' || lines[d.index]?.token !== entry.token) return d;
-    return { ...d, message: `${d.message}. The change cannot be written to the PDF (${entry.reason}), so reloading the feature file does not resolve it.` };
+    return { ...d, message: t('plugin.grobid:sync.unwritable', { message: d.message, reason: entry.reason }) };
   });
 }
 
@@ -535,9 +558,9 @@ export function pageBreakDiagnostics(lines, pageBreaks, featureTokens, pageStart
       .filter(s => Math.abs(s.line - pb.line) <= PAGE_BREAK_VICINITY)
       .sort((a, b) => Math.abs(a.line - pb.line) - Math.abs(b.line - pb.line) || a.line - b.line)[0];
     if (!near) {
-      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: 'This `<pb/>` is not at a page start of the PDF (feature file)' });
+      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: t('plugin.grobid:page_breaks.not_at_page_start') });
     } else if (pb.n !== null && /^\d+$/.test(pb.n) && Number(pb.n) !== near.page) {
-      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: `This \`<pb/>\` starts page ${near.page} of the PDF, not page ${pb.n}` });
+      diagnostics.push({ from: pb.from, to: pb.to, severity: 'warning', message: t('plugin.grobid:page_breaks.wrong_number', { page: near.page, n: pb.n }) });
     }
   }
   return diagnostics;
@@ -557,7 +580,7 @@ export function dismissKey(diagnostic, doc) {
 export default class GrobidSyncExtension extends FrontendExtensionPlugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'grobid-sync', deps: ['xmleditor'], lazyDeps: ['lint-utils'] });
+    super(context, { name: 'grobid-sync', deps: ['xmleditor', 'i18n'], lazyDeps: ['lint-utils'] });
   }
 
   /**
@@ -598,6 +621,7 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
   /** @param {object} state */
   async install(state) {
     await super.install(state);
+    setTranslator(this.getDependency('i18n').t);
     const xmleditor = this.getDependency('xmleditor');
     xmleditor.registerLintSource(this.#lintSource.bind(this));
     // Another source replacing the diagnostic set without ours (e.g. the well-formedness check
@@ -605,7 +629,7 @@ export default class GrobidSyncExtension extends FrontendExtensionPlugin {
     // not from inside the update. A merge that changes nothing is not dispatched.
     const lintUtils = this.getDependency('lint-utils');
     // cores before the sync prompt have no sync sources
-    if (typeof lintUtils.registerSyncSource === 'function') lintUtils.registerSyncSource(SOURCE, { target: SYNC_TARGET });
+    if (typeof lintUtils.registerSyncSource === 'function') lintUtils.registerSyncSource(SOURCE, { target: t('plugin.grobid:sync.target') });
     lintUtils.addDismissListener(dismissed => {
       const doc = xmleditor.getView()?.state.doc;
       if (!doc) return;

@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 
 from fastapi_app.lib.core.url_cache import UrlCache
 from fastapi_app.lib.extraction.registry import ExtractorRegistry
+from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, user_message
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.lib.permissions.access_control import check_file_access
 from fastapi_app.lib.repository.file_repository import FileRepository
@@ -30,18 +31,28 @@ from .versions import is_extraction
 from .zones import ZONES_AVAILABLE, ZoneLayout
 
 try:
-    from fastapi_app.plugin_api import MISSING_LAYOUT_MESSAGE, get_line_layout
+    from fastapi_app.plugin_api import get_line_layout
 except ImportError:  # editor older than plugin API 1.5: no zone documents
-    MISSING_LAYOUT_MESSAGE = ""
+    pass
 
 logger = logging.getLogger(__name__)
 
 class SourceError(Exception):
-    """An input of the evaluation cannot be resolved; `status` is the HTTP status to answer with."""
+    """
+    An input of the evaluation cannot be resolved; `status` is the HTTP status to answer with. The
+    message is a text, or a message for the user with its code (`user_message`), whose English text
+    is the exception text.
+    """
 
-    def __init__(self, message: str, status: int = 422):
-        super().__init__(message)
+    def __init__(self, message: str | UserMessage, status: int = 422):
+        self.user_message = message if isinstance(message, UserMessage) else None
+        super().__init__(message.message if isinstance(message, UserMessage) else message)
         self.status = status
+
+    @property
+    def detail(self) -> str | dict[str, str | dict[str, ParamValue]]:
+        """The `detail` of the HTTP error: the message with its code if it has one, else the text."""
+        return self.user_message.model_dump() if self.user_message is not None else str(self)
 
 
 @dataclass(frozen=True)
@@ -138,7 +149,7 @@ def zone_layout(
         layout = get_line_layout(xml, doc_id, variant)
         if layout is not None:
             return ZoneLayout(labels, list(layout.pages), [list(h) for h in layout.hints])
-    raise SourceError(MISSING_LAYOUT_MESSAGE)
+    raise SourceError(user_message("plugin.auto-annotation:errors.missing_layout"))
 
 
 def gather_rules(
@@ -165,7 +176,7 @@ def gather_rules(
         except Exception as e:  # noqa: BLE001 - one unreachable category is skipped, not fatal
             logger.warning(f"auto-annotation: skipping rule category '{entry['category']}' - {url}: {e}")
     if not rules:
-        raise SourceError("No annotation rules could be resolved from the reference version's editorialDecl")
+        raise SourceError(user_message("plugin.auto-annotation:errors.no_rules"))
     return rules
 
 
@@ -177,7 +188,7 @@ def read_tei(storage: FileStorage, file: FileMetadata) -> str:
     """
     content = storage.read_file(file.id, "tei")
     if content is None:
-        raise SourceError(f"File content of {file.stable_id} not found", 404)
+        raise SourceError(user_message("plugin.auto-annotation:errors.no_content", {"stable_id": file.stable_id}), 404)
     return content.decode("utf-8")
 
 
@@ -189,7 +200,7 @@ def tei_file(repo: FileRepository, stable_id: str) -> FileMetadata:
     """
     file = repo.get_file_by_stable_id(stable_id)
     if file is None or file.file_type != "tei":
-        raise SourceError(f"No TEI file with stable id {stable_id}", 404)
+        raise SourceError(user_message("plugin.auto-annotation:errors.no_tei_file", {"stable_id": stable_id}), 404)
     return file
 
 
@@ -268,7 +279,7 @@ def find_input(repo: FileRepository, storage: FileStorage, reference: FileMetada
         if is_extraction(xml):
             return version, "earliest", xml
     raise SourceError(
-        f"Document {reference.doc_id} has no extraction of variant {reference.variant!r} (a version whose revision history starts with the extraction and has no annotation changes); pass the input version explicitly",
+        user_message("plugin.auto-annotation:errors.no_extraction", {"doc_id": reference.doc_id, "variant": reference.variant}),
         404,
     )
 
@@ -294,20 +305,20 @@ def resolve_source(
     """
     reference = find_reference(repo, doc_id, variant, reference_stable_id)
     if not check_file_access(reference, user, "read"):
-        raise SourceError(f"No read access to {reference.stable_id}", 403)
+        raise SourceError(user_message("plugin.auto-annotation:errors.no_read_access", {"stable_id": reference.stable_id}), 403)
 
     if input_stable_id:
         source = tei_file(repo, input_stable_id)
         if source.doc_id != reference.doc_id:
-            raise SourceError(f"{input_stable_id} belongs to another document than {reference.stable_id}")
+            raise SourceError(user_message("plugin.auto-annotation:errors.other_document", {"stable_id": input_stable_id, "reference": reference.stable_id}))
         if not check_file_access(source, user, "read"):
-            raise SourceError(f"No read access to {source.stable_id}", 403)
+            raise SourceError(user_message("plugin.auto-annotation:errors.no_read_access", {"stable_id": source.stable_id}), 403)
         input_xml = read_tei(storage, source)
         input_choice = "given"
     else:
         source, input_choice, input_xml = find_input(repo, storage, reference)
         if not check_file_access(source, user, "read"):
-            raise SourceError(f"No read access to {source.stable_id}", 403)
+            raise SourceError(user_message("plugin.auto-annotation:errors.no_read_access", {"stable_id": source.stable_id}), 403)
 
     gold_xml = read_tei(storage, reference)
     zones = zone_layout([input_xml, gold_xml], reference.doc_id, reference.variant)

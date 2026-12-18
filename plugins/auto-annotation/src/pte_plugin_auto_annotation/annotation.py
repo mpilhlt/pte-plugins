@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 
 from fastapi_app.lib.core.url_cache import UrlCache
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.lib.permissions.access_control import check_file_access
 from fastapi_app.lib.repository.file_repository import FileRepository
@@ -142,9 +143,9 @@ def load_input(repo: FileRepository, storage: FileStorage, stable_id: str, user:
     """
     file = tei_file(repo, stable_id)
     if not check_file_access(file, user, "read"):
-        raise SourceError(f"No read access to {stable_id}", 403)
+        raise SourceError(user_message("plugin.auto-annotation:errors.no_read_access", {"stable_id": stable_id}), 403)
     if file.is_gold_standard:
-        raise SourceError(f"{stable_id} is a gold version; annotate one of its versions instead")
+        raise SourceError(user_message("plugin.auto-annotation:errors.gold_version", {"stable_id": stable_id}))
     return file, read_tei(storage, file)
 
 

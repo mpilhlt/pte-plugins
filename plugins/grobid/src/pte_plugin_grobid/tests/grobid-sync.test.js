@@ -6,11 +6,15 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+import { coreImport } from '../../../../../scripts/core.js';
 
 // Stub the browser-only base class before the dynamic import below.
 global.FrontendExtensionPlugin = class {};
 
-const { pageBreaksOf, alignLines, pageBreakDiagnostics, foldDashes, foldPunctuation, joinedFirstWord, lineForms, diffTokens, firstTwoWords, rowForms, withUnwritableNotes } = await import('../extensions/grobid-sync.js');
+const { setTranslator, pageBreaksOf, alignLines, pageBreakDiagnostics, foldDashes, foldPunctuation, joinedFirstWord, lineForms, diffTokens, firstTwoWords, rowForms, withUnwritableNotes } = await import('../extensions/grobid-sync.js');
+
+// The messages in English (scripts/english-catalogs.js loads the catalogs)
+setTranslator((await coreImport('app/src/modules/i18n.js')).t);
 
 const DOC = `<TEI><teiHeader/><text>
   <pb n="1"/>

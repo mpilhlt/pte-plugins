@@ -14,6 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import FrontendExtensionRegistry, Plugin, PluginContext
 
 logger = logging.getLogger(__name__)
@@ -39,7 +40,7 @@ class AutoAnnotationPlugin(Plugin):
         # backend-plugins.execute(), which shows the page in the plugin result dialog
         return {"probe_results": self.probe_results}
 
-    async def probe_results(self, context: PluginContext, params: dict[str, Any]) -> dict[str, str]:
+    async def probe_results(self, context: PluginContext, params: dict[str, Any]) -> dict[str, object]:
         """The page of a model test (`run`), or of all model tests; for the plugin result dialog."""
         from .probe_store import ProbeStore
         from .probe_views import export_url, history_url, run_url
@@ -47,7 +48,7 @@ class AutoAnnotationPlugin(Plugin):
         run_id = str(params.get("run") or "")
         if run_id:
             if not ProbeStore.is_run_id(run_id):
-                return {"error": f"Unknown model test {run_id!r}"}
+                return {"error": user_message("plugin.auto-annotation:model_test.errors.unknown_run", {"run": run_id}).model_dump()}
             return {"outputUrl": run_url(run_id), "exportUrl": export_url(run_id)}
         return {"outputUrl": history_url()}
 

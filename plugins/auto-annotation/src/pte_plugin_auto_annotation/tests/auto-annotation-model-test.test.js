@@ -6,6 +6,7 @@
 
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert';
+import { coreImport } from '../../../../../scripts/core.js';
 
 class FakeFrontendExtensionPlugin {
   constructor(context, config = {}) {
@@ -23,8 +24,12 @@ global.FrontendExtensionPlugin = FakeFrontendExtensionPlugin;
 global.document = { createElement: () => ({ addEventListener(t, fn) { this._click = fn; }, style: {} }) };
 
 const {
-  default: ModelTestExtension, findVersion, inputChoices, parseBatchSpecs, startRequest, progressLabel, progressValue,
+  setTranslator, default: ModelTestExtension, findVersion, inputChoices, parseBatchSpecs, startRequest, progressLabel, progressValue,
 } = await import('../extensions/auto-annotation-model-test.js');
+
+// The messages in English (scripts/english-catalogs.js loads the catalogs)
+const i18n = await coreImport('app/src/modules/i18n.js');
+setTranslator(i18n.t);
 
 const FILE_DATA = [{
   source: { label: 'Smith 2024' }, doc_metadata: { title: 'A paper' },
@@ -98,6 +103,7 @@ describe('ModelTestExtension', () => {
     ext._sleep = async () => {};
     ext.state = { user: { username: 'rev', roles: ['reviewer'] }, xml: 'g1', fileData: FILE_DATA };
     ext._deps = {
+      i18n,
       'acl-utils': { userHasRole: (user, roles) => roles.some(r => user.roles.includes(r)) },
       xmleditor: { getXmlTree: () => ({}), on() {} },
       'tei-utils': { getEditorialDeclGuides: () => [{ refs: [{ subtype: 'machine' }] }] },

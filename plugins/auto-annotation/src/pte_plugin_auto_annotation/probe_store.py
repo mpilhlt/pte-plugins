@@ -67,6 +67,8 @@ class ProbeStatus:
     current_run: int = 0
     current: str | None = None
     error: str | None = None
+    # `error` as a message with its code ({code, params, message}), for the translation in the browser
+    error_detail: dict[str, object] | None = None
     started_at: str = field(default_factory=now_iso)
     finished_at: str | None = None
     # time.time() of the last sign of life of the job

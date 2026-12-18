@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 
 from fastapi_app.lib.core.dependencies import get_file_repository, get_file_storage, require_reviewer_or_admin
 from fastapi_app.lib.core.url_cache import UrlCache
+from fastapi_app.lib.i18n.messages import user_error
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.secrets import secret_required_detail
 from fastapi_app.lib.storage.file_storage import FileStorage
@@ -83,7 +84,7 @@ def _stored(store: ProbeStore, run_id: str) -> StoredRun:
     try:
         return StoredRun(run_id, store.read_meta(run_id), store.read_status(run_id))
     except UnknownRunError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
+        raise user_error(404, "plugin.auto-annotation:model_test.errors.unknown_run", run=run_id) from e
 
 
 class ProbeStartRequest(BaseModel):
@@ -120,6 +121,7 @@ class ProbeStatusResponse(BaseModel):
     current_run: int
     current: str | None
     error: str | None
+    error_detail: dict[str, object] | None = Field(default=None, description="`error` with its message code ({code, params, message})")
     started_at: str
     finished_at: str | None
     model: str
@@ -143,7 +145,7 @@ def _status_response(run: StoredRun) -> ProbeStatusResponse:
     status = run.status
     return ProbeStatusResponse(
         run_id=run.run_id, state=status.state, planned_runs=status.planned_runs, finished_runs=status.finished_runs,
-        current_run=status.current_run, current=status.current, error=status.error, started_at=status.started_at,
+        current_run=status.current_run, current=status.current, error=status.error, error_detail=status.error_detail, started_at=status.started_at,
         finished_at=status.finished_at, model=model_key(meta), model_label=str(meta.get("model_label") or model_key(meta)),
         doc_label=_doc_label(meta), reference_stable_id=str(meta.get("reference_stable_id")),
     )
@@ -165,11 +167,11 @@ async def start(
         raise HTTPException(status_code=422, detail=str(e)) from e
     configs = sweep(specs, list(dict.fromkeys(body.modes)), body.repeats)
     if len(configs) > MAX_RUNS:
-        raise HTTPException(status_code=422, detail=f"{len(configs)} runs are too many for one test (at most {MAX_RUNS}); choose fewer batch sizes, modes or repetitions")
+        raise user_error(422, "plugin.auto-annotation:model_test.errors.too_many_runs", runs=len(configs), max=MAX_RUNS)
 
     running = [r for r in store.list_runs() if r.meta.get("username") == username and r.status.state == "running"]
     if running:
-        raise HTTPException(status_code=409, detail=f"You already have a model test running ({running[0].meta.get('model_label') or model_key(running[0].meta)}). Wait for it to finish or cancel it.")
+        raise user_error(409, "plugin.auto-annotation:model_test.errors.already_running", model=str(running[0].meta.get("model_label") or model_key(running[0].meta)))
 
     try:
         provider = provider_for_user(body.provider_id, username)
@@ -184,14 +186,14 @@ async def start(
             models = []
         model_status = next((m.get("status") for m in models if m["id"] == body.model_id), None)
         if model_status and model_status["availability"] != "available":
-            raise HTTPException(status_code=409, detail=f"The model is {model_status['availability'].replace('_', ' ')} ({model_status['detail']}); most requests would time out. Try again later, or start anyway.")
+            raise user_error(409, "plugin.auto-annotation:model_test.errors.model_busy", availability=str(model_status["availability"]).replace("_", " "), detail=str(model_status["detail"]))
 
     try:
         resolved = resolve_source(None, None, body.reference_stable_id, body.input_stable_id, current_user, repo, storage, UrlCache(get_settings().annotation_rules_cache_dir))
     except SourceError as e:
-        raise HTTPException(status_code=e.status, detail=str(e)) from e
+        raise HTTPException(status_code=e.status, detail=e.detail) from e
     if resolved.input_stable_id == resolved.reference_stable_id:
-        raise HTTPException(status_code=422, detail="The version to correct is the current version itself; choose another input version")
+        raise user_error(422, "plugin.auto-annotation:model_test.errors.input_is_reference")
     source = EvalSource(
         reference_stable_id=resolved.reference_stable_id, input_stable_id=resolved.input_stable_id, variant=resolved.variant,
         unit_path=resolved.unit_path, gold_xml=resolved.gold_xml, input_xml=resolved.input_xml,
@@ -255,9 +257,9 @@ def cancel(
     """Ask the job to stop; it stops within seconds, keeping the finished runs."""
     run = _stored(store, body.run_id)
     if not _may_manage(current_user, run.meta):
-        raise HTTPException(status_code=403, detail="Only the user who started the test and admins can cancel it")
+        raise user_error(403, "plugin.auto-annotation:model_test.errors.cancel_forbidden")
     if run.status.state != "running":
-        raise HTTPException(status_code=409, detail=f"The test is not running ({run.status.state})")
+        raise user_error(409, "plugin.auto-annotation:model_test.errors.not_running", state=run.status.state)
     store.request_cancel(body.run_id)
     return _status_response(run)
 
@@ -270,9 +272,9 @@ def delete(
 ) -> dict[str, str]:
     run = _stored(store, body.run_id)
     if not _may_manage(current_user, run.meta):
-        raise HTTPException(status_code=403, detail="Only the user who started the test and admins can delete it")
+        raise user_error(403, "plugin.auto-annotation:model_test.errors.delete_forbidden")
     if run.status.state == "running":
-        raise HTTPException(status_code=409, detail="The test is still running; cancel it first")
+        raise user_error(409, "plugin.auto-annotation:model_test.errors.still_running")
     store.delete(body.run_id)
     return {"status": "deleted"}
 
@@ -304,7 +306,7 @@ def history(
     runs = store.list_runs()
     models = {model_key(r.meta): str(r.meta.get("model_label") or model_key(r.meta)) for r in runs}
     items = [overview(store, r) for r in runs if model is None or model_key(r.meta) == model]
-    return HTMLResponse(render_history_page(items, model, models))
+    return HTMLResponse(wrap_html_with_sandbox_client(render_history_page(items, model, models)))
 
 
 @router.get("/export")
