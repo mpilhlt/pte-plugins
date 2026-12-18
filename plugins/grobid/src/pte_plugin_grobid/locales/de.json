@@ -52,7 +52,9 @@
       "pdf_missing": "Die PDF-Datei wurde im Speicher nicht gefunden.",
       "pdf_replaced": "Das PDF dieses Dokuments wurde ersetzt (zum Beispiel durch eine Texterkennung), nachdem diese Version extrahiert wurde, und das ursprüngliche PDF wurde nicht aufbewahrt. Die Feature-Datei seines PDFs passt daher nicht zu seinem Text. Extrahieren Sie das Dokument erneut, um eine Version zu erhalten, die zu seinem PDF passt.",
       "mismatch": "{{error}} Zeilen (gezählt ab der ersten Zeile des Dokuments): {{lines}}. Die Feature-Datei wurde nicht ersetzt.",
-      "failed": "Die Feature-Datei konnte nicht neu geladen werden: {{error}}"
+      "failed": "Die Feature-Datei konnte nicht neu geladen werden: {{error}}",
+      "reviewer_required": "Prüferrolle erforderlich.",
+      "no_training_document_open": "Kein TEI-Dokument geöffnet. Öffnen Sie zuerst eine GROBID-Trainingsdatei."
     },
     "preview": {
       "notice": "Diese Aktion ruft die Trainingsdaten dieses Dokuments erneut vom GROBID-Server ab und überschreibt die zwischengespeicherte Feature-Datei der Synchronisationsprüfung. Die Gold-Standard-Annotation (der Inhalt von <text> des Dokuments) bleibt unverändert. Verwenden Sie dies, wenn die Feature-Datei im Zwischenspeicher fehlt, wenn sich die Textebene des PDFs geändert hat (zum Beispiel nachdem Textkorrekturen seitenweise in das PDF geschrieben wurden) oder nachdem ein GROBID-Modell neu trainiert oder ausgetauscht wurde.",
@@ -78,13 +80,20 @@
     "no_feature_file": "GROBID hat für das korrigierte PDF keine Segmentierungs-Feature-Datei geliefert."
   },
   "download": {
+    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus.",
     "cancelled": "Download abgebrochen",
     "done_one": "{{count}} Dokument verarbeitet ({{skipped}} übersprungen)",
     "done_other": "{{count}} Dokumente verarbeitet ({{skipped}} übersprungen)",
     "missing_documents_one": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokument ({{names}}) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf.",
     "missing_documents_other": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokumente ({{names}}) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf.",
     "missing_documents_more_one": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokument ({{names}} und {{more}} weitere) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf.",
-    "missing_documents_more_other": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokumente ({{names}} und {{more}} weitere) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf."
+    "missing_documents_more_other": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokumente ({{names}} und {{more}} weitere) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf.",
+    "errors": {
+      "no_access": "Kein Zugriff auf die Sammlung {{collection}}",
+      "no_pdfs": "Keine PDF-Dateien in der Sammlung {{collection}}",
+      "none_downloaded": "Es konnten keine Trainingsdaten heruntergeladen werden: {{failures}}",
+      "no_gold": "Keine Dokumente mit Gold-Standard-Trainingsdaten in der Sammlung „{{collection}}“ ({{skipped}} übersprungen)."
+    }
   },
   "import": {
     "errors": {

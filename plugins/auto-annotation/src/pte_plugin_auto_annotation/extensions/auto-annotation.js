@@ -187,20 +187,6 @@ export default class AutoAnnotationExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * Calls a route of this plugin through the client, which shows the error messages of the
-   * routes in the active locale: they answer with a detail that has a message code
-   * (`user_error()`), which `callPluginApi()` of the base class turns into "[object Object]".
-   * No retries after timeouts, since the requests are not idempotent.
-   * @param {string} endpoint - Plugin endpoint path, e.g. `/api/plugins/auto-annotation/correct/start`
-   * @param {string} [method='GET'] - HTTP method
-   * @param {Object|null} [params=null] - Query params for GET, or JSON body for POST/PUT
-   * @returns {Promise<any>} Parsed JSON response
-   */
-  async callPluginApi(endpoint, method = 'GET', params = null) {
-    return this.getDependency('client').callApi(endpoint, method, params, 0);
-  }
-
-  /**
    * Add the Tools-menu item.
    * @returns {Promise<void>}
    */

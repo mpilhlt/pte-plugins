@@ -661,7 +661,7 @@ async def download_training_package(
 
     # Check collection access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.grobid:download.errors.no_access", collection=collection)
 
     try:
         db = get_db()
@@ -673,12 +673,12 @@ async def download_training_package(
         pdf_files = [f for f in all_files if f.file_type == "pdf" and not f.deleted]
 
         if not pdf_files:
-            raise HTTPException(status_code=404, detail="No PDF files in collection")
+            raise user_error(404, "plugin.grobid:download.errors.no_pdfs", collection=collection)
 
         # Get GROBID server URL
         grobid_server_url = get_grobid_server_url()
         if not grobid_server_url:
-            raise HTTPException(status_code=503, detail="GROBID server not configured")
+            raise user_error(503, "plugin.grobid:errors.server_not_configured")
 
         # Get GROBID version info for cache key
         from pte_plugin_grobid.extractor import GrobidTrainingExtractor
@@ -728,7 +728,7 @@ async def download_training_package(
                         )
                         progress.hide() # type:ignore
                         cancellation_token.cleanup()
-                        raise HTTPException(status_code=499, detail="Download cancelled by user")
+                        raise user_error(499, "plugin.grobid:download.cancelled")
 
                     doc_id = pdf_file.doc_id
                     if not doc_id:
@@ -875,14 +875,8 @@ async def download_training_package(
 
             if documents_processed == 0:
                 if grobid_failures:
-                    raise HTTPException(
-                        status_code=502,
-                        detail=f"No training data could be downloaded: {_failed_documents_summary(grobid_failures)}"
-                    )
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"No documents with gold standard training data in collection '{collection}' ({documents_skipped} skipped)."
-                )
+                    raise user_error(502, "plugin.grobid:download.errors.none_downloaded", failures=_failed_documents_summary(grobid_failures))
+                raise user_error(404, "plugin.grobid:download.errors.no_gold", collection=collection, skipped=documents_skipped)
 
             zip_buffer.seek(0)
 
