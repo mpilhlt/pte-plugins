@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "name": "Annotationsverlauf",
+    "description": "Zeigt den ausführlichen Annotationsverlauf von PDF-Dokumenten"
+  },
+  "endpoints": {
+    "analyze": {
+      "label": "Annotationsverlauf",
+      "description": "Zeigt den ausführlichen Annotationsverlauf des aktuellen PDF-Dokuments"
+    }
+  },
+  "expand_all": "Alle aufklappen",
+  "collapse_all": "Alle zuklappen",
+  "columns": {
+    "title": "Titel",
+    "gold": "Gold",
+    "variant": "Variante",
+    "last_change": "Letzte Änderung",
+    "change": "Änderung",
+    "annotator": "Annotator",
+    "status": "Status",
+    "date": "Datum"
+  },
+  "status": {
+    "extraction": "Extraktion",
+    "unfinished": "Unfertig",
+    "draft": "Entwurf",
+    "checked": "Kontrolliert",
+    "in-review": "In Prüfung",
+    "approved": "Freigegeben",
+    "candidate": "Kandidat",
+    "published": "Veröffentlicht"
+  },
+  "empty": "Keine Annotationsversionen gefunden.",
+  "empty_pdf": "Für dieses PDF-Dokument wurden keine Annotationsversionen gefunden.",
+  "empty_filter": "Keine Annotationsversionen entsprechen dem Filter.",
+  "errors": {
+    "pdf_not_found": "PDF-Datei nicht gefunden",
+    "no_versions": "Keine Annotationsversionen gefunden",
+    "no_versions_filter": "Keine Annotationsversionen entsprechen dem Filter",
+    "view_failed": "Die Ansicht konnte nicht erstellt werden: {{error}}",
+    "export_failed": "Export fehlgeschlagen: {{error}}",
+    "no_pdf": "Bitte wählen Sie zuerst ein PDF-Dokument aus."
+  }
+}

@@ -13,10 +13,11 @@ import asyncio
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from fastapi_app.lib.i18n.messages import UserMessage, user_error, user_message
 from fastapi_app.lib.plugins.plugin_tools import load_plugin_html
 from fastapi_app.lib.secrets import MissingSecretError, SecretsError, require_user_secret
 from fastapi_app.plugin_api import LLMProviderError, require_admin_user
@@ -67,6 +68,8 @@ class TestResponse(BaseModel):
     ok: bool
     models: list[str] = []
     message: str = ""
+    detail: UserMessage | None = None
+    """The message with its code, which the page shows in the user's language"""
 
 
 def _response(endpoint: Endpoint) -> EndpointResponse:
@@ -89,14 +92,20 @@ def _to_endpoint(body: EndpointInput, created_by: str = "") -> Endpoint:
         base_url = normalize_base_url(body.base_url)
         check_url(base_url)
     except EndpointURLError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise user_error(400, e.code, **e.params) from e
     if body.key_mode == "shared" and not (body.api_key or "").strip():
-        raise HTTPException(status_code=400, detail="Enter the API key, or choose another key mode")
+        raise user_error(400, "plugin.inference-endpoints:errors.key_required")
     models = tuple(dict.fromkeys(m.strip() for m in body.models if m.strip()))
     return Endpoint(
         id=slugify(body.name), name=body.name.strip(), base_url=base_url, key_mode=body.key_mode,
         models=models, vision=body.vision, free=body.free, timeout=body.timeout, created_by=created_by,
     )
+
+
+def _test_response(ok: bool, models: list[str], code: str, **params: str | int) -> TestResponse:
+    """A test result with a message of the plugin's catalog."""
+    detail = user_message(code, params)
+    return TestResponse(ok=ok, models=models, message=detail.message, detail=detail)
 
 
 async def _test(provider: EndpointLLMProvider) -> TestResponse:
@@ -106,8 +115,8 @@ async def _test(provider: EndpointLLMProvider) -> TestResponse:
         return TestResponse(ok=False, message=str(e))
     missing = [m for m in provider.endpoint.models if m not in models]
     if missing:
-        return TestResponse(ok=False, models=models, message=f"The endpoint does not offer {', '.join(missing)}")
-    return TestResponse(ok=True, models=models, message=f"Connected; {len(models)} model(s) available")
+        return _test_response(False, models, "plugin.inference-endpoints:test.missing_models", missing=", ".join(missing))
+    return _test_response(True, models, "plugin.inference-endpoints:test.connected", count=len(models))
 
 
 @router.get("/manage", response_class=HTMLResponse)
@@ -134,7 +143,7 @@ def add_endpoint(body: EndpointInput, user: dict[str, Any] = Depends(require_adm
             set_shared_key(endpoint, (body.api_key or "").strip())
         except SecretsError as e:
             store.remove(endpoint.id)
-            raise HTTPException(status_code=500, detail=f"Could not store the API key: {e}") from e
+            raise user_error(500, "plugin.inference-endpoints:errors.store_key", error=str(e)) from e
     sync_providers(store)
     logger.info(f"Inference endpoint '{endpoint.name}' ({endpoint.base_url}) added by {user.get('username')}")
     return _response(endpoint)
@@ -146,7 +155,7 @@ def delete_endpoint(endpoint_id: str, user: dict[str, Any] = Depends(require_adm
     store = get_store()
     endpoint = store.remove(endpoint_id)
     if endpoint is None:
-        raise HTTPException(status_code=404, detail=f"No inference endpoint '{endpoint_id}'")
+        raise user_error(404, "plugin.inference-endpoints:errors.not_found", id=endpoint_id)
     try:
         delete_shared_key(endpoint)
     except SecretsError as e:
@@ -169,11 +178,11 @@ async def test_endpoint(endpoint_id: str, user: dict[str, Any] = Depends(require
     """List the models of a stored endpoint, with the shared key or the admin's own key."""
     endpoint = get_store().get(endpoint_id)
     if endpoint is None:
-        raise HTTPException(status_code=404, detail=f"No inference endpoint '{endpoint_id}'")
+        raise user_error(404, "plugin.inference-endpoints:errors.not_found", id=endpoint_id)
     provider = EndpointLLMProvider(endpoint)
     if endpoint.key_mode == "user":
         try:
             provider = provider.with_api_key(require_user_secret(user.get("username"), endpoint.secret_service))
         except MissingSecretError:
-            return TestResponse(ok=False, message="This endpoint uses per-user keys; store your own key under API Keys to test it")
+            return _test_response(False, [], "plugin.inference-endpoints:test.user_key_missing")
     return await _test(provider)

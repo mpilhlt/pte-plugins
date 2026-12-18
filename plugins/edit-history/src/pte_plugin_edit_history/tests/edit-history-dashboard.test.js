@@ -6,6 +6,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+import { coreImport } from '../../../../../scripts/core.js';
 
 class FakeFrontendExtensionPlugin {
   constructor() {
@@ -15,6 +16,8 @@ class FakeFrontendExtensionPlugin {
   hasDependency(name) { return name in this._deps; }
 }
 global.FrontendExtensionPlugin = FakeFrontendExtensionPlugin;
+
+const i18n = await coreImport('app/src/modules/i18n.js');
 
 const { default: EditHistoryDashboardExtension } = await import('../extensions/edit-history-dashboard.js');
 
@@ -37,6 +40,7 @@ function buildExtension(response) {
     close: async () => { calls.push('close'); },
     openDocument: async (...args) => { opened.push(args); }
   };
+  ext._deps.i18n = i18n;
   ext._deps['backend-plugins'] = { execute: async (...args) => { calls.push('execute'); executed.push(args); } };
   return { ext, rendered, executed, opened, calls };
 }

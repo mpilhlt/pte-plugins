@@ -1,0 +1,58 @@
+{
+  "metadata": {
+    "name": "Bearbeitungsverlauf",
+    "description": "Zeigt die letzten Aktivitäten in der aktuellen Sammlung"
+  },
+  "endpoints": {
+    "show_history": {
+      "label": "Bearbeitungsverlauf",
+      "description": "Zeigt die letzten Änderungen in der aktuellen Sammlung"
+    },
+    "show_all": {
+      "label": "Bearbeitungsverlauf aller Projekte",
+      "description": "Zeigt alle Änderungen in den Projekten, auf die Sie Zugriff haben"
+    }
+  },
+  "dashboard": {
+    "title": "Letzte Bearbeitungen",
+    "see_all": "Alle anzeigen",
+    "change": "Änderung"
+  },
+  "page": {
+    "title": "Bearbeitungsverlauf – {{collection}}",
+    "title_variant": "Bearbeitungsverlauf – {{collection}} ({{variant}})",
+    "title_all": "Bearbeitungsverlauf – alle Projekte"
+  },
+  "columns": {
+    "date": "Datum der Änderung",
+    "doc_id": "Dokument-ID",
+    "label": "Bezeichnung der Annotation",
+    "description": "Beschreibung der Änderung",
+    "who": "Wer",
+    "status": "Status"
+  },
+  "no_description": "Keine Beschreibung",
+  "status": {
+    "extraction": "Extraktion",
+    "unfinished": "Unfertig",
+    "draft": "Entwurf",
+    "checked": "Kontrolliert",
+    "in-review": "In Prüfung",
+    "approved": "Freigegeben",
+    "candidate": "Kandidat",
+    "published": "Veröffentlicht"
+  },
+  "table": {
+    "search": "Suchen:",
+    "length_menu": "_MENU_ Einträge anzeigen",
+    "info": "_START_ bis _END_ von _TOTAL_ Einträgen",
+    "info_empty": "0 bis 0 von 0 Einträgen",
+    "info_filtered": "(gefiltert aus _MAX_ Einträgen)",
+    "empty": "Keine Änderungen",
+    "zero_records": "Keine passenden Änderungen gefunden"
+  },
+  "errors": {
+    "access_denied": "Kein Zugriff auf die Sammlung {{collection}}",
+    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus."
+  }
+}

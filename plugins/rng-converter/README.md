@@ -18,6 +18,7 @@ Generates a RelaxNG schema from the structure of the currently open TEI document
 
 ## Routes
 
+- `GET /api/plugins/rng-converter/info` - Description page shown in the result dialog ([static/info.html](src/pte_plugin_rng_converter/static/info.html))
 - `GET /api/plugins/rng-converter/download?file_id=<stable_id>&variant=<variant>` - Generate and download the schema. Checks collection access for the document.
 
 ## Implementation
