@@ -92,6 +92,18 @@ plugins/<name>/
 
 `pte-plugin.json` is the single source of the version: the package version is read from it (`[tool.hatch.version]`), and the editor shows it in the plugin manager. `engines.pte` is the range of editor versions and `engines.pte-plugin-api` the range of plugin API versions (`fastapi_app.plugin_api`) a plugin works with; the editor does not load plugins outside these ranges. See the editor's [backend plugin guide](https://github.com/mpilhlt/pdf-tei-editor/blob/devel/docs/code-assistant/backend-plugins.md) for the plugin API.
 
+## Translations
+
+A plugin keeps its user-facing texts in catalogs next to `plugin.py`: `locales/en.json` (English, the source) and one file per further locale (`de.json`), in the namespace `plugin.<id>`. Frontend extensions call `this.getDependency('i18n').t('plugin.<id>:<key>')`, pages in `static/` use `data-i18n` marks and `window.pteI18n`, and server messages are raised with `user_error(status, "plugin.<id>:<key>", ...)`. See the editor's [i18n guide](https://github.com/mpilhlt/pdf-tei-editor/blob/i18n/docs/code-assistant/i18n.md) for the format and the rules.
+
+Check the catalogs against the code and against the editor's catalogs:
+
+```bash
+node "$PTE_ROOT/scripts/build/check-i18n.js" --plugins-dir plugins --verbose
+```
+
+CI runs this check. `npm test` preloads the English catalogs ([scripts/english-catalogs.js](scripts/english-catalogs.js)), so `t()` returns English text in the JavaScript unit tests.
+
 ## Development
 
 The plugins run and are tested in the environment of an editor checkout, by default `../pdf-tei-editor` next to this repository (set `PTE_ROOT` otherwise). Install all plugins into it as editable packages, with their Python dependencies:
