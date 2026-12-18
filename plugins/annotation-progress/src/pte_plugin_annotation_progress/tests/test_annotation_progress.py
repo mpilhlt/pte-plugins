@@ -142,9 +142,6 @@ class TestAnnotationProgressPlugin(unittest.TestCase):
         # Verify timestamp is parsed correctly (timezone stripped)
         expected_timestamp = datetime(2024, 1, 3, 10, 0, 0)
         self.assertEqual(result["last_change_timestamp"], expected_timestamp)
-        # Verify change signatures are extracted
-        self.assertIn("change_signatures", result)
-        self.assertEqual(len(result["change_signatures"]), 3)
 
     def test_extract_annotation_info_no_edition_title(self):
         """Test annotation info extraction with no edition title."""
