@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>My MPCDF endpoints</title>
+  <title data-i18n="plugin.mpcdf-llm:page.title">My MPCDF endpoints</title>
   <style>
     body { font-family: Arial, sans-serif; padding: 16px 20px; margin: 0; color: #333; font-size: 14px; }
     h2 { margin: 0 0 12px; border-bottom: 2px solid #2196F3; padding-bottom: 8px; font-size: 1.2em; }
@@ -42,113 +42,113 @@
   </style>
 </head>
 <body>
-  <h2>My MPCDF endpoints</h2>
-  <p class="hint">Starts GPU endpoints on the MPCDF LLM service with your own MPCDF account. Your ready endpoints appear in your model picker; other users neither see nor use them.</p>
+  <h2 data-i18n="plugin.mpcdf-llm:page.title">My MPCDF endpoints</h2>
+  <p class="hint" data-i18n="plugin.mpcdf-llm:page.intro">Starts GPU endpoints on the MPCDF LLM service with your own MPCDF account. Your ready endpoints appear in your model picker; other users neither see nor use them.</p>
 
-  <h3>1. MPCDF session</h3>
-  <p class="hint">Log in with your own MPCDF account. The server keeps your session encrypted, so it can renew your endpoints while you are away, until you log out. "Remove all keys" in the API Keys dialog logs you out as well.</p>
+  <h3 data-i18n="plugin.mpcdf-llm:session.heading">1. MPCDF session</h3>
+  <p class="hint" data-i18n="plugin.mpcdf-llm:session.hint">Log in with your own MPCDF account. The server keeps your session encrypted, so it can renew your endpoints while you are away, until you log out. "Remove all keys" in the API Keys dialog logs you out as well.</p>
   <div class="box">
     <div id="session-ok" hidden>
       <span id="session-text"></span>
-      <button type="button" class="secondary" id="logout">Log out</button>
+      <button type="button" class="secondary" id="logout" data-i18n="plugin.mpcdf-llm:session.logout">Log out</button>
     </div>
     <form id="login" autocomplete="on" hidden>
       <div class="row">
-        <div class="field"><label for="username">Username</label>
+        <div class="field"><label for="username" data-i18n="plugin.mpcdf-llm:login.username">Username</label>
           <input type="text" id="username" name="username" autocomplete="username" required></div>
-        <div class="field"><label for="password">Password</label>
+        <div class="field"><label for="password" data-i18n="plugin.mpcdf-llm:login.password">Password</label>
           <input type="password" id="password" name="password" autocomplete="current-password" required></div>
-        <div class="field narrow"><label for="otp">One-time code</label>
+        <div class="field narrow"><label for="otp" data-i18n="plugin.mpcdf-llm:login.otp">One-time code</label>
           <input type="text" id="otp" name="otp" autocomplete="one-time-code" inputmode="numeric" required></div>
       </div>
-      <div class="buttons"><button type="submit" class="primary" id="login-btn">Log in</button></div>
+      <div class="buttons"><button type="submit" class="primary" id="login-btn" data-i18n="plugin.mpcdf-llm:login.submit">Log in</button></div>
     </form>
     <div id="session-msg" class="msg"></div>
   </div>
 
-  <h3>2. Start</h3>
+  <h3 data-i18n="plugin.mpcdf-llm:start.heading">2. Start</h3>
   <div class="box">
     <div class="row">
-      <div class="field"><label for="start-preset">Preset</label><select id="start-preset"></select></div>
-      <div class="field narrow"><label for="start-until">Keep alive until (optional)</label><input type="time" id="start-until"></div>
+      <div class="field"><label for="start-preset" data-i18n="plugin.mpcdf-llm:start.preset">Preset</label><select id="start-preset"></select></div>
+      <div class="field narrow"><label for="start-until" data-i18n="plugin.mpcdf-llm:start.until">Keep alive until (optional)</label><input type="time" id="start-until"></div>
     </div>
-    <p class="hint" id="hf-hint" hidden>You have not stored a Hugging Face read token. Presets of gated models need one: add it as "Hugging Face read token" in the API Keys dialog (user menu &gt; API Keys).</p>
-    <div class="buttons"><button type="button" class="primary" id="start-btn">Start</button></div>
+    <p class="hint" id="hf-hint" hidden data-i18n="plugin.mpcdf-llm:start.hf_hint">You have not stored a Hugging Face read token. Presets of gated models need one: add it as "Hugging Face read token" in the API Keys dialog (user menu &gt; API Keys).</p>
+    <div class="buttons"><button type="button" class="primary" id="start-btn" data-i18n="plugin.mpcdf-llm:start.button">Start</button></div>
     <ul id="progress"></ul>
     <progress id="pull" max="100" value="0" hidden></progress>
     <div id="start-msg" class="msg"></div>
   </div>
 
-  <h3>3. My endpoints</h3>
+  <h3 data-i18n="plugin.mpcdf-llm:my_endpoints.heading">3. My endpoints</h3>
   <table>
-    <thead><tr><th>Preset</th><th>Model</th><th>Status</th><th>Time left</th><th>Until</th><th></th></tr></thead>
-    <tbody id="endpoints"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
+    <thead><tr><th data-i18n="plugin.mpcdf-llm:columns.preset">Preset</th><th data-i18n="plugin.mpcdf-llm:columns.model">Model</th><th data-i18n="plugin.mpcdf-llm:columns.status">Status</th><th data-i18n="plugin.mpcdf-llm:columns.time_left">Time left</th><th data-i18n="plugin.mpcdf-llm:columns.until">Until</th><th></th></tr></thead>
+    <tbody id="endpoints"><tr><td colspan="6" class="empty" data-i18n="plugin.mpcdf-llm:loading">Loading...</td></tr></tbody>
   </table>
   <div id="endpoints-msg" class="msg"></div>
 
   <section id="admin-presets" hidden>
-  <h3>4. Presets</h3>
-  <p class="hint">Presets are shared by all users; only administrators change them. Saving a preset in the form checks it against the service's options and needs your own MPCDF login.</p>
+  <h3 data-i18n="plugin.mpcdf-llm:presets.heading">4. Presets</h3>
+  <p class="hint" data-i18n="plugin.mpcdf-llm:presets.hint">Presets are shared by all users; only administrators change them. Saving a preset in the form checks it against the service's options and needs your own MPCDF login.</p>
   <table>
-    <thead><tr><th>Name</th><th>Model</th><th>Hardware</th><th></th></tr></thead>
-    <tbody id="presets"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody>
+    <thead><tr><th data-i18n="plugin.mpcdf-llm:columns.name">Name</th><th data-i18n="plugin.mpcdf-llm:columns.model">Model</th><th data-i18n="plugin.mpcdf-llm:columns.hardware">Hardware</th><th></th></tr></thead>
+    <tbody id="presets"><tr><td colspan="4" class="empty" data-i18n="plugin.mpcdf-llm:loading">Loading...</td></tr></tbody>
   </table>
   <div class="buttons" style="margin-top:8px">
-    <button type="button" class="secondary" id="new-preset">New preset</button>
-    <button type="button" class="secondary" id="export-presets">Export</button>
-    <button type="button" class="secondary" id="import-presets">Import</button>
+    <button type="button" class="secondary" id="new-preset" data-i18n="plugin.mpcdf-llm:presets.new">New preset</button>
+    <button type="button" class="secondary" id="export-presets" data-i18n="plugin.mpcdf-llm:presets.export">Export</button>
+    <button type="button" class="secondary" id="import-presets" data-i18n="plugin.mpcdf-llm:presets.import">Import</button>
     <input type="file" id="import-file" accept=".json,application/json" hidden>
   </div>
   <div id="presets-msg" class="msg"></div>
   <dialog id="import-dialog">
     <p id="import-question"></p>
     <form method="dialog" class="buttons">
-      <button value="replace" class="danger" id="import-replace">Replace</button>
-      <button value="merge" class="primary" id="import-merge">Merge</button>
-      <button value="cancel" class="secondary">Cancel</button>
+      <button value="replace" class="danger" id="import-replace" data-i18n="plugin.mpcdf-llm:import.replace">Replace</button>
+      <button value="merge" class="primary" id="import-merge" data-i18n="plugin.mpcdf-llm:import.merge">Merge</button>
+      <button value="cancel" class="secondary" data-i18n="plugin.mpcdf-llm:cancel">Cancel</button>
     </form>
   </dialog>
   <form id="preset-form" hidden style="margin-top:10px" autocomplete="off">
     <div class="row">
-      <div class="field" data-field="name"><label for="f-name">Name</label><input type="text" id="f-name" pattern="[a-z0-9][a-z0-9._-]*" required><span class="err"></span></div>
-      <div class="field" data-field="description"><label for="f-description">Description</label><input type="text" id="f-description"><span class="err"></span></div>
+      <div class="field" data-field="name"><label for="f-name" data-i18n="plugin.mpcdf-llm:form.name.label">Name</label><input type="text" id="f-name" pattern="[a-z0-9][a-z0-9._-]*" required><span class="err"></span></div>
+      <div class="field" data-field="description"><label for="f-description" data-i18n="plugin.mpcdf-llm:form.description.label">Description</label><input type="text" id="f-description"><span class="err"></span></div>
     </div>
     <div class="row">
-      <div class="field" data-field="framework"><label for="f-framework">Framework</label><select id="f-framework"></select><span class="err"></span></div>
-      <div class="field" data-field="model"><label for="f-model">Model</label><input type="text" id="f-model" required><span class="err"></span></div>
-      <div class="field" data-field="image"><label for="f-image">Image (optional)</label><input type="text" id="f-image"><span class="err"></span></div>
+      <div class="field" data-field="framework"><label for="f-framework" data-i18n="plugin.mpcdf-llm:form.framework.label">Framework</label><select id="f-framework"></select><span class="err"></span></div>
+      <div class="field" data-field="model"><label for="f-model" data-i18n="plugin.mpcdf-llm:form.model.label">Model</label><input type="text" id="f-model" required><span class="err"></span></div>
+      <div class="field" data-field="image"><label for="f-image" data-i18n="plugin.mpcdf-llm:form.image.label">Image (optional)</label><input type="text" id="f-image"><span class="err"></span></div>
     </div>
     <div class="row">
-      <div class="field" data-field="machine"><label for="f-machine">Machine</label><select id="f-machine"></select><span class="err"></span></div>
-      <div class="field" data-field="gpu_type"><label for="f-gpu_type">GPU type</label><select id="f-gpu_type"></select><span class="err"></span></div>
-      <div class="field narrow" data-field="gpus"><label for="f-gpus">GPUs</label><select id="f-gpus"></select><span class="err"></span></div>
-      <div class="field narrow" data-field="time"><label for="f-time">Time</label><select id="f-time"></select><span class="err"></span></div>
-      <div class="field narrow" data-field="max_queue_time"><label for="f-max_queue_time">Queue time</label><select id="f-max_queue_time"></select><span class="err"></span></div>
+      <div class="field" data-field="machine"><label for="f-machine" data-i18n="plugin.mpcdf-llm:form.machine.label">Machine</label><select id="f-machine"></select><span class="err"></span></div>
+      <div class="field" data-field="gpu_type"><label for="f-gpu_type" data-i18n="plugin.mpcdf-llm:form.gpu_type.label">GPU type</label><select id="f-gpu_type"></select><span class="err"></span></div>
+      <div class="field narrow" data-field="gpus"><label for="f-gpus" data-i18n="plugin.mpcdf-llm:form.gpus.label">GPUs</label><select id="f-gpus"></select><span class="err"></span></div>
+      <div class="field narrow" data-field="time"><label for="f-time" data-i18n="plugin.mpcdf-llm:form.time.label">Time</label><select id="f-time"></select><span class="err"></span></div>
+      <div class="field narrow" data-field="max_queue_time"><label for="f-max_queue_time" data-i18n="plugin.mpcdf-llm:form.queue_time.label">Queue time</label><select id="f-max_queue_time"></select><span class="err"></span></div>
     </div>
     <div class="row">
-      <div class="field" data-field="extra_args"><label for="f-extra_args">Extra args (one per line)</label><textarea id="f-extra_args" rows="3"></textarea><span class="err"></span></div>
-      <div class="field" data-field="envs"><label for="f-envs">Environment (KEY=VALUE per line)</label><textarea id="f-envs" rows="3"></textarea><span class="err"></span></div>
+      <div class="field" data-field="extra_args"><label for="f-extra_args" data-i18n="plugin.mpcdf-llm:form.extra_args.label">Extra args (one per line)</label><textarea id="f-extra_args" rows="3"></textarea><span class="err"></span></div>
+      <div class="field" data-field="envs"><label for="f-envs" data-i18n="plugin.mpcdf-llm:form.envs.label">Environment (KEY=VALUE per line)</label><textarea id="f-envs" rows="3"></textarea><span class="err"></span></div>
     </div>
     <div class="row">
-      <div class="field narrow" data-field="min_remaining"><label for="f-min_remaining">Min remaining (min)</label><input type="number" id="f-min_remaining" min="1"><span class="err"></span></div>
-      <div class="field narrow" data-field="idle_timeout"><label for="f-idle_timeout">Idle timeout (min)</label><input type="number" id="f-idle_timeout" min="1"><span class="err"></span></div>
-      <div class="field narrow" data-field="build_timeout"><label for="f-build_timeout">Build timeout (min)</label><input type="number" id="f-build_timeout" min="1" placeholder="30" title="Longest wait for download and load; empty: 30 min. Large models need more on first start."><span class="err"></span></div>
-      <div class="field narrow" data-field="vision"><label for="f-vision">Accepts images</label><input type="checkbox" id="f-vision" title="The model is a vision model: the editor sends it images, e.g. the page images in the review of OCR errors."><span class="err"></span></div>
+      <div class="field narrow" data-field="min_remaining"><label for="f-min_remaining" data-i18n="plugin.mpcdf-llm:form.min_remaining.label">Min remaining (min)</label><input type="number" id="f-min_remaining" min="1"><span class="err"></span></div>
+      <div class="field narrow" data-field="idle_timeout"><label for="f-idle_timeout" data-i18n="plugin.mpcdf-llm:form.idle_timeout.label">Idle timeout (min)</label><input type="number" id="f-idle_timeout" min="1"><span class="err"></span></div>
+      <div class="field narrow" data-field="build_timeout"><label for="f-build_timeout" data-i18n="plugin.mpcdf-llm:form.build_timeout.label">Build timeout (min)</label><input type="number" id="f-build_timeout" min="1" placeholder="30" title="Longest wait for download and load; empty: 30 min. Large models need more on first start." data-i18n-attr="title=plugin.mpcdf-llm:form.build_timeout.title"><span class="err"></span></div>
+      <div class="field narrow" data-field="vision"><label for="f-vision" data-i18n="plugin.mpcdf-llm:form.vision.label">Accepts images</label><input type="checkbox" id="f-vision" title="The model is a vision model: the editor sends it images, e.g. the page images in the review of OCR errors." data-i18n-attr="title=plugin.mpcdf-llm:form.vision.title"><span class="err"></span></div>
     </div>
     <div class="buttons">
-      <button type="submit" class="primary" id="save-preset">Save preset</button>
-      <button type="button" class="secondary" id="cancel-preset">Cancel</button>
+      <button type="submit" class="primary" id="save-preset" data-i18n="plugin.mpcdf-llm:form.save">Save preset</button>
+      <button type="button" class="secondary" id="cancel-preset" data-i18n="plugin.mpcdf-llm:cancel">Cancel</button>
     </div>
     <div id="preset-msg" class="msg"></div>
   </form>
   </section>
 
   <section id="admin-overview" hidden>
-  <h3>5. All users' endpoints</h3>
-  <p class="hint">Read from the users' state files, without using their sessions. Administrators cannot cancel other users' endpoints; removing a user's stored session stops the server from acting for that user, and the endpoints then expire or idle out at MPCDF.</p>
+  <h3 data-i18n="plugin.mpcdf-llm:overview.heading">5. All users' endpoints</h3>
+  <p class="hint" data-i18n="plugin.mpcdf-llm:overview.hint">Read from the users' state files, without using their sessions. Administrators cannot cancel other users' endpoints; removing a user's stored session stops the server from acting for that user, and the endpoints then expire or idle out at MPCDF.</p>
   <table>
-    <thead><tr><th>User</th><th>Session</th><th>Preset</th><th>Status</th><th>Until</th><th>Last activity</th><th></th></tr></thead>
-    <tbody id="overview"><tr><td colspan="7" class="empty">Loading...</td></tr></tbody>
+    <thead><tr><th data-i18n="plugin.mpcdf-llm:columns.user">User</th><th data-i18n="plugin.mpcdf-llm:columns.session">Session</th><th data-i18n="plugin.mpcdf-llm:columns.preset">Preset</th><th data-i18n="plugin.mpcdf-llm:columns.status">Status</th><th data-i18n="plugin.mpcdf-llm:columns.until">Until</th><th data-i18n="plugin.mpcdf-llm:columns.last_activity">Last activity</th><th></th></tr></thead>
+    <tbody id="overview"><tr><td colspan="7" class="empty" data-i18n="plugin.mpcdf-llm:loading">Loading...</td></tr></tbody>
   </table>
   <div id="overview-msg" class="msg"></div>
   </section>
@@ -158,6 +158,28 @@
       parseSseChunk, untilToIso, describeFrame, fieldErrors, parseDuration, toIsoDuration,
       formatDuration, formatTimeLeft, exportPresets, parsePresetsImport, planImport, copyName,
     } from '/api/plugins/mpcdf-llm/static/manage-helpers.js';
+
+    // Texts come from the plugin's catalogs (window.pteI18n of the sandbox client script)
+    await pteI18n.ready;
+
+    /** Translate a message; full key, `plugin.mpcdf-llm:<key>` for the plugin's catalog. */
+    const t = (key, params) => pteI18n.t(key, params);
+
+    /** A date and time in the page's locale. */
+    const formatDateTime = (value) => new Date(value).toLocaleString(pteI18n.locale);
+
+    /** The message of an error of the helpers (a CodedError) in the page's locale. */
+    const helperError = (e) => (e.code ? t(e.code, e.params) : e.message);
+
+    /** Label of a phase of the start/status stream; unknown phases as they are. */
+    const phaseLabel = (phase) => (pteI18n.hasTranslation(`plugin.mpcdf-llm:phases.${phase}`) ? pteI18n.t(`plugin.mpcdf-llm:phases.${phase}`) : phase);
+
+    /** Texts of the remaining time of an endpoint. */
+    const TIME_LEFT = {
+      expired: () => t('plugin.mpcdf-llm:time_left.expired'),
+      hours: (hours, minutes) => t('plugin.mpcdf-llm:time_left.hours', { hours, minutes }),
+      minutes: (minutes) => t('plugin.mpcdf-llm:time_left.minutes', { minutes }),
+    };
 
     const PLUGIN_BASE = '/api/plugins/mpcdf-llm';
     const BASE = `${PLUGIN_BASE}/my`;
@@ -197,8 +219,9 @@
 
     function errorText(res) {
       const b = res.body || {};
-      if (b.state === 'login_required') return 'MPCDF login required';
-      return b.message || (typeof b.detail === 'string' ? b.detail : '') || `Request failed (${res.status})`;
+      if (b.state === 'login_required') return t('plugin.mpcdf-llm:errors.login_required');
+      if (b.detail && typeof b.detail === 'object' && b.detail.code) return pteI18n.translateServerMessage(b.detail);
+      return b.message || (typeof b.detail === 'string' ? b.detail : '') || t('plugin.mpcdf-llm:request_failed', { status: res.status });
     }
 
     function el(tag, text, attrs = {}) {
@@ -227,8 +250,8 @@
       $('session-ok').hidden = !loggedIn;
       $('login').hidden = loggedIn;
       if (loggedIn) {
-        const until = res.body.expires_at ? new Date(res.body.expires_at).toLocaleString() : 'unknown';
-        $('session-text').textContent = `Logged in as ${res.body.username}, session valid until ${until}. `;
+        const until = res.body.expires_at ? formatDateTime(res.body.expires_at) : t('plugin.mpcdf-llm:session.unknown');
+        $('session-text').textContent = t('plugin.mpcdf-llm:session.logged_in', { username: res.body.username, until }) + ' ';
       }
       showMsg('session-msg', '');
     }
@@ -243,13 +266,13 @@
       try {
         const res = await api('/session/login', 'POST', payload);
         if (res.ok) {
-          notify('Logged in to MPCDF', 'success', 'check-circle');
+          notify(t('plugin.mpcdf-llm:login.success'), 'success', 'check-circle');
           await refreshAll();
         } else {
-          showMsg('session-msg', res.status === 401 ? (errorText(res) || 'Login failed') : errorText(res), 'error');
+          showMsg('session-msg', res.status === 401 ? (errorText(res) || t('plugin.mpcdf-llm:login.failed')) : errorText(res), 'error');
         }
       } catch {
-        showMsg('session-msg', 'Login request failed', 'error');
+        showMsg('session-msg', t('plugin.mpcdf-llm:login.request_failed'), 'error');
       } finally {
         payload.password = payload.otp = '';
         btn.disabled = false;
@@ -276,7 +299,7 @@
     async function loadEndpoints() {
       const [res, managedRes] = await Promise.all([api('/endpoints'), fetchManaged()]);
       if (!res.ok) {
-        fillRows($('endpoints'), [], 6, res.status === 409 ? 'Log in to MPCDF to see endpoints.' : errorText(res));
+        fillRows($('endpoints'), [], 6, res.status === 409 ? t('plugin.mpcdf-llm:my_endpoints.login_needed') : errorText(res));
         return;
       }
       showMsg('endpoints-msg', '');
@@ -286,27 +309,28 @@
         const model = served[0]?.model || ep.model || (ep.framework === 'vLLM' ? (ep.args || '').split(/\s+/)[0] : '');
         const tr = el('tr');
         tr.append(
-          el('td', managed ? (managed.presets.length ? managed.presets.join(', ') : managed.preset) : 'unmanaged'),
+          el('td', managed ? (managed.presets.length ? managed.presets.join(', ') : managed.preset) : t('plugin.mpcdf-llm:my_endpoints.unmanaged')),
           el('td', model || '-'),
           el('td', ep.status),
-          el('td', formatTimeLeft(ep.expires_at)),
-          el('td', managed?.until ? new Date(managed.until).toLocaleString() : '-'),
+          el('td', formatTimeLeft(ep.expires_at, new Date(), TIME_LEFT)),
+          el('td', managed?.until ? formatDateTime(managed.until) : '-'),
         );
         const td = el('td', null, { class: 'actions' });
-        const cancel = el('button', 'Cancel', { type: 'button', class: 'danger' });
+        const cancel = el('button', t('plugin.mpcdf-llm:cancel'), { type: 'button', class: 'danger' });
         cancel.addEventListener('click', async () => {
-          if (!await pteDialog.confirm(`Cancel endpoint ${ep.id}?`, 'Cancel endpoint', { okLabel: 'Cancel endpoint', danger: true })) return;
+          const confirmed = await pteDialog.confirm(t('plugin.mpcdf-llm:my_endpoints.cancel_confirm', { id: ep.id }), t('plugin.mpcdf-llm:my_endpoints.cancel_title'), { okLabel: t('plugin.mpcdf-llm:my_endpoints.cancel_title'), danger: true });
+          if (!confirmed) return;
           cancel.disabled = true;
           const r = await api(`/endpoints/${encodeURIComponent(ep.id)}`, 'DELETE');
           if (!r.ok) showMsg('endpoints-msg', errorText(r), 'error');
-          else notify(`Endpoint ${ep.id} canceled`, 'success', 'check-circle');
+          else notify(t('plugin.mpcdf-llm:my_endpoints.canceled', { id: ep.id }), 'success', 'check-circle');
           await loadEndpoints();
         });
         td.append(cancel);
         tr.append(td);
         return tr;
       });
-      fillRows($('endpoints'), rows, 6, 'No endpoints.');
+      fillRows($('endpoints'), rows, 6, t('plugin.mpcdf-llm:my_endpoints.none'));
     }
 
     // 3. Presets
@@ -319,15 +343,16 @@
       }
       const rows = presets.map((p) => {
         const tr = el('tr');
-        tr.append(el('td', p.name), el('td', p.vision ? `${p.model} (accepts images)` : p.model), el('td', `${p.gpus} x ${p.gpu_type} (${p.machine})`));
+        tr.append(el('td', p.name), el('td', p.vision ? t('plugin.mpcdf-llm:presets.accepts_images', { model: p.model }) : p.model), el('td', `${p.gpus} x ${p.gpu_type} (${p.machine})`));
         const td = el('td', null, { class: 'actions' });
-        const edit = el('button', 'Edit', { type: 'button', class: 'secondary' });
+        const edit = el('button', t('plugin.mpcdf-llm:presets.edit'), { type: 'button', class: 'secondary' });
         edit.addEventListener('click', () => openForm(p));
-        const dup = el('button', 'Duplicate', { type: 'button', class: 'secondary' });
+        const dup = el('button', t('plugin.mpcdf-llm:presets.duplicate'), { type: 'button', class: 'secondary' });
         dup.addEventListener('click', () => openForm(p, { duplicate: true }));
-        const del = el('button', 'Delete', { type: 'button', class: 'danger' });
+        const del = el('button', t('plugin.mpcdf-llm:presets.delete'), { type: 'button', class: 'danger' });
         del.addEventListener('click', async () => {
-          if (!await pteDialog.confirm(`Delete preset "${p.name}"?`, 'Delete preset', { okLabel: 'Delete', danger: true })) return;
+          const confirmed = await pteDialog.confirm(t('plugin.mpcdf-llm:presets.delete_confirm', { name: p.name }), t('plugin.mpcdf-llm:presets.delete_title'), { okLabel: t('plugin.mpcdf-llm:presets.delete'), danger: true });
+          if (!confirmed) return;
           const r = await api(`/presets/${encodeURIComponent(p.name)}`, 'DELETE');
           if (!r.ok) notify(errorText(r), 'danger', 'exclamation-triangle');
           await loadPresets();
@@ -336,7 +361,7 @@
         tr.append(td);
         return tr;
       });
-      fillRows($('presets'), rows, 4, 'No presets yet.');
+      fillRows($('presets'), rows, 4, t('plugin.mpcdf-llm:presets.none'));
       const select = $('start-preset');
       const current = select.value;
       select.replaceChildren(...presets.map((p) => el('option', p.name, { value: p.name })));
@@ -378,7 +403,7 @@
      */
     async function openForm(preset, { duplicate = false } = {}) {
       const opts = await loadOptions();
-      if (!opts) { showMsg('preset-msg', 'Log in to MPCDF to edit presets (the form options come from the provider).', 'error'); $('preset-form').hidden = false; return; }
+      if (!opts) { showMsg('preset-msg', t('plugin.mpcdf-llm:form.login_needed'), 'error'); $('preset-form').hidden = false; return; }
       editing = preset;
       creating = !preset || duplicate;
       if (preset && duplicate) {
@@ -452,7 +477,7 @@
       clearErrors();
       const preset = readForm();
       if (creating && presets.some((p) => p.name === preset.name)) {
-        showErrors({ name: 'A preset with this name exists' });
+        showErrors({ name: t('plugin.mpcdf-llm:form.name_exists') });
         return;
       }
       const btn = $('save-preset');
@@ -461,12 +486,12 @@
         const res = await api(`/presets/${encodeURIComponent(preset.name)}`, 'PUT', preset);
         if (res.ok) {
           $('preset-form').hidden = true;
-          notify(`Preset "${preset.name}" saved`, 'success', 'check-circle');
+          notify(t('plugin.mpcdf-llm:form.saved', { name: preset.name }), 'success', 'check-circle');
           await loadPresets();
         } else if (res.status === 422) {
           const errors = fieldErrors(res.body);
           if (Object.keys(errors).length) showErrors(errors);
-          else showMsg('preset-msg', 'The preset is not valid', 'error');
+          else showMsg('preset-msg', t('plugin.mpcdf-llm:form.invalid'), 'error');
         } else {
           showMsg('preset-msg', errorText(res), 'error');
         }
@@ -477,7 +502,7 @@
 
     // Preset export and import
     $('export-presets').addEventListener('click', () => {
-      if (!presets.length) { showMsg('presets-msg', 'There are no presets to export', 'error'); return; }
+      if (!presets.length) { showMsg('presets-msg', t('plugin.mpcdf-llm:export.none'), 'error'); return; }
       showMsg('presets-msg', '');
       const blob = new Blob([exportPresets(presets)], { type: 'application/json' });
       const link = document.createElement('a');
@@ -492,9 +517,7 @@
     /** Ask whether the import replaces or merges with the existing presets; resolves 'replace', 'merge' or 'cancel'. */
     function askImportMode(count, existing) {
       const dialog = $('import-dialog');
-      $('import-question').textContent =
-        `The file contains ${count} preset(s) and there are already ${existing} preset(s). ` +
-        'Replace the existing presets with the imported ones, or merge, which adds only the presets whose name does not exist yet?';
+      $('import-question').textContent = t('plugin.mpcdf-llm:import.question', { count, existing });
       return new Promise((resolve) => {
         dialog.addEventListener('close', () => resolve(dialog.returnValue || 'cancel'), { once: true });
         dialog.returnValue = '';
@@ -509,8 +532,8 @@
       showMsg('presets-msg', '');
       let incoming;
       try { incoming = parsePresetsImport(await file.text()); }
-      catch (e) { showMsg('presets-msg', e.message, 'error'); return; }
-      if (!incoming.length) { showMsg('presets-msg', 'The file contains no presets', 'error'); return; }
+      catch (e) { showMsg('presets-msg', helperError(e), 'error'); return; }
+      if (!incoming.length) { showMsg('presets-msg', t('plugin.mpcdf-llm:import.no_presets'), 'error'); return; }
       const mode = presets.length ? await askImportMode(incoming.length, presets.length) : 'merge';
       if (mode === 'cancel') return;
       const plan = planImport(presets, incoming, mode);
@@ -541,18 +564,18 @@
         buttons.forEach((b) => { b.disabled = false; });
         await loadPresets();
       }
-      const parts = [`Imported ${imported} preset(s)`];
-      if (plan.skipped.length) parts.push(`skipped ${plan.skipped.length} existing: ${plan.skipped.join(', ')}`);
-      if (plan.remove.length && !failed.length) parts.push(`removed ${plan.remove.length - notRemoved.length}`);
-      let text = parts.join('; ') + '.';
+      const parts = [t('plugin.mpcdf-llm:import.imported', { count: imported })];
+      if (plan.skipped.length) parts.push(t('plugin.mpcdf-llm:import.skipped', { count: plan.skipped.length, names: plan.skipped.join(', ') }));
+      if (plan.remove.length && !failed.length) parts.push(t('plugin.mpcdf-llm:import.removed', { count: plan.remove.length - notRemoved.length }));
+      let text = parts.join(' ');
       if (failed.length) {
-        text += `\nNot imported:\n${failed.join('\n')}`;
-        if (plan.remove.length) text += '\nNo presets were removed.';
+        text += `\n${t('plugin.mpcdf-llm:import.not_imported')}\n${failed.join('\n')}`;
+        if (plan.remove.length) text += `\n${t('plugin.mpcdf-llm:import.none_removed')}`;
       }
-      if (notRemoved.length) text += `\nNot removed:\n${notRemoved.join('\n')}`;
+      if (notRemoved.length) text += `\n${t('plugin.mpcdf-llm:import.not_removed')}\n${notRemoved.join('\n')}`;
       const ok = !failed.length && !notRemoved.length;
       showMsg('presets-msg', text, ok ? 'ok' : 'error');
-      if (ok) notify(`Imported ${plan.put.length} preset(s)`, 'success', 'check-circle');
+      if (ok) notify(t('plugin.mpcdf-llm:import.imported', { count: plan.put.length }), 'success', 'check-circle');
     });
 
     // 4. Start
@@ -563,10 +586,10 @@
 
     $('start-btn').addEventListener('click', async () => {
       const name = $('start-preset').value;
-      if (!name) { showMsg('start-msg', isAdmin ? 'Create a preset first' : 'There are no presets yet; ask an administrator to add one', 'error'); return; }
+      if (!name) { showMsg('start-msg', isAdmin ? t('plugin.mpcdf-llm:start.no_preset_admin') : t('plugin.mpcdf-llm:start.no_preset_user'), 'error'); return; }
       let until;
       try { until = untilToIso($('start-until').value); }
-      catch (e) { showMsg('start-msg', e.message, 'error'); return; }
+      catch (e) { showMsg('start-msg', helperError(e), 'error'); return; }
       showMsg('start-msg', '');
       $('progress').replaceChildren();
       $('pull').hidden = true;
@@ -597,20 +620,20 @@
           rest = parsed.rest;
           for (const frame of parsed.frames) {
             const phase = frame.data?.phase || frame.event;
-            addProgress(describeFrame(frame), phase === 'failed');
+            addProgress(describeFrame(frame, phaseLabel), phase === 'failed');
             if (phase === 'pulling' && typeof frame.data?.progress === 'number') {
               $('pull').hidden = false;
               $('pull').value = Math.round(frame.data.progress * 100);
             }
             if (phase === 'ready') {
               $('pull').hidden = true;
-              notify(`Endpoint for "${name}" is ready`, 'success', 'check-circle');
+              notify(t('plugin.mpcdf-llm:start.ready', { name }), 'success', 'check-circle');
             }
             if (phase === 'login_required') await loadSession();
           }
         }
       } catch {
-        showMsg('start-msg', 'The progress stream ended. The endpoints table shows the current state.', 'error');
+        showMsg('start-msg', t('plugin.mpcdf-llm:start.stream_ended'), 'error');
       } finally {
         btn.disabled = false;
         await loadEndpoints();
@@ -630,21 +653,22 @@
           const tr = el('tr');
           tr.append(
             el('td', i === 0 ? user.username : ''),
-            el('td', i === 0 ? (user.has_session ? 'stored' : 'none') : ''),
+            el('td', i === 0 ? (user.has_session ? t('plugin.mpcdf-llm:overview.session_stored') : t('plugin.mpcdf-llm:overview.session_none')) : ''),
             el('td', ep ? ep.preset : '-'),
-            el('td', ep ? (ep.ready ? 'ready' : 'starting') : '-'),
-            el('td', ep?.until ? new Date(ep.until).toLocaleString() : '-'),
-            el('td', ep ? new Date(ep.last_activity).toLocaleString() : '-'),
+            el('td', ep ? (ep.ready ? t('plugin.mpcdf-llm:overview.ready') : t('plugin.mpcdf-llm:overview.starting')) : '-'),
+            el('td', ep?.until ? formatDateTime(ep.until) : '-'),
+            el('td', ep ? formatDateTime(ep.last_activity) : '-'),
           );
           const td = el('td', null, { class: 'actions' });
           if (i === 0 && user.has_session) {
-            const remove = el('button', 'Remove session', { type: 'button', class: 'danger' });
+            const remove = el('button', t('plugin.mpcdf-llm:overview.remove_session'), { type: 'button', class: 'danger' });
             remove.addEventListener('click', async () => {
-              if (!await pteDialog.confirm(`Remove the stored MPCDF session of ${user.username}? The server then no longer renews or uses their endpoints.`, 'Remove session', { okLabel: 'Remove session', danger: true })) return;
+              const confirmed = await pteDialog.confirm(t('plugin.mpcdf-llm:overview.remove_confirm', { username: user.username }), t('plugin.mpcdf-llm:overview.remove_session'), { okLabel: t('plugin.mpcdf-llm:overview.remove_session'), danger: true });
+              if (!confirmed) return;
               remove.disabled = true;
               const r = await api(`/users/${encodeURIComponent(user.username)}/session`, 'DELETE', null, PLUGIN_BASE);
               if (!r.ok) showMsg('overview-msg', errorText(r), 'error');
-              else notify(`Removed the MPCDF session of ${user.username}`, 'success', 'check-circle');
+              else notify(t('plugin.mpcdf-llm:overview.removed', { username: user.username }), 'success', 'check-circle');
               await refreshAll();
             });
             td.append(remove);
@@ -653,7 +677,7 @@
           rows.push(tr);
         });
       }
-      fillRows($('overview'), rows, 7, 'Nobody has used MPCDF yet.');
+      fillRows($('overview'), rows, 7, t('plugin.mpcdf-llm:overview.none'));
     }
 
     async function loadContext() {
@@ -685,7 +709,7 @@
       if (document.visibilityState === 'visible') loadEndpoints().catch(() => {});
     });
 
-    refreshAll().catch(() => showMsg('session-msg', 'Could not reach the server', 'error'));
+    refreshAll().catch(() => showMsg('session-msg', t('plugin.mpcdf-llm:unreachable'), 'error'));
   </script>
 </body>
 </html>

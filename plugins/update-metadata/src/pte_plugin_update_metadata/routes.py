@@ -6,7 +6,9 @@ and cancellation support.
 """
 
 import asyncio
+import json
 import logging
+import re
 from html import escape
 from typing import Any
 
@@ -19,6 +21,7 @@ from fastapi_app.lib.core.dependencies import (
     get_sse_service,
     require_session_id,
 )
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.lib.sse.sse_utils import ProgressBar, send_notification
 from fastapi_app.plugin_api import FileRepository, require_admin_user
 from fastapi_app.lib.services.metadata_update_utils import update_tei_metadata
@@ -29,6 +32,44 @@ router = APIRouter(prefix="/api/plugins/update-metadata", tags=["update-metadata
 
 # Cancellation token storage
 _cancellation_tokens: dict[str, bool] = {}
+
+
+def _i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str | int) -> str:
+    """
+    An element with a message of the plugin's catalog: the English text, which the result page
+    translates (`data-i18n`, with `data-i18n-params` for the placeholders, see static/result.html).
+
+    Args:
+        tag: Element name
+        key: Key in the catalog, without the namespace
+        english: English text, shown until the page is translated
+        attrs: Further attributes of the element, already escaped
+        **params: Values of the placeholders
+
+    Returns:
+        The element as HTML
+    """
+    params_attr = f" data-i18n-params='{escape(json.dumps(params))}'" if params else ""
+    # the key is built here, so the i18n check does not take it for a literal key
+    full_key = f"plugin.update-metadata:{key}"
+    return f'<{tag}{attrs} data-i18n="{full_key}"{params_attr}>{escape(english)}</{tag}>'
+
+
+def _result_page(title: str, content: str) -> HTMLResponse:
+    """
+    The result page (static/result.html, with the sandbox client and `pteI18n`).
+
+    Args:
+        title: English title of the page
+        content: HTML of the page's content
+
+    Returns:
+        The page
+    """
+    from fastapi_app.lib.plugins.plugin_tools import load_plugin_html
+
+    values = {"TITLE": escape(title), "CONTENT": content}
+    return HTMLResponse(content=re.sub(r"__(TITLE|CONTENT)__", lambda match: values[match.group(1)], load_plugin_html(__file__, "result.html")))
 
 
 def _language_kept_html(language_kept: list[dict[str, str]]) -> str:
@@ -44,16 +85,15 @@ def _language_kept_html(language_kept: list[dict[str, str]]) -> str:
     if not language_kept:
         return ""
     items = "".join(
-        f"<li>{escape(kept['stable_id'])}: registry <code>{escape(kept['registry'])}</code>, "
-        f"text <code>{escape(kept['detected'])}</code></li>"
+        f"<li>{escape(kept['stable_id'])}: "
+        + _i18n_text("span", "result.language_kept.item", f"registry {kept['registry']}, text {kept['detected']}", registry=kept['registry'], detected=kept['detected'])
+        + "</li>"
         for kept in language_kept
     )
     return f"""
                 <div class="stat warning">
-                    <strong>Registry language not declared:</strong> {len(language_kept)}
-                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
-                        (the text of these documents reads as another language; please check them)
-                    </div>
+                    {_i18n_text("strong", "result.language_kept.label", "Registry language not declared:")} {len(language_kept)}
+                    {_i18n_text("div", "result.language_kept.hint", "(the text of these documents reads as another language; please check them)", ' class="hint"')}
                     <ul style="font-size: 0.9em;">{items}</ul>
                 </div>"""
 
@@ -102,130 +142,9 @@ async def options_form(
     Returns HTML form with radio buttons for extraction mode and checkbox
     for force overwrite.
     """
-    from fastapi_app.lib.plugins.plugin_tools import generate_sandbox_client_script
+    from fastapi_app.lib.plugins.plugin_tools import load_plugin_html
 
-    sandbox_script = generate_sandbox_client_script()
-
-    html = f"""<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Update Metadata Options</title>
-    <script>{sandbox_script}</script>
-    <style>
-        body {{
-            font-family: Arial, sans-serif;
-            padding: 20px;
-            max-width: 600px;
-            margin: 0 auto;
-        }}
-        h2 {{
-            color: #333;
-            border-bottom: 2px solid #2196F3;
-            padding-bottom: 10px;
-        }}
-        .option-group {{
-            margin: 20px 0;
-            padding: 15px;
-            background: #f5f5f5;
-            border-radius: 5px;
-        }}
-        .option-group label {{
-            display: block;
-            margin: 8px 0;
-            cursor: pointer;
-        }}
-        .option-group label input {{
-            margin-right: 8px;
-        }}
-        .description {{
-            font-size: 0.9em;
-            color: #666;
-            margin-left: 26px;
-            margin-top: 2px;
-        }}
-        .buttons {{
-            margin-top: 25px;
-            display: flex;
-            gap: 10px;
-        }}
-        button {{
-            padding: 10px 24px;
-            border: none;
-            border-radius: 4px;
-            font-size: 1em;
-            cursor: pointer;
-        }}
-        button.primary {{
-            background: #2196F3;
-            color: white;
-        }}
-        button.primary:hover {{
-            background: #1976D2;
-        }}
-        button.secondary {{
-            background: #e0e0e0;
-            color: #333;
-        }}
-        button.secondary:hover {{
-            background: #bdbdbd;
-        }}
-    </style>
-</head>
-<body>
-    <h2>Update Metadata Options</h2>
-
-    <div class="option-group">
-        <strong>Metadata source:</strong>
-        <label>
-            <input type="radio" name="mode" value="retrieval_and_extraction" checked>
-            Metadata retrieval and extraction
-        </label>
-        <div class="description">
-            Look up metadata via DOI (CrossRef/DataCite). If no DOI is available,
-            extract metadata from PDF using LLM.
-        </div>
-        <label>
-            <input type="radio" name="mode" value="retrieval_only">
-            Metadata retrieval only
-        </label>
-        <div class="description">
-            Only look up metadata via DOI. Skip documents without a DOI.
-        </div>
-    </div>
-
-    <div class="option-group">
-        <label>
-            <input type="checkbox" id="force" checked>
-            Overwrite existing metadata
-        </label>
-        <div class="description">
-            If checked, existing biblStruct elements will be replaced with fresh metadata.
-        </div>
-    </div>
-
-    <div class="buttons">
-        <button class="primary" onclick="startUpdate()">Start</button>
-        <button class="secondary" onclick="sandbox.closeDialog()">Cancel</button>
-    </div>
-
-    <script>
-        function startUpdate() {{
-            const mode = document.querySelector('input[name="mode"]:checked').value;
-            const force = document.getElementById('force').checked;
-            const extractionFallback = (mode === 'retrieval_and_extraction');
-
-            const params = new URLSearchParams();
-            if (force) params.set('force', 'true');
-            params.set('extraction_fallback', extractionFallback.toString());
-
-            const url = '/api/plugins/update-metadata/execute?' + params.toString();
-            sandbox.navigateIframe(url);
-        }}
-    </script>
-</body>
-</html>"""
-
+    html = load_plugin_html(__file__, "options.html")
     return HTMLResponse(content=html)
 
 
@@ -306,109 +225,53 @@ async def execute_update(
         cancellation_token.cleanup()
 
         # Mode description for results
-        mode_info = (
-            "DOI lookup (CrossRef/DataCite) with LLM extraction fallback"
-            if extraction_fallback
-            else "DOI lookup (CrossRef/DataCite) only"
-        )
+        if extraction_fallback:
+            mode_info = _i18n_text("span", "result.mode_extraction", "DOI lookup (CrossRef/DataCite) with LLM extraction fallback")
+        else:
+            mode_info = _i18n_text("span", "result.mode_retrieval", "DOI lookup (CrossRef/DataCite) only")
 
         language_kept_html = _language_kept_html(stats.get('language_kept', []))
 
         # Generate summary HTML
-        html = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Metadata Update Results</title>
-            <style>
-                body {{
-                    font-family: Arial, sans-serif;
-                    padding: 20px;
-                    max-width: 800px;
-                    margin: 0 auto;
-                }}
-                h2 {{
-                    color: #333;
-                    border-bottom: 2px solid #28a745;
-                    padding-bottom: 10px;
-                }}
-                .summary {{
-                    background: #f5f5f5;
-                    padding: 20px;
-                    border-radius: 5px;
-                    margin: 20px 0;
-                }}
-                .stat {{
-                    margin: 15px 0;
-                    padding: 10px;
-                    background: white;
-                    border-left: 4px solid #ddd;
-                    border-radius: 3px;
-                }}
-                .stat.success {{
-                    border-left-color: #28a745;
-                }}
-                .stat.warning {{
-                    border-left-color: #ffc107;
-                }}
-                .stat.error {{
-                    border-left-color: #dc3545;
-                }}
-                .stat strong {{
-                    font-size: 1.2em;
-                }}
-                .info {{
-                    margin-top: 20px;
-                    padding: 15px;
-                    background: #e7f3ff;
-                    border-left: 4px solid #2196F3;
-                    border-radius: 3px;
-                }}
-            </style>
-        </head>
-        <body>
-            <h2>Metadata Update Complete</h2>
+        content = f"""
+            {_i18n_text("h2", "result.title", "Metadata Update Complete")}
             <div class="summary">
                 <div class="stat">
-                    <strong>Mode:</strong> {mode_info}
+                    {_i18n_text("strong", "result.mode", "Mode:")} {mode_info}
                 </div>
                 <div class="stat">
-                    <strong>PDFs processed:</strong> {stats['processed']}
+                    {_i18n_text("strong", "result.processed", "PDFs processed:")} {stats['processed']}
                 </div>
                 <div class="stat success">
-                    <strong>TEI files updated:</strong> {stats['updated']}
+                    {_i18n_text("strong", "result.updated", "TEI files updated:")} {stats['updated']}
                 </div>
                 <div class="stat warning">
-                    <strong>PDFs skipped:</strong> {stats['skipped']}
-                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
-                        (no DOI, already have biblStruct, or no useful metadata)
-                    </div>
+                    {_i18n_text("strong", "result.skipped", "PDFs skipped:")} {stats['skipped']}
+                    {_i18n_text("div", "result.skipped_hint", "(no DOI, already have biblStruct, or no useful metadata)", ' class="hint"')}
                 </div>
                 {language_kept_html}
                 <div class="stat error">
-                    <strong>Errors:</strong> {stats['errors']}
+                    {_i18n_text("strong", "result.errors", "Errors:")} {stats['errors']}
                 </div>
             </div>
             <div class="info">
-                <strong>What was updated:</strong>
+                {_i18n_text("strong", "result.what.title", "What was updated:")}
                 <ul>
-                    <li>TEI documents now contain complete biblStruct elements with metadata</li>
-                    <li>PDF doc_metadata fields updated in database</li>
-                    <li>Includes: title, authors, journal, volume, issue, pages, publisher, DOI, URL</li>
+                    {_i18n_text("li", "result.what.tei", "TEI documents now contain complete biblStruct elements with metadata")}
+                    {_i18n_text("li", "result.what.database", "PDF doc_metadata fields updated in database")}
+                    {_i18n_text("li", "result.what.fields", "Includes: title, authors, journal, volume, issue, pages, publisher, DOI, URL")}
                 </ul>
             </div>
-        </body>
-        </html>
         """
 
         # Send success notification
         send_notification(
             sse_service, session_id,
-            f"Updated {stats['updated']} TEI files from {stats['processed']} PDFs",
+            user_message("plugin.update-metadata:notifications.updated", {"count": stats['updated'], "processed": stats['processed']}),
             "success"
         )
 
-        return HTMLResponse(content=html)
+        return _result_page("Metadata Update Results", content)
 
     except Exception as e:
         # Check if it was a cancellation
@@ -416,42 +279,20 @@ async def execute_update(
             progress.hide()
             cancellation_token.cleanup()
 
-            html = """
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Update Cancelled</title>
-                <style>
-                    body {
-                        font-family: Arial, sans-serif;
-                        padding: 20px;
-                        max-width: 800px;
-                        margin: 0 auto;
-                    }
-                    .cancelled {
-                        background: #fff3cd;
-                        padding: 20px;
-                        border-left: 4px solid #ffc107;
-                        border-radius: 3px;
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="cancelled">
-                    <h2>Update Cancelled</h2>
-                    <p>The metadata update was cancelled by the user.</p>
-                </div>
-            </body>
-            </html>
-            """
+            content = (
+                '<div class="cancelled">'
+                + _i18n_text("h2", "cancelled.title", "Update Cancelled")
+                + _i18n_text("p", "cancelled.text", "The metadata update was cancelled by the user.")
+                + "</div>"
+            )
 
             send_notification(
                 sse_service, session_id,
-                "Metadata update cancelled",
+                user_message("plugin.update-metadata:notifications.cancelled"),
                 "warning"
             )
 
-            return HTMLResponse(content=html)
+            return _result_page("Update Cancelled", content)
 
         # Other errors
         progress.hide()
@@ -459,48 +300,18 @@ async def execute_update(
 
         logger.error(f"Metadata update failed: {e}", exc_info=True)
 
-        html = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Update Failed</title>
-            <style>
-                body {{
-                    font-family: Arial, sans-serif;
-                    padding: 20px;
-                    max-width: 800px;
-                    margin: 0 auto;
-                }}
-                .error {{
-                    background: #f8d7da;
-                    padding: 20px;
-                    border-left: 4px solid #dc3545;
-                    border-radius: 3px;
-                }}
-                .error-details {{
-                    margin-top: 15px;
-                    padding: 10px;
-                    background: white;
-                    border-radius: 3px;
-                    font-family: monospace;
-                    font-size: 0.9em;
-                }}
-            </style>
-        </head>
-        <body>
-            <div class="error">
-                <h2>Update Failed</h2>
-                <p>An error occurred during the metadata update.</p>
-                <div class="error-details">{str(e)}</div>
-            </div>
-        </body>
-        </html>
-        """
+        content = (
+            '<div class="error-box">'
+            + _i18n_text("h2", "failed.title", "Update Failed")
+            + _i18n_text("p", "failed.text", "An error occurred during the metadata update.")
+            + f'<div class="error-details">{escape(str(e))}</div>'
+            + "</div>"
+        )
 
         send_notification(
             sse_service, session_id,
-            f"Metadata update failed: {str(e)}",
+            user_message("plugin.update-metadata:notifications.failed", {"error": str(e)}),
             "danger"
         )
 
-        return HTMLResponse(content=html)
+        return _result_page("Update Failed", content)

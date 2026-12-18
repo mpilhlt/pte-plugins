@@ -1,0 +1,15 @@
+{
+ "metadata": {
+  "name": "Archival Edition",
+  "description": "Upload of photographed archival documents with a description form, transcription by a vision model, schema and annotation guidelines"
+ },
+ "endpoints": {
+  "upload": {
+   "label": "Archival document from images…",
+   "description": "Describe an archival document in a form and upload its photographs; creates the PDF and the TEI with a transcription"
+  }
+ },
+ "html_view": {
+  "label": "Archival edition (pages)"
+ }
+}

@@ -7,16 +7,36 @@ from fastapi import APIRouter, Query, HTTPException, Depends
 from fastapi.responses import StreamingResponse, HTMLResponse
 from io import StringIO
 import logging
+import re
 
 from fastapi_app.lib.core.dependencies import (
     get_db,
     get_file_storage,
 )
+from fastapi_app.lib.i18n.messages import user_error
 from fastapi_app.plugin_api import FileRepository, require_authenticated_user
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins/annotation-history", tags=["plugins"])
+
+
+def _page(title: str, content: str) -> HTMLResponse:
+    """
+    The history page (static/view.html, with the sandbox client and `pteI18n`).
+
+    Args:
+        title: Title of the page, already escaped
+        content: HTML of the page's content
+
+    Returns:
+        The page
+    """
+    from fastapi_app.lib.plugins.plugin_tools import load_plugin_html
+
+    values = {"TITLE": title, "CONTENT": content}
+    html = re.sub(r"__(TITLE|CONTENT)__", lambda match: values[match.group(1)], load_plugin_html(__file__, "view.html"))
+    return HTMLResponse(content=html)
 
 
 @router.get("/view", response_class=HTMLResponse)
@@ -38,7 +58,8 @@ async def view_history(
     Returns:
         HTML page with annotation history
     """
-    from pte_plugin_annotation_history.plugin import AnnotationHistoryPlugin
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+    from pte_plugin_annotation_history.plugin import AnnotationHistoryPlugin, i18n_text
 
     try:
         file_repo = FileRepository(db)
@@ -46,7 +67,7 @@ async def view_history(
         # Get doc_id from the PDF's stable_id or file hash
         doc_id = file_repo.get_doc_id_by_file_id(pdf)
         if not doc_id:
-            raise HTTPException(status_code=404, detail="PDF file not found")
+            raise user_error(404, "plugin.annotation-history:errors.pdf_not_found")
 
         # Get PDF file to extract label
         pdf_file = file_repo.get_file_by_stable_id(pdf) or file_repo.get_file_by_hash(pdf)
@@ -59,7 +80,7 @@ async def view_history(
         tei_files = [f for f in all_files if f.file_type == "tei"]
 
         if not tei_files:
-            return HTMLResponse(content="<p>No annotation versions found for this PDF document.</p>")
+            return _page(escape_html(pdf_label), i18n_text("p", "empty_pdf", "No annotation versions found for this PDF document."))
 
         # Parse each TEI file and extract complete document info
         plugin = AnnotationHistoryPlugin()
@@ -86,9 +107,7 @@ async def view_history(
                 continue
 
         if not documents:
-            return HTMLResponse(
-                content="<p>No annotation versions found matching the filter.</p>"
-            )
+            return _page(escape_html(pdf_label), i18n_text("p", "empty_filter", "No annotation versions found matching the filter."))
 
         # Determine if we should show variant column
         show_variant_column = not variant or variant in ("all", "")
@@ -99,51 +118,18 @@ async def view_history(
         # Generate nested table HTML content
         nested_table_html = plugin._generate_nested_table(documents, show_variant_column)
 
-        # Wrap in proper HTML page using generate_datatable_page
-        from fastapi_app.lib.plugins.plugin_tools import generate_sandbox_client_script
-
         # Build title: PDF label - doc_id (variant)
         title = f"{pdf_label} - {doc_id}"
         if variant and variant != "all":
             title += f" ({variant})"
 
-        # Generate HTML with sandbox client for iframe communication
-        html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{title}</title>
-    <style>
-        body {{
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f5f5f5;
-        }}
-        h1 {{
-            color: #333;
-            font-size: 1.2em;
-            margin-bottom: 20px;
-        }}
-        {plugin._get_table_css()}
-    </style>
-    <script>
-        {generate_sandbox_client_script()}
-    </script>
-</head>
-<body>
-    <h1>{title}</h1>
-    {nested_table_html}
-</body>
-</html>"""
-
-        return HTMLResponse(content=html)
+        return _page(escape_html(title), nested_table_html)
 
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Failed to generate annotation history view for PDF {pdf}: {e}")
-        raise HTTPException(status_code=500, detail=f"View failed: {str(e)}")
+        raise user_error(500, "plugin.annotation-history:errors.view_failed", error=str(e))
 
 
 @router.get("/export")
@@ -171,7 +157,7 @@ async def export_csv(
         # Get doc_id from the PDF's stable_id or file hash
         doc_id = file_repo.get_doc_id_by_file_id(pdf)
         if not doc_id:
-            raise HTTPException(status_code=404, detail="PDF file not found")
+            raise user_error(404, "plugin.annotation-history:errors.pdf_not_found")
 
         # Get all files for this document
         all_files = file_repo.get_files_by_doc_id(doc_id)
@@ -180,7 +166,7 @@ async def export_csv(
         tei_files = [f for f in all_files if f.file_type == "tei"]
 
         if not tei_files:
-            raise HTTPException(status_code=404, detail="No annotation versions found")
+            raise user_error(404, "plugin.annotation-history:errors.no_versions")
 
         # Parse each TEI file and extract complete document info
         plugin = AnnotationHistoryPlugin()
@@ -207,10 +193,7 @@ async def export_csv(
                 continue
 
         if not documents:
-            raise HTTPException(
-                status_code=404,
-                detail="No annotation versions found matching the filter"
-            )
+            raise user_error(404, "plugin.annotation-history:errors.no_versions_filter")
 
         # Determine if we should show variant column
         show_variant_column = not variant or variant in ("all", "")
@@ -235,4 +218,4 @@ async def export_csv(
         raise
     except Exception as e:
         logger.error(f"Failed to export annotation history for PDF {pdf}: {e}")
-        raise HTTPException(status_code=500, detail=f"Export failed: {str(e)}")
+        raise user_error(500, "plugin.annotation-history:errors.export_failed", error=str(e))

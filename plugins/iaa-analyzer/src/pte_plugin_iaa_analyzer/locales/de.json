@@ -1,0 +1,53 @@
+{
+ "metadata": {
+  "name": "Übereinstimmung zwischen Annotatoren",
+  "description": "Die Übereinstimmung zwischen Annotationsversionen berechnen, indem die Positionen der Elemente in <text> verglichen werden"
+ },
+ "endpoints": {
+  "compute_agreement": {
+   "label": "Übereinstimmung zwischen Annotatoren",
+   "description": "Die Übereinstimmung aller TEI-Versionen des aktuellen PDFs und der aktuellen Variante analysieren"
+  }
+ },
+ "no_pdf": "Bitte wählen Sie zuerst ein PDF-Dokument aus.",
+ "pdf_not_found": "PDF-Datei nicht gefunden.",
+ "too_few_versions_one": "Für einen Vergleich sind mindestens 2 TEI-Versionen nötig. Gefunden wurde {{count}} Version.",
+ "too_few_versions_other": "Für einen Vergleich sind mindestens 2 TEI-Versionen nötig. Gefunden wurden {{count}} Versionen.",
+ "too_few_valid_versions_one": "Für einen Vergleich sind mindestens 2 gültige TEI-Versionen nötig. Gefunden wurde {{count}} gültige Version.",
+ "too_few_valid_versions_other": "Für einen Vergleich sind mindestens 2 gültige TEI-Versionen nötig. Gefunden wurden {{count}} gültige Versionen.",
+ "analysis_failed": "Fehler bei der Analyse der Übereinstimmung: {{error}}",
+ "no_comparisons": "Keine Vergleiche vorhanden.",
+ "columns": {
+  "version1": "Version 1",
+  "annotator1": "Annotator 1",
+  "version2": "Version 2",
+  "annotator2": "Annotator 2",
+  "elements": "Elemente",
+  "matches": "Treffer",
+  "agreement": "Übereinstimmung",
+  "details": "Details"
+ },
+ "view_diff": "Unterschiede anzeigen",
+ "documents_not_found": "Eines oder beide Dokumente wurden nicht gefunden",
+ "read_failed": "Die TEI-Dateien konnten nicht gelesen werden",
+ "missing_element": "In einem oder beiden Dokumenten fehlt das Element am XPath: {{xpath}}",
+ "diff_failed": "Das XML konnte für den Vergleich nicht verarbeitet werden",
+ "diff": {
+  "title": "XML-Vergleich: {{title1}} und {{title2}}",
+  "heading": "Vergleich der TEI-XML-Dokumente – nur Unterschiede",
+  "document1": "Dokument 1",
+  "document2": "Dokument 2",
+  "all_differences": "Alle Unterschiede anzeigen",
+  "semantic_differences": "Nur inhaltliche Unterschiede anzeigen",
+  "none": "Keine Unterschiede gefunden.",
+  "identical": "Die Dokumente sind identisch.",
+  "found_one": "{{count}} Block mit Unterschieden gefunden",
+  "found_other": "{{count}} Blöcke mit Unterschieden gefunden",
+  "block": "Unterschied Nr. {{number}}",
+  "block_lines": "Unterschied Nr. {{number}} – Zeilen {{line1}} ↔ {{line2}}",
+  "open_at_line": "Klicken, um das Dokument in Zeile {{line}} zu öffnen",
+  "no_sandbox": "Die Sandbox-Schnittstelle ist nicht verfügbar – öffnen Sie diese Seite über das Plugin",
+  "open_failed": "Das Dokument konnte nicht geöffnet werden: {{error}}",
+  "error": "Fehler"
+ }
+}

@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "name": "Metadata Extraction",
+    "description": "Extract bibliographic metadata from PDFs, enrich TEI headers and backfill missing metadata in collections"
+  },
+  "endpoints": {
+    "backfill": {
+      "label": "Backfill Missing Metadata",
+      "description": "Add missing bibliographic metadata and document language to all documents of the current collection"
+    }
+  },
+  "enhancements": {
+    "enrich-tei-header": {
+      "name": "Enrich TEI Header from PDF Metadata",
+      "description": "Fetches bibliographic metadata for the current PDF (via DOI or LLM extraction) and fills in missing teiHeader fields (title, authors, date, publisher, identifiers, language)."
+    }
+  },
+  "backfill": {
+    "title": "Backfill Missing Metadata",
+    "intro": "Adds missing bibliographic data and the document language to all documents in collection {{collection}}. Existing values are never overwritten. Metadata comes from CrossRef/DataCite if a DOI is known, otherwise from GROBID header extraction if available; the language is predicted from the text if the registry does not provide it.",
+    "dry_run": {
+      "label": "Dry run",
+      "description": "Only report what would be added, without saving anything."
+    },
+    "use_grobid": {
+      "label": "Use GROBID as fallback",
+      "description": "Extract header metadata with GROBID for documents without DOI, if the GROBID server is available."
+    },
+    "download": {
+      "label": "Download report",
+      "description": "Save a JSON report with the added fields and values of each document when the run is finished."
+    },
+    "limit": {
+      "label": "Maximum number of documents",
+      "placeholder": "all"
+    },
+    "start": "Start",
+    "close": "Close",
+    "status": {
+      "checking": "Checking documents...",
+      "running": "Backfilling metadata..."
+    },
+    "failed": "Backfill failed: {{error}}",
+    "request_failed": "Request failed ({{status}})",
+    "summary": {
+      "updated_one": "{{updated}} of {{count}} document updated ({{tei}} TEI files, {{pdfs}} PDF records).",
+      "updated_other": "{{updated}} of {{count}} documents updated ({{tei}} TEI files, {{pdfs}} PDF records).",
+      "would_update_one": "{{updated}} of {{count}} document would be updated ({{tei}} TEI files, {{pdfs}} PDF records).",
+      "would_update_other": "{{updated}} of {{count}} documents would be updated ({{tei}} TEI files, {{pdfs}} PDF records).",
+      "sources": "Sources: {{sources}}.",
+      "no_sources": "Sources: none.",
+      "no_grobid": "GROBID was not available.",
+      "locked_one": "{{count}} TEI file skipped because it is locked.",
+      "locked_other": "{{count}} TEI files skipped because they are locked.",
+      "errors_one": "{{count}} error.",
+      "errors_other": "{{count}} errors."
+    },
+    "columns": {
+      "document": "Document",
+      "sources": "Sources",
+      "tei": "Added to TEI files",
+      "pdf": "Added to PDF",
+      "problems": "Problems"
+    },
+    "locked_file": "{{file}}: locked",
+    "notification_one": "Backfilled metadata for {{updated}} of {{count}} document in {{collection}}",
+    "notification_other": "Backfilled metadata for {{updated}} of {{count}} documents in {{collection}}",
+    "no_collection": "Please select a collection first."
+  },
+  "errors": {
+    "collection_not_found": "Collection not found: {{collection}}"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "name": "Metadaten aktualisieren",
+    "description": "Ergänzt TEI-Dokumente um vollständige bibliografische Metadaten aus der DOI-Abfrage"
+  },
+  "endpoints": {
+    "update": {
+      "label": "Alle Metadaten aktualisieren",
+      "description": "Aktualisiert alle TEI-Dateien mit Metadaten von CrossRef/DataCite"
+    }
+  },
+  "options": {
+    "title": "Optionen der Metadatenaktualisierung",
+    "source": "Quelle der Metadaten:",
+    "retrieval_and_extraction": {
+      "label": "Metadaten abrufen und extrahieren",
+      "description": "Metadaten über die DOI abfragen (CrossRef/DataCite). Ohne DOI werden die Metadaten mit einem LLM aus dem PDF extrahiert."
+    },
+    "retrieval_only": {
+      "label": "Metadaten nur abrufen",
+      "description": "Metadaten nur über die DOI abfragen. Dokumente ohne DOI werden übersprungen."
+    },
+    "force": {
+      "label": "Vorhandene Metadaten überschreiben",
+      "description": "Wenn aktiviert, werden vorhandene biblStruct-Elemente durch neu abgerufene Metadaten ersetzt."
+    },
+    "start": "Starten",
+    "cancel": "Abbrechen"
+  },
+  "result": {
+    "title": "Metadatenaktualisierung abgeschlossen",
+    "mode": "Modus:",
+    "mode_extraction": "DOI-Abfrage (CrossRef/DataCite), ersatzweise LLM-Extraktion",
+    "mode_retrieval": "Nur DOI-Abfrage (CrossRef/DataCite)",
+    "processed": "Verarbeitete PDFs:",
+    "updated": "Aktualisierte TEI-Dateien:",
+    "skipped": "Übersprungene PDFs:",
+    "skipped_hint": "(keine DOI, biblStruct bereits vorhanden oder keine verwertbaren Metadaten)",
+    "errors": "Fehler:",
+    "language_kept": {
+      "label": "Sprache aus dem Register nicht übernommen:",
+      "hint": "(der Text dieser Dokumente ist offenbar in einer anderen Sprache; bitte prüfen Sie sie)",
+      "item": "Register {{registry}}, Text {{detected}}"
+    },
+    "what": {
+      "title": "Was wurde aktualisiert:",
+      "tei": "Die TEI-Dokumente enthalten jetzt vollständige biblStruct-Elemente mit Metadaten",
+      "database": "Die Felder doc_metadata der PDFs wurden in der Datenbank aktualisiert",
+      "fields": "Umfasst: Titel, Autoren, Zeitschrift, Band, Heft, Seiten, Verlag, DOI, URL"
+    }
+  },
+  "cancelled": {
+    "title": "Aktualisierung abgebrochen",
+    "text": "Die Metadatenaktualisierung wurde vom Benutzer abgebrochen."
+  },
+  "failed": {
+    "title": "Aktualisierung fehlgeschlagen",
+    "text": "Bei der Metadatenaktualisierung ist ein Fehler aufgetreten."
+  },
+  "notifications": {
+    "updated_one": "{{count}} TEI-Datei aus {{processed}} PDFs aktualisiert",
+    "updated_other": "{{count}} TEI-Dateien aus {{processed}} PDFs aktualisiert",
+    "cancelled": "Metadatenaktualisierung abgebrochen",
+    "failed": "Metadatenaktualisierung fehlgeschlagen: {{error}}"
+  }
+}

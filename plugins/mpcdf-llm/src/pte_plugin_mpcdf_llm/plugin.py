@@ -29,7 +29,8 @@ class MpcdfLlmPlugin(Plugin):
     def metadata(self) -> dict[str, Any]:
         """Return plugin metadata."""
         return {
-            "id": PLUGIN_ID,
+            # the literal value of PLUGIN_ID: the catalog check (check-i18n.js) reads the namespace from it
+            "id": "mpcdf-llm",
             "name": "MPCDF LLM",
             "description": "Starts MPCDF-hosted LLM endpoints with the user's own MPCDF account and offers them as models",
             "category": "inference",

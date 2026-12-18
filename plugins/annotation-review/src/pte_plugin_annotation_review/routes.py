@@ -20,14 +20,15 @@ from fastapi_app.lib.core.url_cache import UrlCache
 from fastapi_app.lib.doc_rules.storage import DocumentRulesStore
 from fastapi_app.lib.llm.model_access import check_model_access
 from fastapi_app.lib.secrets import MissingSecretError, secret_required_detail
+from fastapi_app.lib.i18n.messages import user_error
+from pte_plugin_annotation_review.errors import ReviewInputError
 from pte_plugin_annotation_review.review_logic import (
-    NoRuleExcerptsError,
     chunk_range,
     count_chunks,
     run_review,
     zone_source,
 )
-from pte_plugin_annotation_review.zones import MissingLayoutError, ZoneSource
+from pte_plugin_annotation_review.zones import ZoneSource
 
 try:
     from fastapi_app.plugin_api import inference_context
@@ -81,6 +82,13 @@ class PlanResponse(BaseModel):
     mode: str = "xml"
 
 
+def _unprocessable(error: ValueError) -> HTTPException:
+    """The 422 error of a document that cannot be reviewed: with a message code if the user can act on it."""
+    if isinstance(error, ReviewInputError):
+        return user_error(422, error.code, **error.params)
+    return HTTPException(status_code=422, detail=str(error))
+
+
 def _zone_source(xml: str, stable_id: str | None, scope: str | None, user: dict, repo: FileRepository) -> ZoneSource | None:
     """The page windows of a zone document (None for other documents); 422 if the layout is missing."""
     doc_id = None
@@ -90,8 +98,8 @@ def _zone_source(xml: str, stable_id: str | None, scope: str | None, user: dict,
             doc_id = file.doc_id
     try:
         return zone_source(xml, doc_id, scope)
-    except (MissingLayoutError, ValueError) as e:
-        raise HTTPException(status_code=422, detail=str(e)) from e
+    except ValueError as e:
+        raise _unprocessable(e) from e
 
 
 @router.post("/plan", response_model=PlanResponse)
@@ -105,7 +113,7 @@ async def plan(
     try:
         return PlanResponse(chunk_count=count_chunks(body.xml, body.scope, zone), mode="pages" if zone else "xml")
     except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e)) from e
+        raise _unprocessable(e) from e
 
 
 @router.post("/review", response_model=ReviewResponse)
@@ -124,7 +132,7 @@ async def review(
     try:
         provider = LLMProviderRegistry.get_instance().get_provider_for_user(body.provider_id, current_user["username"])
     except KeyError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
+        raise user_error(404, "plugin.annotation-review:errors.provider_not_found", provider_id=body.provider_id) from e
     except MissingSecretError as e:
         raise HTTPException(status_code=428, detail=secret_required_detail(e)) from e
 
@@ -138,8 +146,8 @@ async def review(
             findings, chunk_count, discarded = await run_review(
                 body.xml, provider, body.model_id, cache, store, current_user["username"], body.chunk_index, body.scope, zone
             )
-    except (ValueError, NoRuleExcerptsError) as e:
-        raise HTTPException(status_code=422, detail=str(e)) from e
+    except ValueError as e:
+        raise _unprocessable(e) from e
     except Exception as e:
         # model access, unusable response, rate limit and provider failures
         http_error = llm_http_error(e, body.provider_id)

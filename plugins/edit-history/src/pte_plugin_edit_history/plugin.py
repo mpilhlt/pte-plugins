@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 from lxml import etree
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.plugin_api import FrontendExtensionRegistry, Plugin, PluginContext
 
 logger = logging.getLogger(__name__)
@@ -83,10 +84,8 @@ class EditHistoryPlugin(Plugin):
         """
         collection_id = params.get("collection")
         if not collection_id:
-            return {
-                "error": "No collection selected",
-                "html": "<p>Please select a collection first.</p>",
-            }
+            # shown in the user's language by the editor
+            return {"error": user_message("plugin.edit-history:errors.no_collection").model_dump()}
 
         variant_filter = params.get("variant")
 

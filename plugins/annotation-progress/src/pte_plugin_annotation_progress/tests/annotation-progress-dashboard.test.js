@@ -6,11 +6,19 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+import { coreImport } from '../../../../../scripts/core.js';
+
+const i18n = await coreImport('app/src/modules/i18n.js');
 
 class FakeFrontendExtensionPlugin {
   constructor(context, config = {}) {
     this.context = context;
     this._config = config;
+    this._deps = { i18n };
+  }
+
+  getDependency(name) {
+    return this._deps[name];
   }
 }
 global.FrontendExtensionPlugin = FakeFrontendExtensionPlugin;
@@ -53,5 +61,11 @@ describe('AnnotationProgressDashboardExtension', () => {
     const ext = new AnnotationProgressDashboardExtension({});
     ext.callPluginApi = async () => ({ threshold: 'approved', projects: [] });
     assert.deepStrictEqual(await ext['dashboard.contributions'](), []);
+  });
+
+  it('names lifecycle statuses from the catalog, unknown ones as they are', () => {
+    const ext = new AnnotationProgressDashboardExtension({});
+    assert.strictEqual(ext.statusLabel('approved'), 'Approved');
+    assert.strictEqual(ext.statusLabel('custom-stage'), 'custom-stage');
   });
 });

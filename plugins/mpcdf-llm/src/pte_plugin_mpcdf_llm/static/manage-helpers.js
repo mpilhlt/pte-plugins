@@ -1,6 +1,23 @@
 /**
  * @file Pure helpers of the MPCDF LLM admin dialog (manage.html). No DOM access.
+ *
+ * Errors for users are {@link CodedError}s: the English text is the message, `code` and `params`
+ * name the message of the plugin's catalog, which the page shows in the user's language.
  */
+
+/** An error for users with the key of its message in the plugin's catalog. */
+export class CodedError extends Error {
+  /**
+   * @param {string} key - Key under `errors` in the namespace `plugin.mpcdf-llm`
+   * @param {string} message - The English message
+   * @param {Record<string, string|number>} [params] - Values of the message's placeholders
+   */
+  constructor(key, message, params = {}) {
+    super(message);
+    this.code = `plugin.mpcdf-llm:errors.${key}`;
+    this.params = params;
+  }
+}
 
 /**
  * @typedef {object} SseFrame
@@ -54,7 +71,7 @@ export function untilToIso(value, now = new Date()) {
   const text = (value || '').trim();
   if (!text) return null;
   const m = /^(\d{1,2}):(\d{2})$/.exec(text);
-  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) throw new Error('Time must be HH:MM');
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) throw new CodedError('time_format', 'Time must be HH:MM');
   const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(m[1]), Number(m[2]));
   if (target.getTime() <= now.getTime()) target.setDate(target.getDate() + 1);
   return target.toISOString();
@@ -63,12 +80,13 @@ export function untilToIso(value, now = new Date()) {
 /**
  * One-line text for a start/status frame. Never includes the `result` (it holds the API key).
  * @param {SseFrame} frame
+ * @param {(phase: string) => string} [phaseLabel] - Label of a phase (default: the phase itself)
  * @returns {string}
  */
-export function describeFrame(frame) {
+export function describeFrame(frame, phaseLabel = String) {
   const d = frame.data || {};
-  const phase = d.phase || frame.event;
-  const parts = [d.preset ? `${d.preset}: ${phase}` : String(phase)];
+  const phase = phaseLabel(String(d.phase || frame.event));
+  const parts = [d.preset ? `${d.preset}: ${phase}` : phase];
   if (typeof d.progress === 'number') parts.push(`${Math.round(d.progress * 100)}%`);
   if (d.message) parts.push(String(d.message));
   return parts.join(' - ');
@@ -119,17 +137,32 @@ export function formatDuration(minutes) {
 }
 
 /**
+ * @typedef {object} TimeLeftTexts
+ * @property {() => string} expired
+ * @property {(hours: number, minutes: string) => string} hours - Hours and minutes (two digits)
+ * @property {(minutes: number) => string} minutes
+ */
+
+/** @type {TimeLeftTexts} */
+const ENGLISH_TIME_LEFT = {
+  expired: () => 'expired',
+  hours: (hours, minutes) => `${hours} h ${minutes} min`,
+  minutes: (minutes) => `${minutes} min`,
+};
+
+/**
  * @param {string|null|undefined} expiresAt
  * @param {Date} [now]
+ * @param {TimeLeftTexts} [texts] - The texts in the user's language (default: English)
  * @returns {string}
  */
-export function formatTimeLeft(expiresAt, now = new Date()) {
+export function formatTimeLeft(expiresAt, now = new Date(), texts = ENGLISH_TIME_LEFT) {
   if (!expiresAt) return '-';
   const minutes = Math.floor((new Date(expiresAt).getTime() - now.getTime()) / 60000);
-  if (!(minutes > 0)) return 'expired';
+  if (!(minutes > 0)) return texts.expired();
   const h = Math.floor(minutes / 60);
   const mm = minutes % 60;
-  return h ? `${h} h ${String(mm).padStart(2, '0')} min` : `${mm} min`;
+  return h ? texts.hours(h, String(mm).padStart(2, '0')) : texts.minutes(mm);
 }
 
 /** `format` value of a preset export file. */
@@ -165,23 +198,23 @@ export function exportPresets(presets, now = new Date()) {
  * Parse an export file. Accepts the export format or a bare array of presets.
  * @param {string} text
  * @returns {PresetLike[]}
- * @throws {Error} When the file is not a preset list, a preset has no name, or a name occurs twice
+ * @throws {CodedError} When the file is not a preset list, a preset has no name, or a name occurs twice
  */
 export function parsePresetsImport(text) {
   let data;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('The file is not valid JSON');
+    throw new CodedError('import_not_json', 'The file is not valid JSON');
   }
   const list = Array.isArray(data) ? data : data && data.format === PRESETS_EXPORT_FORMAT ? data.presets : null;
-  if (!Array.isArray(list)) throw new Error('The file is not an MPCDF LLM preset export');
+  if (!Array.isArray(list)) throw new CodedError('import_not_export', 'The file is not an MPCDF LLM preset export');
   const seen = new Set();
   list.forEach((p, i) => {
     if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.name !== 'string' || !p.name.trim()) {
-      throw new Error(`Preset ${i + 1} has no name`);
+      throw new CodedError('import_no_name', `Preset ${i + 1} has no name`, { index: i + 1 });
     }
-    if (seen.has(p.name)) throw new Error(`The preset name "${p.name}" occurs more than once`);
+    if (seen.has(p.name)) throw new CodedError('import_duplicate', `The preset name "${p.name}" occurs more than once`, { name: p.name });
     seen.add(p.name);
   });
   return list;

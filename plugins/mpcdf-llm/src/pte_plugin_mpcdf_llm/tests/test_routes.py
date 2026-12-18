@@ -117,7 +117,9 @@ class TestOwnSession(_Base):
     async def test_503_when_not_initialized(self):
         await manager_module.stop()
         self.assertEqual((await self.client.get(f"{BASE}/my/presets")).status_code, 503)
-        self.assertEqual((await self.client.get(f"{BASE}/managed")).status_code, 503)
+        response = await self.client.get(f"{BASE}/managed")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["detail"]["code"], "plugin.mpcdf-llm:errors.not_initialized")
 
     async def test_no_llm_available_route(self):
         self.assertEqual((await self.client.get(f"{BASE}/llm/available")).status_code, 404)
@@ -145,7 +147,10 @@ class TestCatalog(_Base):
         await self.route_login(ALICE)
         self.assertEqual([p["name"] for p in (await self.client.get(f"{BASE}/my/presets")).json()], ["p"])
         body = PRESET.model_dump(mode="json")
-        self.assertEqual((await self.client.put(f"{BASE}/my/presets/p", json=body)).status_code, 403)
+        response = await self.client.put(f"{BASE}/my/presets/p", json=body)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"]["code"], "plugin.mpcdf-llm:errors.admins_only")
+        self.assertEqual(response.json()["detail"]["message"], "Only administrators can change the presets")
         self.assertEqual((await self.client.delete(f"{BASE}/my/presets/p")).status_code, 403)
         self.assertEqual(manager_module.catalog().get("p").model, PRESET.model)
 

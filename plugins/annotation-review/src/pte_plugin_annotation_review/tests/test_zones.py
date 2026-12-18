@@ -225,7 +225,9 @@ class TestRoutes(ZoneTestCase):
     def test_plan_without_layout(self):
         response = self.client.post("/api/plugins/annotation-review/plan", json={"xml": DOC, "stable_id": "s2"})
         self.assertEqual(response.status_code, 422)
-        self.assertIn("layout information", response.json()["detail"])
+        detail = response.json()["detail"]
+        self.assertEqual(detail["code"], "plugin.annotation-review:errors.layout_missing")
+        self.assertIn("layout information", detail["message"])
 
     def test_review(self):
         response = self.client.post(

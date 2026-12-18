@@ -12,7 +12,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -20,13 +20,13 @@
       "package": "pte-plugin-annotation-progress",
       "module": "pte_plugin_annotation_progress",
       "path": "plugins/annotation-progress",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "description": "View annotation progress in the current collection",
       "requires": [],
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.20"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -40,7 +40,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.15"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -54,7 +54,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.2"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -70,7 +70,7 @@
       ],
       "engines": {
         "pte": ">=0.76.0",
-        "pte-plugin-api": "^1.17"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -100,7 +100,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.22"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -114,7 +114,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -131,7 +131,7 @@
       ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.2"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -159,7 +159,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.20"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -173,7 +173,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.20"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -190,7 +190,7 @@
       ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.2"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -207,7 +207,7 @@
       ],
       "engines": {
         "pte": ">=0.76.0",
-        "pte-plugin-api": "^1.17"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -221,7 +221,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -237,7 +237,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -253,7 +253,7 @@
       ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.20"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -267,7 +267,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -281,7 +281,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -295,7 +295,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -311,7 +311,7 @@
       ],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.15"
+        "pte-plugin-api": "^1.24"
       }
     }
   ]

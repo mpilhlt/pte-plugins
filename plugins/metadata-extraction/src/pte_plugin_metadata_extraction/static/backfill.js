@@ -2,7 +2,8 @@
  * @file Options dialog of the collection metadata backfill.
  *
  * Reads the collection and session from the page URL, posts the backfill request and renders the
- * report returned by `POST /api/plugins/metadata-extraction/backfill`.
+ * report returned by `POST /api/plugins/metadata-extraction/backfill`. Texts come from the plugin's
+ * catalogs through `window.pteI18n` of the sandbox client script.
  */
 
 /**
@@ -44,6 +45,17 @@
  * @property {Object<string, number>} sources
  * @property {DocumentResult[]} documents
  */
+
+/**
+ * Translate a message (call after `pteI18n.ready`).
+ * @param {string} key - Full key, `plugin.metadata-extraction:<key>` for the plugin's catalog
+ * @param {Record<string, string|number>} [values]
+ * @returns {string}
+ */
+function t(key, values) {
+  // @ts-ignore - injected by the sandbox client script
+  return window.pteI18n.t(key, values);
+}
 
 const params = new URLSearchParams(window.location.search);
 const collection = params.get('collection') || '';
@@ -118,20 +130,23 @@ function downloadReport(report) {
 function renderReport(report) {
   resultsEl.replaceChildren();
   const { summary } = report;
-  const verb = report.dry_run ? 'would be updated' : 'updated';
   const sources = Object.entries(report.sources)
     .filter(([, count]) => count > 0)
     .map(([source, count]) => `${source}: ${count}`)
     .join(', ');
+  const counts = { updated: summary.documents_updated, count: summary.documents, tei: summary.tei_files_updated, pdfs: summary.pdfs_updated };
   const lines = [
-    `${summary.documents_updated} of ${summary.documents} documents ${verb} (${summary.tei_files_updated} TEI files, ${summary.pdfs_updated} PDF records).`,
-    `Sources: ${sources || 'none'}.${report.grobid_available ? '' : ' GROBID was not available.'}`,
+    report.dry_run ? t('plugin.metadata-extraction:backfill.summary.would_update', counts) : t('plugin.metadata-extraction:backfill.summary.updated', counts),
+    sources ? t('plugin.metadata-extraction:backfill.summary.sources', { sources }) : t('plugin.metadata-extraction:backfill.summary.no_sources'),
   ];
+  if (!report.grobid_available) {
+    lines.push(t('plugin.metadata-extraction:backfill.summary.no_grobid'));
+  }
   if (summary.tei_files_locked) {
-    lines.push(`${summary.tei_files_locked} TEI files skipped because they are locked.`);
+    lines.push(t('plugin.metadata-extraction:backfill.summary.locked', { count: summary.tei_files_locked }));
   }
   if (summary.errors) {
-    lines.push(`${summary.errors} errors.`);
+    lines.push(t('plugin.metadata-extraction:backfill.summary.errors', { count: summary.errors }));
   }
   setStatus(lines.join(' '), summary.errors ? 'warning' : 'success');
 
@@ -140,7 +155,14 @@ function renderReport(report) {
   }
   const table = document.createElement('table');
   const head = document.createElement('tr');
-  for (const label of ['Document', 'Sources', 'Added to TEI files', 'Added to PDF', 'Problems']) {
+  const columns = [
+    t('plugin.metadata-extraction:backfill.columns.document'),
+    t('plugin.metadata-extraction:backfill.columns.sources'),
+    t('plugin.metadata-extraction:backfill.columns.tei'),
+    t('plugin.metadata-extraction:backfill.columns.pdf'),
+    t('plugin.metadata-extraction:backfill.columns.problems'),
+  ];
+  for (const label of columns) {
     head.appendChild(el('th', label));
   }
   table.appendChild(head);
@@ -155,7 +177,7 @@ function renderReport(report) {
     row.appendChild(el('td', Object.keys(doc.pdf_filled).join(', ')));
     const problems = [
       ...doc.errors,
-      ...doc.files.filter(f => f.locked).map(f => `${f.stable_id}: locked`),
+      ...doc.files.filter(f => f.locked).map(f => t('plugin.metadata-extraction:backfill.locked_file', { file: f.stable_id })),
       ...doc.files.filter(f => f.error).map(f => `${f.stable_id}: ${f.error}`),
     ];
     const problemsCell = el('td', problems.join('; '));
@@ -164,6 +186,30 @@ function renderReport(report) {
     table.appendChild(row);
   }
   resultsEl.appendChild(table);
+}
+
+/**
+ * The message of an error `detail`: a message with a code in the page's language, else its text.
+ * @param {any} detail
+ * @returns {string}
+ */
+function errorMessage(detail) {
+  if (detail && typeof detail === 'object') {
+    // @ts-ignore - injected by the sandbox client script
+    return detail.code ? window.pteI18n.translateServerMessage(detail) : (detail.message || '');
+  }
+  return typeof detail === 'string' ? detail : '';
+}
+
+/**
+ * Show the introduction with the collection id in bold; the translated text is split at the
+ * placeholder.
+ */
+function renderIntro() {
+  const intro = /** @type {HTMLParagraphElement} */ (document.getElementById('intro'));
+  const marker = '\u0000';
+  const [before, after = ''] = t('plugin.metadata-extraction:backfill.intro', { collection: marker }).split(marker);
+  intro.replaceChildren(before, el('strong', collection), after);
 }
 
 /**
@@ -180,14 +226,14 @@ async function startBackfill() {
   }
   startBtn.disabled = true;
   resultsEl.replaceChildren();
-  setStatus(dryRunInput.checked ? 'Checking documents...' : 'Backfilling metadata...', 'info');
+  setStatus(dryRunInput.checked ? t('plugin.metadata-extraction:backfill.status.checking') : t('plugin.metadata-extraction:backfill.status.running'), 'info');
   try {
     const response = await fetch(`/api/plugins/metadata-extraction/backfill?${query}`, {
       method: 'POST',
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      throw new Error(body.detail || `Request failed (${response.status})`);
+      throw new Error(errorMessage(body.detail) || t('plugin.metadata-extraction:backfill.request_failed', { status: response.status }));
     }
     const report = /** @type {BackfillReport} */ (await response.json());
     renderReport(report);
@@ -195,12 +241,15 @@ async function startBackfill() {
       downloadReport(report);
     }
   } catch (error) {
-    setStatus(`Backfill failed: ${error instanceof Error ? error.message : String(error)}`, 'error');
+    setStatus(t('plugin.metadata-extraction:backfill.failed', { error: error instanceof Error ? error.message : String(error) }), 'error');
   } finally {
     startBtn.disabled = false;
   }
 }
 
+// @ts-ignore - injected by the sandbox client script
+await window.pteI18n.ready;
+renderIntro();
 startBtn.addEventListener('click', startBackfill);
 closeBtn.addEventListener('click', () => {
   // @ts-ignore - injected by the sandbox client script

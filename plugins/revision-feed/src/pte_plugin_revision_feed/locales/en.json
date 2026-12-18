@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "name": "Revision Feed",
+    "description": "Per-project Atom feeds of document revisions"
+  },
+  "menu_item": "Revision Feeds",
+  "dialog": {
+    "title": "Revision Feeds"
+  },
+  "no_projects": "You are not a member of any project yet.",
+  "copy": "Copy feed URL",
+  "copied": "Feed URL copied to clipboard.",
+  "regenerate": {
+    "button": "Regenerate token",
+    "title": "Regenerate token",
+    "confirm": "This will invalidate all previously shared feed URLs. Continue?",
+    "done": "Feed token regenerated. Previous feed URLs no longer work."
+  },
+  "close": "Close"
+}
