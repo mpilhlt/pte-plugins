@@ -125,6 +125,7 @@ class TestReviewRoute(unittest.TestCase):
             json={"xml": TEI_DOC, "provider_id": "does-not-exist", "model_id": "m1"},
         )
         self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"]["code"], "plugin.annotation-review:errors.provider_not_found")
 
     def test_missing_provider_id_returns_422(self):
         response = self.client.post(
@@ -140,6 +141,9 @@ class TestReviewRoute(unittest.TestCase):
             json={"xml": no_rules_doc, "provider_id": "stub", "model_id": "m1"},
         )
         self.assertEqual(response.status_code, 422)
+        detail = response.json()["detail"]
+        self.assertEqual(detail["code"], "plugin.annotation-review:errors.no_rule_excerpts")
+        self.assertEqual(detail["message"], "No rule excerpts could be resolved for this document")
 
     def test_malformed_xml_returns_422(self):
         response = self.client.post(

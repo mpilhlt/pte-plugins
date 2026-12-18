@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Backfill Missing Metadata</title>
+    <title data-i18n="plugin.metadata-extraction:backfill.title">Backfill Missing Metadata</title>
     <style>
         body { font-family: Arial, sans-serif; padding: 20px; max-width: 760px; margin: 0 auto; color: #333; }
         h2 { border-bottom: 2px solid #2196F3; padding-bottom: 10px; }
@@ -30,8 +30,8 @@
     </style>
 </head>
 <body>
-    <h2>Backfill Missing Metadata</h2>
-    <p class="intro">
+    <h2 data-i18n="plugin.metadata-extraction:backfill.title">Backfill Missing Metadata</h2>
+    <p class="intro" id="intro">
         Adds missing bibliographic data and the document language to all documents in collection
         <strong>__COLLECTION__</strong>. Existing values are never overwritten. Metadata comes from
         CrossRef/DataCite if a DOI is known, otherwise from GROBID header extraction if available;
@@ -39,18 +39,18 @@
     </p>
 
     <div class="option-group">
-        <label><input type="checkbox" id="dryRun" checked>Dry run</label>
-        <div class="description">Only report what would be added, without saving anything.</div>
-        <label><input type="checkbox" id="useGrobid" checked>Use GROBID as fallback</label>
-        <div class="description">Extract header metadata with GROBID for documents without DOI, if the GROBID server is available.</div>
-        <label><input type="checkbox" id="downloadReport" checked>Download report</label>
-        <div class="description">Save a JSON report with the added fields and values of each document when the run is finished.</div>
-        <label>Maximum number of documents<input type="number" id="limit" min="1" placeholder="all"></label>
+        <label><input type="checkbox" id="dryRun" checked><span data-i18n="plugin.metadata-extraction:backfill.dry_run.label">Dry run</span></label>
+        <div class="description" data-i18n="plugin.metadata-extraction:backfill.dry_run.description">Only report what would be added, without saving anything.</div>
+        <label><input type="checkbox" id="useGrobid" checked><span data-i18n="plugin.metadata-extraction:backfill.use_grobid.label">Use GROBID as fallback</span></label>
+        <div class="description" data-i18n="plugin.metadata-extraction:backfill.use_grobid.description">Extract header metadata with GROBID for documents without DOI, if the GROBID server is available.</div>
+        <label><input type="checkbox" id="downloadReport" checked><span data-i18n="plugin.metadata-extraction:backfill.download.label">Download report</span></label>
+        <div class="description" data-i18n="plugin.metadata-extraction:backfill.download.description">Save a JSON report with the added fields and values of each document when the run is finished.</div>
+        <label><span data-i18n="plugin.metadata-extraction:backfill.limit.label">Maximum number of documents</span><input type="number" id="limit" min="1" placeholder="all" data-i18n-attr="placeholder=plugin.metadata-extraction:backfill.limit.placeholder"></label>
     </div>
 
     <div class="buttons">
-        <button class="primary" id="startBtn">Start</button>
-        <button class="secondary" id="closeBtn">Close</button>
+        <button class="primary" id="startBtn" data-i18n="plugin.metadata-extraction:backfill.start">Start</button>
+        <button class="secondary" id="closeBtn" data-i18n="plugin.metadata-extraction:backfill.close">Close</button>
     </div>
 
     <div id="status" class="status" hidden></div>

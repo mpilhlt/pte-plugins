@@ -27,6 +27,7 @@ from fastapi_app.lib.utils.annotation_rules_utils import (
 )
 
 from .chunking import split_into_chunks
+from .errors import ReviewInputError, not_well_formed
 from . import zones
 from .zones import ZoneSource
 from .prompts import (
@@ -64,8 +65,11 @@ TEI_NS = "http://www.tei-c.org/ns/1.0"
 _TEXT_ELEMENT_RE = re.compile(r"<text\b[^>]*>.*</text\s*>", re.DOTALL)
 
 
-class NoRuleExcerptsError(Exception):
+class NoRuleExcerptsError(ReviewInputError):
     """Raised when no rule excerpt could be resolved for any category — nothing to review against."""
+
+    def __init__(self) -> None:
+        super().__init__("no_rule_excerpts", "No rule excerpts could be resolved for this document")
 
 
 def _is_safe_fetch_url(url: str) -> bool:
@@ -130,11 +134,11 @@ def extract_text_content(xml_string: str) -> str:
     try:
         root = etree.fromstring(xml_string.encode("utf-8"), _XML_PARSER)
     except etree.XMLSyntaxError as e:
-        raise ValueError(f"Document is not well-formed XML: {e}") from e
+        raise not_well_formed(e) from e
 
     text_el = root.find(f".//{{{TEI_NS}}}text")
     if text_el is None:
-        raise ValueError("Document has no <text> element")
+        raise ReviewInputError("no_text_element", "Document has no <text> element")
 
     match = _TEXT_ELEMENT_RE.search(xml_string)
     if match is None:
@@ -210,11 +214,11 @@ def review_source(xml_string: str, scope: str | None = None) -> tuple[str, str]:
         text_content = extract_text_content(xml_string)
         return text_content, text_content
     if not scope.strip() or scope not in xml_string:
-        raise ValueError("The node to review is not part of the document")
+        raise ReviewInputError("node_not_in_document", "The node to review is not part of the document")
     try:
         etree.fromstring(xml_string.encode("utf-8"), _XML_PARSER)
     except etree.XMLSyntaxError as e:
-        raise ValueError(f"Document is not well-formed XML: {e}") from e
+        raise not_well_formed(e) from e
     return scope, xml_string
 
 
@@ -235,7 +239,7 @@ def zone_source(
     try:
         etree.fromstring(xml_string.encode("utf-8"), _XML_PARSER)
     except etree.XMLSyntaxError as e:
-        raise ValueError(f"Document is not well-formed XML: {e}") from e
+        raise not_well_formed(e) from e
     if scope is not None:
         start = xml_string.find(scope)
         text = _TEXT_ELEMENT_RE.search(xml_string)
@@ -329,7 +333,7 @@ async def run_review(
         raise ValueError(f"chunk_index {chunk_index} out of range (document has {len(chunks)} chunks)")
     rule_excerpts = await asyncio.to_thread(gather_rule_excerpts, xml_string, cache, store, owner)
     if not rule_excerpts:
-        raise NoRuleExcerptsError("No rule excerpts could be resolved for this document")
+        raise NoRuleExcerptsError()
 
     system_prompt = build_system_prompt()
     user_prompt = build_user_prompt(
@@ -361,7 +365,7 @@ async def _run_zone_review(
         raise ValueError(f"chunk_index {chunk_index} out of range (document has {len(zone.windows)} page windows)")
     rule_excerpts = await asyncio.to_thread(gather_rule_excerpts, zone.xml, cache, store, owner)
     if not rule_excerpts:
-        raise NoRuleExcerptsError("No rule excerpts could be resolved for this document")
+        raise NoRuleExcerptsError()
     window = zone.windows[chunk_index]
     system_prompt = zones.build_system_prompt()
     user_prompt = zones.build_user_prompt(rule_excerpts, zone, window, (chunk_index + 1, len(zone.windows)))

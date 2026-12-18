@@ -10,6 +10,8 @@ import { coreImport } from '../../../../../scripts/core.js';
 
 // The shared findings display of the editor, which the extension reaches via getDependency('llm-findings')
 const llmFindings = await coreImport('app/src/modules/llm-findings.js');
+// The editor's i18n runtime; the English catalogs are preloaded (scripts/english-catalogs.js)
+const i18n = await coreImport('app/src/modules/i18n.js');
 
 // Stub browser-only base class before the dynamic import below.
 class FakeFrontendExtensionPlugin {
@@ -53,6 +55,7 @@ function buildExtension(opts = {}) {
   const notifyCalls = [];
   const confirmCalls = [], lintCalls = [], dismissListeners = [], updateListeners = [], mergeViews = [], menuAdds = [], progressCalls = [], progressOpts = {}, handlers = {}, focusActions = {};
   ext._deps = {
+    i18n,
     tools: { addMenuItems: (items, category) => menuAdds.push({ items, category }) },
     progress: {
       show: (id, o) => { progressOpts.show = o; progressOpts.ids = [...(progressOpts.ids ?? []), id]; progressCalls.push(['show', o.label]); },

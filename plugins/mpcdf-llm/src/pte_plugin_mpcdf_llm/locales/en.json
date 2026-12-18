@@ -1,0 +1,202 @@
+{
+  "metadata": {
+    "name": "MPCDF LLM",
+    "description": "Starts MPCDF-hosted LLM endpoints with the user's own MPCDF account and offers them as models"
+  },
+  "endpoints": {
+    "manage": {
+      "label": "My MPCDF endpoints",
+      "description": "Log in to MPCDF with your own account and start or stop LLM endpoints"
+    }
+  },
+  "page": {
+    "title": "My MPCDF endpoints",
+    "intro": "Starts GPU endpoints on the MPCDF LLM service with your own MPCDF account. Your ready endpoints appear in your model picker; other users neither see nor use them."
+  },
+  "loading": "Loading...",
+  "cancel": "Cancel",
+  "unreachable": "Could not reach the server",
+  "request_failed": "Request failed ({{status}})",
+  "columns": {
+    "preset": "Preset",
+    "model": "Model",
+    "status": "Status",
+    "time_left": "Time left",
+    "until": "Until",
+    "name": "Name",
+    "hardware": "Hardware",
+    "user": "User",
+    "session": "Session",
+    "last_activity": "Last activity"
+  },
+  "session": {
+    "heading": "1. MPCDF session",
+    "hint": "Log in with your own MPCDF account. The server keeps your session encrypted, so it can renew your endpoints while you are away, until you log out. \"Remove all keys\" in the API Keys dialog logs you out as well.",
+    "logout": "Log out",
+    "logged_in": "Logged in as {{username}}, session valid until {{until}}.",
+    "unknown": "unknown"
+  },
+  "login": {
+    "username": "Username",
+    "password": "Password",
+    "otp": "One-time code",
+    "submit": "Log in",
+    "success": "Logged in to MPCDF",
+    "failed": "Login failed",
+    "request_failed": "Login request failed"
+  },
+  "start": {
+    "heading": "2. Start",
+    "preset": "Preset",
+    "until": "Keep alive until (optional)",
+    "hf_hint": "You have not stored a Hugging Face read token. Presets of gated models need one: add it as \"Hugging Face read token\" in the API Keys dialog (user menu > API Keys).",
+    "button": "Start",
+    "no_preset_admin": "Create a preset first",
+    "no_preset_user": "There are no presets yet; ask an administrator to add one",
+    "ready": "Endpoint for \"{{name}}\" is ready",
+    "stream_ended": "The progress stream ended. The endpoints table shows the current state."
+  },
+  "phases": {
+    "login_required": "login required",
+    "reusing": "reusing a running endpoint",
+    "submitting": "submitting",
+    "queued": "queued",
+    "building": "building",
+    "verifying": "verifying",
+    "pulling": "downloading the model",
+    "ready": "ready",
+    "failed": "failed",
+    "canceled": "canceled",
+    "idle": "idle",
+    "replaced": "replaced",
+    "expired": "expired",
+    "idle_canceled": "canceled after idling",
+    "session": "session"
+  },
+  "time_left": {
+    "expired": "expired",
+    "hours": "{{hours}} h {{minutes}} min",
+    "minutes": "{{minutes}} min"
+  },
+  "my_endpoints": {
+    "heading": "3. My endpoints",
+    "login_needed": "Log in to MPCDF to see endpoints.",
+    "unmanaged": "unmanaged",
+    "cancel_title": "Cancel endpoint",
+    "cancel_confirm": "Cancel endpoint {{id}}?",
+    "canceled": "Endpoint {{id}} canceled",
+    "none": "No endpoints."
+  },
+  "presets": {
+    "heading": "4. Presets",
+    "hint": "Presets are shared by all users; only administrators change them. Saving a preset in the form checks it against the service's options and needs your own MPCDF login.",
+    "new": "New preset",
+    "export": "Export",
+    "import": "Import",
+    "accepts_images": "{{model}} (accepts images)",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "delete_title": "Delete preset",
+    "delete_confirm": "Delete preset \"{{name}}\"?",
+    "none": "No presets yet."
+  },
+  "form": {
+    "name": {
+      "label": "Name"
+    },
+    "description": {
+      "label": "Description"
+    },
+    "framework": {
+      "label": "Framework"
+    },
+    "model": {
+      "label": "Model"
+    },
+    "image": {
+      "label": "Image (optional)"
+    },
+    "machine": {
+      "label": "Machine"
+    },
+    "gpu_type": {
+      "label": "GPU type"
+    },
+    "gpus": {
+      "label": "GPUs"
+    },
+    "time": {
+      "label": "Time"
+    },
+    "queue_time": {
+      "label": "Queue time"
+    },
+    "extra_args": {
+      "label": "Extra args (one per line)"
+    },
+    "envs": {
+      "label": "Environment (KEY=VALUE per line)"
+    },
+    "min_remaining": {
+      "label": "Min remaining (min)"
+    },
+    "idle_timeout": {
+      "label": "Idle timeout (min)"
+    },
+    "build_timeout": {
+      "label": "Build timeout (min)",
+      "title": "Longest wait for download and load; empty: 30 min. Large models need more on first start."
+    },
+    "vision": {
+      "label": "Accepts images",
+      "title": "The model is a vision model: the editor sends it images, e.g. the page images in the review of OCR errors."
+    },
+    "save": "Save preset",
+    "login_needed": "Log in to MPCDF to edit presets (the form options come from the provider).",
+    "name_exists": "A preset with this name exists",
+    "saved": "Preset \"{{name}}\" saved",
+    "invalid": "The preset is not valid"
+  },
+  "export": {
+    "none": "There are no presets to export"
+  },
+  "import": {
+    "replace": "Replace",
+    "merge": "Merge",
+    "question_one": "The file contains {{count}} preset. Existing presets: {{existing}}. Replace the existing presets with the imported ones, or merge, which adds only the presets whose name does not exist yet?",
+    "question_other": "The file contains {{count}} presets. Existing presets: {{existing}}. Replace the existing presets with the imported ones, or merge, which adds only the presets whose name does not exist yet?",
+    "no_presets": "The file contains no presets",
+    "imported_one": "Imported {{count}} preset.",
+    "imported_other": "Imported {{count}} presets.",
+    "skipped_one": "Skipped {{count}} existing preset: {{names}}.",
+    "skipped_other": "Skipped {{count}} existing presets: {{names}}.",
+    "removed_one": "Removed {{count}} preset.",
+    "removed_other": "Removed {{count}} presets.",
+    "not_imported": "Not imported:",
+    "none_removed": "No presets were removed.",
+    "not_removed": "Not removed:"
+  },
+  "overview": {
+    "heading": "5. All users' endpoints",
+    "hint": "Read from the users' state files, without using their sessions. Administrators cannot cancel other users' endpoints; removing a user's stored session stops the server from acting for that user, and the endpoints then expire or idle out at MPCDF.",
+    "session_stored": "stored",
+    "session_none": "none",
+    "ready": "ready",
+    "starting": "starting",
+    "remove_session": "Remove session",
+    "remove_confirm": "Remove the stored MPCDF session of {{username}}? The server then no longer renews or uses their endpoints.",
+    "removed": "Removed the MPCDF session of {{username}}",
+    "none": "Nobody has used MPCDF yet."
+  },
+  "errors": {
+    "login_required": "MPCDF login required",
+    "admins_only": "Only administrators can change the presets",
+    "not_initialized": "MPCDF LLM is not initialized",
+    "time_format": "Time must be HH:MM",
+    "import_not_json": "The file is not valid JSON",
+    "import_not_export": "The file is not an MPCDF LLM preset export",
+    "import_no_name": "Preset {{index}} has no name",
+    "import_duplicate": "The preset name \"{{name}}\" occurs more than once"
+  }
+}

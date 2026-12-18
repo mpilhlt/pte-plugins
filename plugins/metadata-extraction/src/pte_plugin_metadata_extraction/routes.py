@@ -11,7 +11,7 @@ import logging
 from functools import partial
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import HTMLResponse
 
 from fastapi_app.lib.core.database import DatabaseManager
@@ -21,6 +21,7 @@ from fastapi_app.lib.core.dependencies import (
     get_sse_service,
     require_session_id,
 )
+from fastapi_app.lib.i18n.messages import user_error, user_message
 from fastapi_app.lib.sse.sse_service import SSEService
 from fastapi_app.plugin_api import FileStorage, require_admin_user, require_authenticated_user
 
@@ -66,7 +67,7 @@ def _require_collection(collection: str) -> None:
     from fastapi_app.lib.utils.collection_utils import validate_collection
 
     if not validate_collection(collection, get_settings().db_dir):
-        raise HTTPException(status_code=404, detail=f"Collection not found: {collection}")
+        raise user_error(404, "plugin.metadata-extraction:errors.collection_not_found", collection=collection)
 
 
 @router.get("/backfill/options", response_class=HTMLResponse)
@@ -160,7 +161,10 @@ async def backfill_collection_metadata(
         send_notification(
             sse_service,
             session_id,
-            f"Backfilled metadata for {summary['documents_updated']} of {summary['documents']} documents in {collection}",
+            user_message(
+                "plugin.metadata-extraction:backfill.notification",
+                {"updated": summary["documents_updated"], "count": summary["documents"], "collection": collection},
+            ),
             "success" if summary["errors"] == 0 else "warning",
         )
     return report

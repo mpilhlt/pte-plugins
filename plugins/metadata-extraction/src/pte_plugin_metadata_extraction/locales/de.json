@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "name": "Metadatenextraktion",
+    "description": "Bibliographische Metadaten aus PDFs extrahieren, TEI-Header anreichern und fehlende Metadaten in Sammlungen ergänzen"
+  },
+  "endpoints": {
+    "backfill": {
+      "label": "Fehlende Metadaten ergänzen",
+      "description": "Fehlende bibliographische Metadaten und die Dokumentsprache bei allen Dokumenten der aktuellen Sammlung ergänzen"
+    }
+  },
+  "enhancements": {
+    "enrich-tei-header": {
+      "name": "TEI-Header aus PDF-Metadaten anreichern",
+      "description": "Ruft die bibliographischen Metadaten des aktuellen PDFs ab (über die DOI oder per LLM-Extraktion) und ergänzt fehlende Felder des teiHeader (Titel, Autoren, Datum, Verlag, Identifikatoren, Sprache)."
+    }
+  },
+  "backfill": {
+    "title": "Fehlende Metadaten ergänzen",
+    "intro": "Ergänzt fehlende bibliographische Daten und die Dokumentsprache bei allen Dokumenten der Sammlung {{collection}}. Vorhandene Werte werden nie überschrieben. Die Metadaten stammen von CrossRef/DataCite, wenn eine DOI bekannt ist, sonst aus der Header-Extraktion von GROBID, falls verfügbar; die Sprache wird aus dem Text bestimmt, wenn das Register sie nicht liefert.",
+    "dry_run": {
+      "label": "Probelauf",
+      "description": "Nur melden, was ergänzt würde, ohne etwas zu speichern."
+    },
+    "use_grobid": {
+      "label": "GROBID als Ausweichlösung verwenden",
+      "description": "Header-Metadaten von Dokumenten ohne DOI mit GROBID extrahieren, wenn der GROBID-Server verfügbar ist."
+    },
+    "download": {
+      "label": "Bericht herunterladen",
+      "description": "Nach dem Lauf einen JSON-Bericht mit den ergänzten Feldern und Werten jedes Dokuments speichern."
+    },
+    "limit": {
+      "label": "Höchstzahl der Dokumente",
+      "placeholder": "alle"
+    },
+    "start": "Starten",
+    "close": "Schließen",
+    "status": {
+      "checking": "Dokumente werden geprüft...",
+      "running": "Metadaten werden ergänzt..."
+    },
+    "failed": "Das Ergänzen ist fehlgeschlagen: {{error}}",
+    "request_failed": "Die Anfrage ist fehlgeschlagen ({{status}})",
+    "summary": {
+      "updated_one": "{{updated}} von {{count}} Dokument aktualisiert ({{tei}} TEI-Dateien, {{pdfs}} PDF-Einträge).",
+      "updated_other": "{{updated}} von {{count}} Dokumenten aktualisiert ({{tei}} TEI-Dateien, {{pdfs}} PDF-Einträge).",
+      "would_update_one": "{{updated}} von {{count}} Dokument würde aktualisiert ({{tei}} TEI-Dateien, {{pdfs}} PDF-Einträge).",
+      "would_update_other": "{{updated}} von {{count}} Dokumenten würden aktualisiert ({{tei}} TEI-Dateien, {{pdfs}} PDF-Einträge).",
+      "sources": "Quellen: {{sources}}.",
+      "no_sources": "Quellen: keine.",
+      "no_grobid": "GROBID war nicht verfügbar.",
+      "locked_one": "{{count}} TEI-Datei übersprungen, weil sie gesperrt ist.",
+      "locked_other": "{{count}} TEI-Dateien übersprungen, weil sie gesperrt sind.",
+      "errors_one": "{{count}} Fehler.",
+      "errors_other": "{{count}} Fehler."
+    },
+    "columns": {
+      "document": "Dokument",
+      "sources": "Quellen",
+      "tei": "In TEI-Dateien ergänzt",
+      "pdf": "Im PDF ergänzt",
+      "problems": "Probleme"
+    },
+    "locked_file": "{{file}}: gesperrt",
+    "notification_one": "Metadaten für {{updated}} von {{count}} Dokument in {{collection}} ergänzt",
+    "notification_other": "Metadaten für {{updated}} von {{count}} Dokumenten in {{collection}} ergänzt",
+    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus."
+  },
+  "errors": {
+    "collection_not_found": "Sammlung nicht gefunden: {{collection}}"
+  }
+}
