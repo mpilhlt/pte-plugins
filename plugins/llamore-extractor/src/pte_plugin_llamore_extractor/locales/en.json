@@ -16,5 +16,9 @@
         "description": "Variant identifier for the LLamore extraction"
       }
     }
+  },
+  "errors": {
+    "not_available": "LLamore extractor is not available - no LLM provider is configured",
+    "no_text_layer": "The PDF has no text layer, and LLM provider '{{provider}}' does not accept PDF input"
   }
 }
