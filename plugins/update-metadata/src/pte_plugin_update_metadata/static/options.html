@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="plugin.update-metadata:options.title">Update Metadata Options</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #2196F3;
+            padding-bottom: 10px;
+        }
+        .option-group {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+        .option-group label {
+            display: block;
+            margin: 8px 0;
+            cursor: pointer;
+        }
+        .option-group label input {
+            margin-right: 8px;
+        }
+        .description {
+            font-size: 0.9em;
+            color: #666;
+            margin-left: 26px;
+            margin-top: 2px;
+        }
+        .buttons {
+            margin-top: 25px;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        button.primary {
+            background: #2196F3;
+            color: white;
+        }
+        button.primary:hover {
+            background: #1976D2;
+        }
+        button.secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        button.secondary:hover {
+            background: #bdbdbd;
+        }
+    </style>
+</head>
+<body>
+    <h2 data-i18n="plugin.update-metadata:options.title">Update Metadata Options</h2>
+
+    <div class="option-group">
+        <strong data-i18n="plugin.update-metadata:options.source">Metadata source:</strong>
+        <label>
+            <input type="radio" name="mode" value="retrieval_and_extraction" checked>
+            <span data-i18n="plugin.update-metadata:options.retrieval_and_extraction.label">Metadata retrieval and extraction</span>
+        </label>
+        <div class="description" data-i18n="plugin.update-metadata:options.retrieval_and_extraction.description">
+            Look up metadata via DOI (CrossRef/DataCite). If no DOI is available, extract metadata from PDF using LLM.
+        </div>
+        <label>
+            <input type="radio" name="mode" value="retrieval_only">
+            <span data-i18n="plugin.update-metadata:options.retrieval_only.label">Metadata retrieval only</span>
+        </label>
+        <div class="description" data-i18n="plugin.update-metadata:options.retrieval_only.description">
+            Only look up metadata via DOI. Skip documents without a DOI.
+        </div>
+    </div>
+
+    <div class="option-group">
+        <label>
+            <input type="checkbox" id="force" checked>
+            <span data-i18n="plugin.update-metadata:options.force.label">Overwrite existing metadata</span>
+        </label>
+        <div class="description" data-i18n="plugin.update-metadata:options.force.description">
+            If checked, existing biblStruct elements will be replaced with fresh metadata.
+        </div>
+    </div>
+
+    <div class="buttons">
+        <button class="primary" onclick="startUpdate()" data-i18n="plugin.update-metadata:options.start">Start</button>
+        <button class="secondary" onclick="sandbox.closeDialog()" data-i18n="plugin.update-metadata:options.cancel">Cancel</button>
+    </div>
+
+    <script>
+        function startUpdate() {
+            const mode = document.querySelector('input[name="mode"]:checked').value;
+            const force = document.getElementById('force').checked;
+            const extractionFallback = (mode === 'retrieval_and_extraction');
+
+            const params = new URLSearchParams();
+            if (force) params.set('force', 'true');
+            params.set('extraction_fallback', extractionFallback.toString());
+
+            const url = '/api/plugins/update-metadata/execute?' + params.toString();
+            sandbox.navigateIframe(url);
+        }
+    </script>
+</body>
+</html>

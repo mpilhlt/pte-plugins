@@ -1,0 +1,53 @@
+{
+ "metadata": {
+  "name": "Inter-Annotator Agreement",
+  "description": "Compute agreement between annotation versions by comparing element positions in <text>"
+ },
+ "endpoints": {
+  "compute_agreement": {
+   "label": "Inter-annotator agreement",
+   "description": "Analyze agreement between all TEI versions for current PDF and variant"
+  }
+ },
+ "no_pdf": "Please select a PDF document first.",
+ "pdf_not_found": "PDF file not found.",
+ "too_few_versions_one": "Need at least 2 TEI versions to compare. Found {{count}} version.",
+ "too_few_versions_other": "Need at least 2 TEI versions to compare. Found {{count}} versions.",
+ "too_few_valid_versions_one": "Need at least 2 valid TEI versions to compare. Found {{count}} valid version.",
+ "too_few_valid_versions_other": "Need at least 2 valid TEI versions to compare. Found {{count}} valid versions.",
+ "analysis_failed": "Error analyzing inter-annotator agreement: {{error}}",
+ "no_comparisons": "No comparisons to display.",
+ "columns": {
+  "version1": "Version 1",
+  "annotator1": "Annotator 1",
+  "version2": "Version 2",
+  "annotator2": "Annotator 2",
+  "elements": "Elements",
+  "matches": "Matches",
+  "agreement": "Agreement",
+  "details": "Details"
+ },
+ "view_diff": "View Diff",
+ "documents_not_found": "One or both documents not found",
+ "read_failed": "Failed to read TEI files",
+ "missing_element": "One or both documents missing element at XPath: {{xpath}}",
+ "diff_failed": "Failed to process XML for diff",
+ "diff": {
+  "title": "XML Diff: {{title1}} vs {{title2}}",
+  "heading": "TEI XML Comparison - Differences Only",
+  "document1": "Document 1",
+  "document2": "Document 2",
+  "all_differences": "Show all differences",
+  "semantic_differences": "Show semantic differences only",
+  "none": "No differences found.",
+  "identical": "The documents are identical.",
+  "found_one": "Found {{count}} difference block",
+  "found_other": "Found {{count}} difference blocks",
+  "block": "Difference #{{number}}",
+  "block_lines": "Difference #{{number}} - Lines {{line1}} ↔ {{line2}}",
+  "open_at_line": "Click to open document at line {{line}}",
+  "no_sandbox": "Sandbox API not available - open this page via plugin",
+  "open_failed": "Failed to open document: {{error}}",
+  "error": "Error"
+ }
+}

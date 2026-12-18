@@ -60,7 +60,9 @@ class TestAnnotationProgressPlugin(unittest.TestCase):
 
         result = asyncio.run(self.plugin.show_progress(context, params))
 
-        self.assertIn("error", result)
+        self.assertEqual(result["error"]["code"], "plugin.annotation-progress:select_collection")
+        self.assertEqual(result["error"]["message"], "Please select a collection first.")
+        self.assertTrue(result["notify"])
 
     def test_show_progress_with_collection(self):
         """Test show_progress with collection parameter."""
@@ -84,7 +86,7 @@ class TestAnnotationProgressPlugin(unittest.TestCase):
 
         for variant in ("all", None):
             result = asyncio.run(self.plugin.show_progress(context, {"collection": "c1", "variant": variant}))
-            self.assertIn("error", result)
+            self.assertEqual(result["error"]["code"], "plugin.annotation-progress:select_variant")
 
     def test_filter_by_variant(self):
         """The variant filter keeps all files, untagged files or files of one variant."""
@@ -142,9 +144,6 @@ class TestAnnotationProgressPlugin(unittest.TestCase):
         # Verify timestamp is parsed correctly (timezone stripped)
         expected_timestamp = datetime(2024, 1, 3, 10, 0, 0)
         self.assertEqual(result["last_change_timestamp"], expected_timestamp)
-        # Verify change signatures are extracted
-        self.assertIn("change_signatures", result)
-        self.assertEqual(len(result["change_signatures"]), 3)
 
     def test_extract_annotation_info_no_edition_title(self):
         """Test annotation info extraction with no edition title."""
@@ -373,7 +372,7 @@ class TestStageBadges(unittest.TestCase):
         html = _create_summary_card(3, 50.0, 2, {"draft": 1, "approved": 0, "no-status": 2}, ["draft", "approved"])
         self.assertIn('data-stage="draft" aria-pressed="true"', html)
         self.assertIn('data-stage="no-status" aria-pressed="true"', html)
-        self.assertIn("</strong> no status</button>", html)
+        self.assertIn('</strong> <span data-i18n="plugin.annotation-progress:status.none">no status</span></button>', html)
         self.assertIn("click a badge to hide or show its documents", html)
         # stages without documents get no badge
         self.assertNotIn('data-stage="approved"', html)

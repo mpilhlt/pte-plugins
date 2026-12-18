@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "name": "Revisions-Feed",
+    "description": "Atom-Feeds der Dokumentrevisionen pro Projekt"
+  },
+  "menu_item": "Revisions-Feeds",
+  "dialog": {
+    "title": "Revisions-Feeds"
+  },
+  "no_projects": "Sie sind noch kein Mitglied eines Projekts.",
+  "copy": "Feed-URL kopieren",
+  "copied": "Die Feed-URL wurde in die Zwischenablage kopiert.",
+  "regenerate": {
+    "button": "Token neu erzeugen",
+    "title": "Token neu erzeugen",
+    "confirm": "Damit werden alle bisher weitergegebenen Feed-URLs ungültig. Fortfahren?",
+    "done": "Das Feed-Token wurde neu erzeugt. Die bisherigen Feed-URLs funktionieren nicht mehr."
+  },
+  "close": "Schließen"
+}

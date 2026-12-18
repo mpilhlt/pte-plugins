@@ -20,7 +20,8 @@ class TestLanguageKeptHtml(unittest.TestCase):
             {"stable_id": "<x>", "registry": "en", "detected": "fr"},
         ])
         self.assertIn("Registry language not declared:</strong> 2", html)
-        self.assertIn("abc123: registry <code>en</code>, text <code>de</code>", html)
+        self.assertIn('abc123: <span data-i18n="plugin.update-metadata:result.language_kept.item"', html)
+        self.assertIn(">registry en, text de</span>", html)
         self.assertIn("&lt;x&gt;", html)
 
 

@@ -1,0 +1,15 @@
+{
+ "metadata": {
+  "name": "Archivedition",
+  "description": "Hochladen fotografierter Archivdokumente mit einem Beschreibungsformular, Transkription durch ein Sprachmodell mit Bildeingabe, Schema und Annotationsleitfaden"
+ },
+ "endpoints": {
+  "upload": {
+   "label": "Archivdokument aus Bildern …",
+   "description": "Ein Archivdokument in einem Formular beschreiben und seine Fotos hochladen; erzeugt das PDF und das TEI-Dokument mit einer Transkription"
+  }
+ },
+ "html_view": {
+  "label": "Archivedition (Seiten)"
+ }
+}
