@@ -40,7 +40,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.15"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -237,7 +237,7 @@
       "dependencies": [],
       "engines": {
         "pte": ">=0.83.0",
-        "pte-plugin-api": "^1.0"
+        "pte-plugin-api": "^1.24"
       }
     },
     {
@@ -253,7 +253,7 @@
       ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.20"
+        "pte-plugin-api": "^1.24"
       }
     },
     {

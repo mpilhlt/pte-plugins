@@ -119,6 +119,12 @@ describe('durations', () => {
     assert.strictEqual(formatTimeLeft('2026-01-01T09:00:00Z', now), 'expired');
     assert.strictEqual(formatTimeLeft(null, now), '-');
   });
+  it('formats time left with the given texts', () => {
+    const now = new Date('2026-01-01T10:00:00Z');
+    const texts = { expired: () => 'abgelaufen', hours: (h, m) => `${h} Std. ${m} Min.`, minutes: (m) => `${m} Min.` };
+    assert.strictEqual(formatTimeLeft('2026-01-01T11:05:00Z', now, texts), '1 Std. 05 Min.');
+    assert.strictEqual(formatTimeLeft('2026-01-01T09:00:00Z', now, texts), 'abgelaufen');
+  });
 });
 
 describe('preset export and import', () => {
@@ -142,6 +148,11 @@ describe('preset export and import', () => {
     assert.throws(() => parsePresetsImport('{"presets": []}'), /not an MPCDF LLM preset export/);
     assert.throws(() => parsePresetsImport('[{"model": "x"}]'), /Preset 1 has no name/);
     assert.throws(() => parsePresetsImport(JSON.stringify([a, a])), /"a" occurs more than once/);
+  });
+
+  it('names the catalog message of an invalid file', () => {
+    assert.throws(() => parsePresetsImport('[{"model": "x"}]'), (e) => e.code === 'plugin.mpcdf-llm:errors.import_no_name' && e.params.index === 1);
+    assert.throws(() => untilToIso('25:00', new Date()), (e) => e.code === 'plugin.mpcdf-llm:errors.time_format');
   });
 
   it('merge adds only presets with new names', () => {
