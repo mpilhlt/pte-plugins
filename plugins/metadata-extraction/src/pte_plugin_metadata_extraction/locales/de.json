@@ -12,7 +12,12 @@
   "enhancements": {
     "enrich-tei-header": {
       "name": "TEI-Header aus PDF-Metadaten anreichern",
-      "description": "Ruft die bibliographischen Metadaten des aktuellen PDFs ab (über die DOI oder per LLM-Extraktion) und ergänzt fehlende Felder des teiHeader (Titel, Autoren, Datum, Verlag, Identifikatoren, Sprache)."
+      "description": "Ruft die bibliographischen Metadaten des aktuellen PDFs ab (über die DOI oder per LLM-Extraktion) und ergänzt fehlende Felder des teiHeader (Titel, Autoren, Datum, Verlag, Identifikatoren, Sprache).",
+      "errors": {
+        "no_pdf": "Es ist kein PDF-Dokument geöffnet",
+        "no_header": "Das Dokument hat kein teiHeader-Element",
+        "failed": "Die Metadatenextraktion ist fehlgeschlagen ({{status}}): {{detail}}"
+      }
     }
   },
   "backfill": {
@@ -65,7 +70,12 @@
     "locked_file": "{{file}}: gesperrt",
     "notification_one": "Metadaten für {{updated}} von {{count}} Dokument in {{collection}} ergänzt",
     "notification_other": "Metadaten für {{updated}} von {{count}} Dokumenten in {{collection}} ergänzt",
-    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus."
+    "no_collection": "Bitte wählen Sie zuerst eine Sammlung aus.",
+    "progress": {
+      "title": "Metadaten ergänzen",
+      "label": "Metadaten werden in der Sammlung {{collection}} ergänzt...",
+      "document": "Dokument {{index}}/{{total}}: {{doc_id}}"
+    }
   },
   "errors": {
     "collection_not_found": "Sammlung nicht gefunden: {{collection}}"

@@ -21,7 +21,7 @@ from fastapi_app.lib.core.dependencies import (
     get_sse_service,
     require_session_id,
 )
-from fastapi_app.lib.i18n.messages import user_error, user_message
+from fastapi_app.lib.i18n.messages import UserMessage, user_error, user_message
 from fastapi_app.lib.sse.sse_service import SSEService
 from fastapi_app.plugin_api import FileStorage, require_admin_user, require_authenticated_user
 
@@ -130,12 +130,11 @@ async def backfill_collection_metadata(
         grobid_fetcher = partial(fetch_grobid_header_metadata, server_url=grobid_server_url)
 
     progress = ProgressBar(sse_service, session_id)
-    progress.show(label=f"Backfilling metadata in collection {collection}...")
-    if hasattr(progress, "set_title"):  # widget titles need an editor core with ProgressBar.set_title()
-        progress.set_title("Metadata backfill")
+    progress.show(label=user_message("plugin.metadata-extraction:backfill.progress.label", {"collection": collection}))
+    progress.set_title(user_message("plugin.metadata-extraction:backfill.progress.title"))
     await asyncio.sleep(0)
 
-    def on_progress(current: int, total: int, label: str) -> None:
+    def on_progress(current: int, total: int, label: UserMessage) -> None:
         progress.set_label(label)
         if total > 0:
             progress.set_value(int(current / total * 100))

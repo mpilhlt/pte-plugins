@@ -24,6 +24,7 @@ from typing import Any, Callable, Optional
 from lxml import etree
 
 from fastapi_app.lib.core.locking import check_lock
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
 from fastapi_app.lib.models.models import FileMetadata, FileUpdate
 from fastapi_app.plugin_api import FileRepository, FileStorage
 from fastapi_app.lib.services.language_detection import (
@@ -623,7 +624,7 @@ async def backfill_document(
     return result
 
 
-ProgressCallback = Callable[[int, int, str], None]
+ProgressCallback = Callable[[int, int, UserMessage], None]
 
 
 async def backfill_collection(
@@ -649,7 +650,7 @@ async def backfill_collection(
         grobid_fetcher: GROBID header extraction function, or None to skip GROBID
         dry_run: If True, compute the changes without saving them
         limit: Maximum number of documents to process
-        progress_callback: Optional callback(current, total, label)
+        progress_callback: Optional callback(current, total, label), the label a message
 
     Returns:
         Report with a summary and per-document results (documents without changes are omitted)
@@ -674,7 +675,10 @@ async def backfill_collection(
 
     for index, doc_id in enumerate(doc_ids, start=1):
         if progress_callback:
-            progress_callback(index, len(doc_ids), f"Document {index}/{len(doc_ids)}: {doc_id[:40]}")
+            progress_callback(index, len(doc_ids), user_message(
+                "plugin.metadata-extraction:backfill.progress.document",
+                {"index": index, "total": len(doc_ids), "doc_id": doc_id[:40]},
+            ))
             await asyncio.sleep(0)
         files = file_repo.get_files_by_doc_id(doc_id)
         pdf = next((f for f in files if f.file_type == "pdf"), None)
