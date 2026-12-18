@@ -369,5 +369,8 @@
     }
    }
   }
+ },
+ "errors": {
+  "no_description": "The PDF has no embedded archival description. Create archival documents with \"Archival document from images…\" in the menu of the upload button."
  }
 }
