@@ -21,6 +21,7 @@ from fastapi_app.lib.utils.annotation_rules_utils import AnnotationRuleRef
 from fastapi_app.lib.utils.annotation_tags import generate_annotation_tags
 from fastapi_app.lib.utils.debug_utils import log_extraction_response
 from fastapi_app.lib.utils.doi_utils import encode_for_xml_id
+from fastapi_app.lib.i18n.messages import ParamValue, user_message
 from fastapi_app.lib.utils.tei_utils import (
     create_encoding_desc_with_extractor,
     create_revision_desc_with_status,
@@ -49,6 +50,19 @@ from .description import read_pdf_description
 from .header_builder import build_class_decl, build_facsimile, build_scaffold_header, main_language
 from .transcriber import page_image_size, plain_text, render_page_image, transcribe_page
 from .values import parse_name_and_date
+
+
+class ArchivalEditionUserError(ValueError):
+    """
+    An error of the extraction for the user: the exception text is the English message, `user_message`
+    the message with its code (a key of the plugin's catalog) and parameters, which the editor
+    translates in the browser (plugin API 1.25).
+    """
+
+    def __init__(self, code: str, **params: ParamValue):
+        self.user_message = user_message(code, params)
+        super().__init__(self.user_message.message)
+
 
 logger = logging.getLogger(__name__)
 
@@ -157,7 +171,7 @@ class ArchivalEditionExtractor(BaseExtractor):
         variant_id = options.get("variant_id") or VARIANT_ID
         fields = read_pdf_description(pdf_path)
         if not fields:
-            raise ValueError("The PDF has no embedded archival description. Create archival documents with \"Archival document from images…\" in the menu of the upload button.")
+            raise ArchivalEditionUserError("plugin.archival-edition:errors.no_description")
         photo_pages = list(range(doc.page_count))
         logger.info("Archival edition: %d photographed page(s), %d form fields", len(photo_pages), len(fields))
 

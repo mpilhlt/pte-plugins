@@ -369,5 +369,8 @@
     }
    }
   }
+ },
+ "errors": {
+  "no_description": "Das PDF enthält keine eingebettete Archivbeschreibung. Erstellen Sie Archivdokumente mit „Archivdokument aus Bildern…“ im Menü der Hochladen-Schaltfläche."
  }
 }

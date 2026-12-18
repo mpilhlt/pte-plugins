@@ -45,7 +45,11 @@
     "wrong_number": "This `<pb/>` starts page {{page}} of the PDF, not page {{n}}"
   },
   "errors": {
-    "server_not_configured": "GROBID server not configured."
+    "server_not_configured": "GROBID server not configured.",
+    "not_available": "GROBID extractor is not available - configure plugin.grobid.server.url or GROBID_SERVER_URL",
+    "unreachable": "Could not reach GROBID server: {{error}}",
+    "not_ready": "GROBID server is not ready: {{detail}}",
+    "request_failed": "GROBID request to {{host}} failed: {{reason}}"
   },
   "reload": {
     "title": "Reload GROBID Feature File",

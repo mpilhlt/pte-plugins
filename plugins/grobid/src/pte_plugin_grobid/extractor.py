@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 from fastapi_app.lib.extraction import BaseExtractor, get_retry_session
 from fastapi_app.lib.services.metadata_extraction import BibliographicMetadata, get_metadata_for_document
+from pte_plugin_grobid.errors import GrobidUserError
 from pte_plugin_grobid.config import (
     get_annotation_guides,
     get_annotation_tags,
@@ -168,7 +169,7 @@ class GrobidTrainingExtractor(BaseExtractor):
             raise ValueError("PDF path is required for GROBID extraction")
 
         if not self.is_available():
-            raise RuntimeError("GROBID extractor is not available - configure plugin.grobid.server.url or GROBID_SERVER_URL")
+            raise GrobidUserError("plugin.grobid:errors.not_available")
 
         if options is None:
             options = {}
@@ -202,7 +203,7 @@ class GrobidTrainingExtractor(BaseExtractor):
         # Get GROBID server info
         grobid_server_url = get_grobid_server_url()
         if grobid_server_url is None:
-            raise ValueError("GROBID server URL not configured")
+            raise GrobidUserError("plugin.grobid:errors.server_not_configured")
         hf_error = check_space_running(grobid_server_url, get_grobid_server_timeout(), get_grobid_hf_space())
         if hf_error:
             raise RuntimeError(hf_error)
@@ -553,7 +554,7 @@ class GrobidTrainingExtractor(BaseExtractor):
             response = session.get(f"{grobid_server_url}/api/health", timeout=get_grobid_server_timeout())
             health = response.json()
         except Exception as e:
-            raise RuntimeError(f"Could not reach GROBID server: {e}") from e
+            raise GrobidUserError("plugin.grobid:errors.unreachable", error=str(e)) from e
         if not health.get("ready", False):
             parts: list[str] = []
             init_error = health.get("initializationError")
@@ -563,7 +564,7 @@ class GrobidTrainingExtractor(BaseExtractor):
             for model, error in failed.items():
                 parts.append(f"{model}: {error.strip()}")
             detail = "; ".join(parts) if parts else "server not ready"
-            raise RuntimeError(f"GROBID server is not ready: {detail}")
+            raise GrobidUserError("plugin.grobid:errors.not_ready", detail=detail)
 
     def _get_grobid_version(self, grobid_server_url: str) -> tuple[str, str]:
         """Get GROBID version information from the server with retry logic."""

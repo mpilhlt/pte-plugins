@@ -16,5 +16,9 @@
         "description": "Varianten-ID für die LLamore-Extraktion"
       }
     }
+  },
+  "errors": {
+    "not_available": "Der LLamore-Extraktor ist nicht verfügbar – es ist kein LLM-Anbieter konfiguriert",
+    "no_text_layer": "Das PDF hat keine Textebene, und der LLM-Anbieter „{{provider}}“ nimmt keine PDF-Dateien an"
   }
 }

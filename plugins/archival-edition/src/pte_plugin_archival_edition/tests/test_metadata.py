@@ -141,8 +141,10 @@ class TestExtractorWithEmbeddedDescription(unittest.TestCase):
         with pymupdf.open() as doc:
             doc.new_page()
             doc.save(str(pdf))
-        with self.assertRaisesRegex(ValueError, "no embedded archival description"):
+        with self.assertRaisesRegex(ValueError, "no embedded archival description") as raised:
             asyncio.run(ArchivalEditionExtractor().extract(pdf_path=str(pdf), options={"transcribe": "no"}))
+        # the editor shows the coded message in the user's language
+        self.assertEqual(getattr(raised.exception, "user_message").code, "plugin.archival-edition:errors.no_description")
 
 
 if __name__ == "__main__":

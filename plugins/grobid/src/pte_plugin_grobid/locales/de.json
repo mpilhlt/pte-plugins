@@ -45,7 +45,11 @@
     "wrong_number": "Dieses `<pb/>` beginnt Seite {{page}} des PDFs, nicht Seite {{n}}"
   },
   "errors": {
-    "server_not_configured": "Es ist kein GROBID-Server konfiguriert."
+    "server_not_configured": "Es ist kein GROBID-Server konfiguriert.",
+    "not_available": "Der GROBID-Extraktor ist nicht verfügbar – konfigurieren Sie plugin.grobid.server.url oder GROBID_SERVER_URL",
+    "unreachable": "Der GROBID-Server ist nicht erreichbar: {{error}}",
+    "not_ready": "Der GROBID-Server ist nicht bereit: {{detail}}",
+    "request_failed": "Die GROBID-Anfrage an {{host}} ist fehlgeschlagen: {{reason}}"
   },
   "reload": {
     "title": "GROBID-Feature-Datei neu laden",
