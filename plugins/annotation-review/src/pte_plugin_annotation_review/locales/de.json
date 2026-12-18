@@ -50,5 +50,11 @@
     "node_has_no_text": "Der zu prüfende Knoten enthält keinen Text",
     "no_rule_excerpts": "Für dieses Dokument konnten keine Regelauszüge ermittelt werden",
     "provider_not_found": "LLM-Anbieter „{{provider_id}}“ nicht gefunden"
+  },
+  "manual": {
+    "models-and-cost": {
+      "title": "LLM-Prüfung: Modelle und Kosten",
+      "description": "Legen Sie das Standardmodell fest, beschränken Sie die Modelle, die Benutzer verwenden können, und halten Sie die Kosten der Prüfungen unter Kontrolle."
+    }
   }
 }

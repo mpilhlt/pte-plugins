@@ -62,5 +62,11 @@
   "ring_tooltip": "{{variant}}: {{done}} / {{total}} {{status}} ({{percentage}} %)",
   "documents_one": "{{count}} Dok.",
   "documents_other": "{{count}} Dok."
+ },
+ "manual": {
+  "annotation-progress": {
+   "title": "Den Annotationsfortschritt verfolgen",
+   "description": "Sehen Sie, welche Dokumente einer Sammlung fertig sind und wer zuletzt daran gearbeitet hat, und teilen Sie die Ansicht."
+  }
  }
 }

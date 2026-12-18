@@ -49,5 +49,11 @@
   "no_sandbox": "Die Sandbox-Schnittstelle ist nicht verfügbar – öffnen Sie diese Seite über das Plugin",
   "open_failed": "Das Dokument konnte nicht geöffnet werden: {{error}}",
   "error": "Fehler"
+ },
+ "manual": {
+  "iaa-analyzer": {
+   "title": "Annotatoren vergleichen: Übereinstimmung zwischen Annotatoren",
+   "description": "Messen Sie, wie weit die Versionen eines Dokuments übereinstimmen, und prüfen Sie ihre Unterschiede."
+  }
  }
 }

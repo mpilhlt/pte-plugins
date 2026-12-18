@@ -49,5 +49,11 @@
   "no_sandbox": "Sandbox API not available - open this page via plugin",
   "open_failed": "Failed to open document: {{error}}",
   "error": "Error"
+ },
+ "manual": {
+  "iaa-analyzer": {
+   "title": "Comparing annotators: inter-annotator agreement",
+   "description": "Measure how far the versions of a document agree and review their differences."
+  }
  }
 }
