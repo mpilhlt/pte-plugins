@@ -102,7 +102,7 @@ class TestRoutes(unittest.TestCase):
         self.check_url.side_effect = EndpointURLError("Host 'metadata' resolves to a link-local address")
         response = self.client.post("/api/plugins/inference-endpoints/endpoints", json={**OLLAMA, "base_url": "http://metadata/v1"})
         self.assertEqual(response.status_code, 400)
-        self.assertIn("link-local", response.json()["detail"])
+        self.assertIn("link-local", response.json()["detail"]["message"])
 
     def test_non_admins_are_rejected(self):
         self.user = USER
@@ -125,7 +125,7 @@ class TestRoutes(unittest.TestCase):
 
         with patch.object(routes_module.EndpointLLMProvider, "fetch_models", side_effect=LLMProviderError("Could not reach Ollama")):
             result = self.client.post("/api/plugins/inference-endpoints/test", json=OLLAMA).json()
-        self.assertEqual(result, {"ok": False, "models": [], "message": "Could not reach Ollama"})
+        self.assertEqual(result, {"ok": False, "models": [], "message": "Could not reach Ollama", "detail": None})
 
     def test_test_stored_endpoint_with_user_keys_needs_own_key(self):
         self._add(key_mode="user")
@@ -133,6 +133,7 @@ class TestRoutes(unittest.TestCase):
             result = self.client.post("/api/plugins/inference-endpoints/endpoints/ollama-local/test").json()
         self.assertFalse(result["ok"])
         self.assertIn("API Keys", result["message"])
+        self.assertEqual(result["detail"]["code"], "plugin.inference-endpoints:test.user_key_missing")
 
 
 if __name__ == "__main__":

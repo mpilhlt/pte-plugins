@@ -504,7 +504,7 @@ class TestAnnotationHistoryRoutes(unittest.TestCase):
 
             # Verify 404 error
             self.assertEqual(response.status_code, 404)
-            self.assertIn("PDF file not found", response.json()["detail"])
+            self.assertIn("PDF file not found", response.json()["detail"]["message"])
 
     def test_export_csv_success(self):
         """Test successful CSV export via HTTP route."""
@@ -632,7 +632,7 @@ class TestAnnotationHistoryRoutes(unittest.TestCase):
 
             # Verify 404 error
             self.assertEqual(response.status_code, 404)
-            self.assertIn("PDF file not found", response.json()["detail"])
+            self.assertIn("PDF file not found", response.json()["detail"]["message"])
 
     def test_export_csv_no_tei_files(self):
         """Test CSV export when no TEI files exist."""
@@ -651,7 +651,7 @@ class TestAnnotationHistoryRoutes(unittest.TestCase):
 
             # Verify 404 error
             self.assertEqual(response.status_code, 404)
-            self.assertIn("No annotation versions found", response.json()["detail"])
+            self.assertIn("No annotation versions found", response.json()["detail"]["message"])
 
     def test_export_csv_variant_filter(self):
         """Test CSV export filters by variant."""

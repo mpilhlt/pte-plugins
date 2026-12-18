@@ -1,0 +1,44 @@
+{
+  "metadata": {
+    "name": "Annotation History",
+    "description": "Shows detailed annotation history for PDF documents"
+  },
+  "endpoints": {
+    "analyze": {
+      "label": "Annotation history",
+      "description": "Shows detailed annotation history of the current PDF document"
+    }
+  },
+  "expand_all": "Expand All",
+  "collapse_all": "Collapse All",
+  "columns": {
+    "title": "Title",
+    "gold": "Gold",
+    "variant": "Variant",
+    "last_change": "Last Change",
+    "change": "Change",
+    "annotator": "Annotator",
+    "status": "Status",
+    "date": "Date"
+  },
+  "status": {
+    "extraction": "Extraction",
+    "unfinished": "Unfinished",
+    "draft": "Draft",
+    "checked": "Checked",
+    "in-review": "In review",
+    "approved": "Approved",
+    "candidate": "Candidate",
+    "published": "Published"
+  },
+  "empty": "No annotation versions found.",
+  "empty_pdf": "No annotation versions found for this PDF document.",
+  "empty_filter": "No annotation versions found matching the filter.",
+  "errors": {
+    "pdf_not_found": "PDF file not found",
+    "no_versions": "No annotation versions found",
+    "no_versions_filter": "No annotation versions found matching the filter",
+    "view_failed": "View failed: {{error}}",
+    "export_failed": "Export failed: {{error}}"
+  }
+}

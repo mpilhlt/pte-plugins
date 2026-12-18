@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "name": "RelaxNG Schema Generator",
+    "description": "Generate RelaxNG schema from TEI document structure"
+  },
+  "endpoints": {
+    "convert_to_rng": {
+      "label": "Generate RelaxNG schema",
+      "description": "Create a RelaxNG schema from the current TEI document"
+    }
+  },
+  "info": {
+    "intro": "A RelaxNG schema will be generated from the structure of the current TEI document.",
+    "export": "Click the Export button below to download the schema.",
+    "note": "The schema can be used to validate other TEI documents with similar structure."
+  },
+  "errors": {
+    "file_not_found": "File not found",
+    "not_tei": "File must be a TEI document",
+    "access_denied": "Access denied",
+    "content_not_found": "File content not found",
+    "failed": "The schema could not be generated: {{error}}"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "metadata": {
+    "name": "Lokale Synchronisierung",
+    "description": "Synchronisiert die Dokumente einer Sammlung mit dem lokalen Dateisystem"
+  },
+  "endpoints": {
+    "sync": {
+      "label": "Mit lokalem Ordner synchronisieren",
+      "description": "Synchronisiert die aktuelle Sammlung mit dem lokalen Dateisystem"
+    }
+  },
+  "unavailable": "Nicht aktiviert oder kein Repository-Pfad konfiguriert (plugin.local-sync.*)",
+  "report": {
+    "preview_title": "Vorschau der lokalen Synchronisierung – {{collection}}",
+    "preview_notice": "Vorschau: Es werden keine Änderungen übernommen. Klicken Sie auf „Ausführen“, um diese Änderungen zu übernehmen.",
+    "complete_title": "Lokale Synchronisierung abgeschlossen",
+    "complete_notice": "Die Synchronisierung wurde erfolgreich abgeschlossen.",
+    "stats": {
+      "total": "Verarbeitete Dokumente insgesamt:",
+      "skipped_same_timestamp": "Übersprungen (gleicher Zeitstempel):",
+      "skipped_collection_only": "Übersprungen (nur in der Sammlung):",
+      "skipped_filesystem_only": "Übersprungen (nur im Dateisystem):",
+      "will_update_fs": "Werden im Dateisystem aktualisiert:",
+      "will_update_collection": "Werden in der Sammlung aktualisiert:",
+      "updated_fs": "Im Dateisystem aktualisiert:",
+      "updated_collection": "In der Sammlung aktualisiert:",
+      "errors": "Fehler:"
+    },
+    "sections": {
+      "updated_fs": "Aktualisierungen im Dateisystem",
+      "updated_collection": "Aktualisierungen in der Sammlung",
+      "skipped_same_timestamp": "Übersprungen (gleicher Zeitstempel)",
+      "skipped_collection_only": "Übersprungen (nur in der Sammlung)",
+      "skipped_filesystem_only": "Übersprungen (nur im Dateisystem)",
+      "errors": "Fehler"
+    },
+    "timestamps": {
+      "to_filesystem": "Sammlung: {{collection}} → Dateisystem: {{filesystem}}",
+      "to_collection": "Dateisystem: {{filesystem}} → Sammlung: {{collection}}",
+      "imported": "Aus dem Dateisystem importiert: {{filesystem}}"
+    }
+  },
+  "errors": {
+    "access_denied": "Kein Zugriff auf die Sammlung {{collection}}",
+    "no_repo_path": "Fehler: Kein Repository-Pfad konfiguriert",
+    "repo_path_missing": "Fehler: Der Repository-Pfad existiert nicht: {{path}}"
+  }
+}

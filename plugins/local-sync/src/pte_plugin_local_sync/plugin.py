@@ -6,8 +6,48 @@ from fastapi_app.plugin_api import Plugin
 from typing import Any
 from pathlib import Path
 import hashlib
+import json
+import re
 from datetime import datetime, timezone
 from lxml import etree
+
+
+def i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str) -> str:
+    """
+    An element with a message of the plugin's catalog: the English text, which the report page
+    translates (`data-i18n`, with `data-i18n-params` for the placeholders, see static/report.html).
+
+    Args:
+        tag: Element name
+        key: Key in the catalog, without the namespace
+        english: English text, shown until the page is translated
+        attrs: Further attributes of the element, already escaped
+        **params: Values of the placeholders
+
+    Returns:
+        The element as HTML
+    """
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    params_attr = f" data-i18n-params='{escape_html(json.dumps(params))}'" if params else ""
+    return f'<{tag}{attrs} data-i18n="plugin.local-sync:{key}"{params_attr}>{escape_html(english)}</{tag}>'
+
+
+def report_page(title: str, content: str) -> str:
+    """
+    The report page (static/report.html, with the sandbox client and `pteI18n`).
+
+    Args:
+        title: English title of the page
+        content: HTML of the page's content
+
+    Returns:
+        The page
+    """
+    from fastapi_app.lib.plugins.plugin_tools import escape_html, load_plugin_html
+
+    values = {"TITLE": escape_html(title), "CONTENT": content}
+    return re.sub(r"__(TITLE|CONTENT)__", lambda match: values[match.group(1)], load_plugin_html(__file__, "report.html"))
 
 
 class LocalSyncPlugin(Plugin):
@@ -36,6 +76,10 @@ class LocalSyncPlugin(Plugin):
     @classmethod
     def unavailable_reason(cls) -> str | None:
         return "Not enabled or no repository path configured (plugin.local-sync.*)"
+
+    @classmethod
+    def unavailable_reason_code(cls) -> str | None:
+        return "plugin.local-sync:unavailable"
 
     @classmethod
     def is_available(cls) -> bool:
@@ -574,162 +618,96 @@ class LocalSyncPlugin(Plugin):
         """Generate detailed HTML report for preview mode."""
         from fastapi_app.lib.plugins.plugin_tools import escape_html
 
-        total = len(results["skipped"]) + len(results["updated_fs"]) + len(results["updated_collection"]) + len(results["errors"])
-
         skipped_same_timestamp = [s for s in results['skipped'] if s['reason'] == 'same_timestamp']
         skipped_collection_only = [s for s in results['skipped'] if s['reason'] == 'only_in_collection']
         skipped_filesystem_only = [s for s in results['skipped'] if s['reason'] == 'only_in_filesystem']
 
-        html_parts = [
-            "<!DOCTYPE html><html><head>",
-            "<meta charset='utf-8'>",
-            "<title>Local Sync Preview</title>",
-            "<style>",
-            "body { font-family: sans-serif; padding: 20px; max-width: 1000px; margin: 0 auto; }",
-            "h2 { color: #333; border-bottom: 2px solid #ddd; padding-bottom: 10px; }",
-            "h3 { color: #555; margin-top: 20px; }",
-            ".preview-notice { background: #fff3cd; border: 1px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 4px; }",
-            ".preview-notice strong { color: #856404; }",
-            ".stats { background: #f8f9fa; padding: 15px; border-radius: 4px; margin: 20px 0; }",
-            ".stats ul { list-style: none; padding: 0; }",
-            ".stats li { padding: 5px 0; }",
-            "ul { line-height: 1.6; }",
-            ".timestamp { color: #666; font-size: 0.9em; }",
-            "</style>",
-            "</head><body>",
-            f"<h2>Local Sync Preview - {escape_html(collection)}</h2>"
-        ]
+        title = f"Local Sync Preview - {collection}"
+        html_parts = [i18n_text("h2", "report.preview_title", title, collection=collection)]
 
         if is_preview:
-            html_parts.append(
-                "<div class='preview-notice'>"
-                "<strong>Preview Mode</strong> - No changes will be applied. "
-                "Click the <strong>Execute</strong> button to apply these changes."
-                "</div>"
-            )
+            html_parts.append(i18n_text("div", "report.preview_notice", "Preview mode: no changes will be applied. Click Execute to apply these changes.", ' class="preview-notice"'))
 
-        html_parts.append(
-            "<div class='stats'>"
-            f"<p><strong>Total documents processed:</strong> {total}</p>"
-            "<ul>"
-            f"<li><strong>Skipped (same timestamp):</strong> {len(skipped_same_timestamp)}</li>"
-            f"<li><strong>Skipped (only in collection):</strong> {len(skipped_collection_only)}</li>"
-            f"<li><strong>Skipped (only in filesystem):</strong> {len(skipped_filesystem_only)}</li>"
-            f"<li><strong>Will update filesystem:</strong> {len(results['updated_fs'])}</li>"
-            f"<li><strong>Will update collection:</strong> {len(results['updated_collection'])}</li>"
-            f"<li><strong>Errors:</strong> {len(results['errors'])}</li>"
-            "</ul>"
-            "</div>"
-        )
+        html_parts.append(self._stats_html(results, is_preview=True))
 
         # Show details for filesystem updates
         if results["updated_fs"]:
-            html_parts.append("<h3>Filesystem Updates</h3><ul>")
+            html_parts.append(i18n_text("h3", "report.sections.updated_fs", "Filesystem Updates") + "<ul>")
             for item in results["updated_fs"]:
                 html_parts.append(
                     f"<li><strong>{escape_html(item['fileref'])}</strong> - {escape_html(item['path'])}<br>"
-                    f"<span class='timestamp'>Collection: {escape_html(item['col_timestamp'])} → Filesystem: {escape_html(item['fs_timestamp'])}</span></li>"
+                    + i18n_text("span", "report.timestamps.to_filesystem", f"Collection: {item['col_timestamp']} → Filesystem: {item['fs_timestamp']}", ' class="timestamp"', collection=str(item['col_timestamp']), filesystem=str(item['fs_timestamp']))
+                    + "</li>"
                 )
             html_parts.append("</ul>")
 
         # Show details for collection updates
         if results["updated_collection"]:
-            html_parts.append("<h3>Collection Updates</h3><ul>")
+            html_parts.append(i18n_text("h3", "report.sections.updated_collection", "Collection Updates") + "<ul>")
             for item in results["updated_collection"]:
                 # Handle different update types
                 if item.get("source") == "filesystem":
                     # Import from filesystem (no collection timestamp)
-                    html_parts.append(
-                        f"<li><strong>{escape_html(item['fileref'])}</strong> - {escape_html(item['stable_id'])}<br>"
-                        f"<span class='timestamp'>Imported from filesystem: {escape_html(str(item['fs_timestamp']))}</span></li>"
-                    )
+                    timestamps = i18n_text("span", "report.timestamps.imported", f"Imported from filesystem: {item['fs_timestamp']}", ' class="timestamp"', filesystem=str(item['fs_timestamp']))
                 else:
                     # Update existing document (has both timestamps)
-                    html_parts.append(
-                        f"<li><strong>{escape_html(item['fileref'])}</strong> - {escape_html(item['stable_id'])}<br>"
-                        f"<span class='timestamp'>Filesystem: {escape_html(str(item.get('fs_timestamp', 'unknown')))} → Collection: {escape_html(str(item.get('col_timestamp', 'unknown')))}</span></li>"
-                    )
+                    fs_timestamp = str(item.get('fs_timestamp', 'unknown'))
+                    col_timestamp = str(item.get('col_timestamp', 'unknown'))
+                    timestamps = i18n_text("span", "report.timestamps.to_collection", f"Filesystem: {fs_timestamp} → Collection: {col_timestamp}", ' class="timestamp"', filesystem=fs_timestamp, collection=col_timestamp)
+                html_parts.append(f"<li><strong>{escape_html(item['fileref'])}</strong> - {escape_html(item['stable_id'])}<br>{timestamps}</li>")
             html_parts.append("</ul>")
 
-        # Show details for skipped same timestamp
-        if skipped_same_timestamp:
-            html_parts.append("<h3>Skipped (Same Timestamp)</h3><ul>")
-            for item in skipped_same_timestamp:
-                html_parts.append(f"<li>{escape_html(item['fileref'])}</li>")
-            html_parts.append("</ul>")
+        # Show details for skipped documents
+        for key, english, items in (
+            ("skipped_same_timestamp", "Skipped (Same Timestamp)", skipped_same_timestamp),
+            ("skipped_collection_only", "Skipped (Only in Collection)", skipped_collection_only),
+            ("skipped_filesystem_only", "Skipped (Only in Filesystem)", skipped_filesystem_only),
+        ):
+            if items:
+                html_parts.append(i18n_text("h3", f"report.sections.{key}", english) + "<ul>")
+                for item in items:
+                    html_parts.append(f"<li>{escape_html(item['fileref'])}</li>")
+                html_parts.append("</ul>")
 
-        # Show details for skipped (only in collection)
-        if skipped_collection_only:
-            html_parts.append("<h3>Skipped (Only in Collection)</h3><ul>")
-            for item in skipped_collection_only:
-                html_parts.append(f"<li>{escape_html(item['fileref'])}</li>")
-            html_parts.append("</ul>")
-
-        # Show details for skipped (only in filesystem)
-        if skipped_filesystem_only:
-            html_parts.append("<h3>Skipped (Only in Filesystem)</h3><ul>")
-            for item in skipped_filesystem_only:
-                html_parts.append(f"<li>{escape_html(item['fileref'])}</li>")
-            html_parts.append("</ul>")
-
-        # Show errors
-        if results["errors"]:
-            html_parts.append("<h3>Errors</h3><ul>")
-            for item in results["errors"]:
-                html_parts.append(f"<li>{escape_html(item.get('fileref', 'unknown'))}: {escape_html(item['error'])}</li>")
-            html_parts.append("</ul>")
-
-        html_parts.append("</body></html>")
-
-        return "".join(html_parts)
+        html_parts.append(self._errors_html(results))
+        return report_page(title, "".join(html_parts))
 
     def _generate_summary_report_html(self, results: dict, is_preview: bool) -> str:
         """Generate summary HTML report for execute mode (statistics only)."""
+        title = "Local Sync Complete"
+        html_parts = [
+            i18n_text("h2", "report.complete_title", title),
+            i18n_text("div", "report.complete_notice", "Synchronization completed successfully.", ' class="success-notice"'),
+            self._stats_html(results, is_preview=False),
+            self._errors_html(results),
+        ]
+        return report_page(title, "".join(html_parts))
+
+    def _stats_html(self, results: dict, is_preview: bool) -> str:
+        """The numbers of the documents per outcome."""
+        total = len(results["skipped"]) + len(results["updated_fs"]) + len(results["updated_collection"]) + len(results["errors"])
+        reasons = [s['reason'] for s in results['skipped']]
+        stats = [
+            ("skipped_same_timestamp", "Skipped (same timestamp):", reasons.count('same_timestamp')),
+            ("skipped_collection_only", "Skipped (only in collection):", reasons.count('only_in_collection')),
+            ("skipped_filesystem_only", "Skipped (only in filesystem):", reasons.count('only_in_filesystem')),
+            ("will_update_fs", "Will update filesystem:", len(results['updated_fs'])) if is_preview else ("updated_fs", "Updated filesystem:", len(results['updated_fs'])),
+            ("will_update_collection", "Will update collection:", len(results['updated_collection'])) if is_preview else ("updated_collection", "Updated collection:", len(results['updated_collection'])),
+            ("errors", "Errors:", len(results['errors'])),
+        ]
+        items = "".join(f"<li>{i18n_text('strong', f'report.stats.{key}', english)} {count}</li>" for key, english, count in stats)
+        return (
+            "<div class='stats'>"
+            f"<p>{i18n_text('strong', 'report.stats.total', 'Total documents processed:')} {total}</p>"
+            f"<ul>{items}</ul>"
+            "</div>"
+        )
+
+    def _errors_html(self, results: dict) -> str:
+        """The list of the documents that could not be synchronized, with the error."""
         from fastapi_app.lib.plugins.plugin_tools import escape_html
 
-        total = len(results["skipped"]) + len(results["updated_fs"]) + len(results["updated_collection"]) + len(results["errors"])
-
-        skipped_same_timestamp = [s for s in results['skipped'] if s['reason'] == 'same_timestamp']
-        skipped_collection_only = [s for s in results['skipped'] if s['reason'] == 'only_in_collection']
-        skipped_filesystem_only = [s for s in results['skipped'] if s['reason'] == 'only_in_filesystem']
-
-        html_parts = [
-            "<!DOCTYPE html><html><head>",
-            "<meta charset='utf-8'>",
-            "<title>Local Sync Complete</title>",
-            "<style>",
-            "body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }",
-            "h2 { color: #333; border-bottom: 2px solid #ddd; padding-bottom: 10px; }",
-            ".success-notice { background: #d4edda; border: 1px solid #28a745; padding: 15px; margin: 20px 0; border-radius: 4px; color: #155724; }",
-            ".stats { background: #f8f9fa; padding: 15px; border-radius: 4px; margin: 20px 0; }",
-            ".stats ul { list-style: none; padding: 0; }",
-            ".stats li { padding: 5px 0; }",
-            "</style>",
-            "</head><body>",
-            "<h2>Local Sync Complete</h2>",
-            "<div class='success-notice'>",
-            "Synchronization completed successfully.",
-            "</div>",
-            "<div class='stats'>",
-            f"<p><strong>Total documents processed:</strong> {total}</p>",
-            "<ul>",
-            f"<li><strong>Skipped (same timestamp):</strong> {len(skipped_same_timestamp)}</li>",
-            f"<li><strong>Skipped (only in collection):</strong> {len(skipped_collection_only)}</li>",
-            f"<li><strong>Skipped (only in filesystem):</strong> {len(skipped_filesystem_only)}</li>",
-            f"<li><strong>Updated filesystem:</strong> {len(results['updated_fs'])}</li>",
-            f"<li><strong>Updated collection:</strong> {len(results['updated_collection'])}</li>",
-            f"<li><strong>Errors:</strong> {len(results['errors'])}</li>",
-            "</ul>",
-            "</div>"
-        ]
-
-        # Show errors if any
-        if results["errors"]:
-            html_parts.append("<h3>Errors</h3><ul>")
-            for item in results["errors"]:
-                html_parts.append(f"<li>{escape_html(item.get('fileref', 'unknown'))}: {escape_html(item['error'])}</li>")
-            html_parts.append("</ul>")
-
-        html_parts.append("</body></html>")
-
-        return "".join(html_parts)
+        if not results["errors"]:
+            return ""
+        items = "".join(f"<li>{escape_html(item.get('fileref', 'unknown'))}: {escape_html(item['error'])}</li>" for item in results["errors"])
+        return i18n_text("h3", "report.sections.errors", "Errors") + f"<ul>{items}</ul>"

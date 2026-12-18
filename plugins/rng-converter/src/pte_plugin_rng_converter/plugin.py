@@ -55,7 +55,7 @@ class RngConverterPlugin(Plugin):
             params: Parameters including 'xml' (file ID) and 'variant'
 
         Returns:
-            HTML with download link
+            URL of the description page and the export URL of the schema
         """
         xml_file_id = params.get("xml")
         if not xml_file_id:
@@ -69,20 +69,9 @@ class RngConverterPlugin(Plugin):
         # Build export URL for the built-in export button
         export_url = f"/api/plugins/rng-converter/download?file_id={xml_file_id}&variant={variant}"
 
-        # Simple HTML description - the export button is provided by the framework
-        html = f"""
-        <div style="padding: 20px; font-family: system-ui, -apple-system, sans-serif;">
-            <h3 style="margin-top: 0;">RelaxNG Schema Generator</h3>
-            <p>A RelaxNG schema will be generated from the structure of the current TEI document.</p>
-            <p style="margin-top: 15px;">Click the <strong>Export</strong> button below to download the schema.</p>
-            <p style="font-size: 0.9em; color: #666; margin-top: 20px;">
-                The schema can be used to validate other TEI documents with similar structure.
-            </p>
-        </div>
-        """
-
+        # Page with a description (static/info.html) - the export button is provided by the framework
         return {
-            "html": html,
+            "outputUrl": "/api/plugins/rng-converter/info",
             "exportUrl": export_url,
             "xml": xml_file_id,
             "variant": variant,

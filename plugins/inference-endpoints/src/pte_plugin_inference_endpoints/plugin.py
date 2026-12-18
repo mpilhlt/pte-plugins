@@ -77,7 +77,7 @@ class InferenceEndpointsPlugin(Plugin):
     def metadata(self) -> dict[str, Any]:
         """Return plugin metadata."""
         return {
-            "id": PLUGIN_ID,
+            "id": "inference-endpoints",  # literal: the i18n check reads the namespace from it
             "name": "Inference Endpoints",
             "description": "Registers OpenAI-compatible inference endpoints (e.g. Ollama) as LLM providers",
             "category": "inference",

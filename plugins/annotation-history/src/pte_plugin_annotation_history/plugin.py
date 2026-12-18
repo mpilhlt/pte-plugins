@@ -5,6 +5,7 @@ This plugin provides a detailed view of annotation history for PDF documents,
 showing all TEI versions with their complete revision history in a nested table.
 """
 
+import json
 import logging
 from datetime import datetime
 from typing import Any, Callable
@@ -12,6 +13,46 @@ from typing import Any, Callable
 from fastapi_app.plugin_api import Plugin, PluginContext
 
 logger = logging.getLogger(__name__)
+
+# Lifecycle statuses whose names the page translates; other values are shown as they are
+KNOWN_STATUSES = {"extraction", "unfinished", "draft", "checked", "in-review", "approved", "candidate", "published"}
+
+
+def i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str) -> str:
+    """
+    An element with a message of the plugin's catalog: the English text, which the page translates
+    (`data-i18n`, with `data-i18n-params` for the placeholders, see static/view.html).
+
+    Args:
+        tag: Element name
+        key: Key in the catalog, without the namespace
+        english: English text, shown until the page is translated
+        attrs: Further attributes of the element, already escaped
+        **params: Values of the placeholders
+
+    Returns:
+        The element as HTML
+    """
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    params_attr = f" data-i18n-params='{escape_html(json.dumps(params))}'" if params else ""
+    return f'<{tag}{attrs} data-i18n="plugin.annotation-history:{key}"{params_attr}>{escape_html(english)}</{tag}>'
+
+
+def status_html(status: str) -> str:
+    """The status of a change, translated if it is a lifecycle status."""
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    return i18n_text("span", f"status.{status}", status) if status in KNOWN_STATUSES else escape_html(status)
+
+
+def date_html(date: str, date_raw: str) -> str:
+    """A date, which the page formats in its locale (`<time>`); `date` is shown until then."""
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    if not date_raw:
+        return escape_html(date)
+    return f'<time datetime="{escape_html(date_raw)}">{escape_html(date)}</time>'
 
 
 class AnnotationHistoryPlugin(Plugin):
@@ -229,7 +270,7 @@ class AnnotationHistoryPlugin(Plugin):
             HTML table as string
         """
         if not documents:
-            return "<p>No annotation versions found.</p>"
+            return i18n_text("p", "empty", "No annotation versions found.")
 
         # Calculate colspan for nested table
         colspan = 6  # expand, title, gold, last change, annotator, status, date
@@ -238,8 +279,8 @@ class AnnotationHistoryPlugin(Plugin):
 
         html_parts = [
             '<div style="margin-bottom: 1rem;">',
-            '<button onclick="expandAll()" style="margin-right: 0.5rem; padding: 0.5rem 1rem; cursor: pointer;">Expand All</button>',
-            '<button onclick="collapseAll()" style="padding: 0.5rem 1rem; cursor: pointer;">Collapse All</button>',
+            '<button onclick="expandAll()" style="margin-right: 0.5rem; padding: 0.5rem 1rem; cursor: pointer;" data-i18n="plugin.annotation-history:expand_all">Expand All</button>',
+            '<button onclick="collapseAll()" style="padding: 0.5rem 1rem; cursor: pointer;" data-i18n="plugin.annotation-history:collapse_all">Collapse All</button>',
             "</div>",
             '<table style="width: 100%; border-collapse: collapse; font-size: 0.9em;">',
             "<thead>",
@@ -249,21 +290,21 @@ class AnnotationHistoryPlugin(Plugin):
 
         # Header columns
         header_cells = [
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: left;">Title</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: center; width: 50px;">Gold</th>',
+            '<th style="border: 1px solid #ddd; padding: 8px; text-align: left;" data-i18n="plugin.annotation-history:columns.title">Title</th>',
+            '<th style="border: 1px solid #ddd; padding: 8px; text-align: center; width: 50px;" data-i18n="plugin.annotation-history:columns.gold">Gold</th>',
         ]
 
         if show_variant_column:
             header_cells.append(
-                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 100px;">Variant</th>'
+                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 100px;" data-i18n="plugin.annotation-history:columns.variant">Variant</th>'
             )
 
         header_cells.extend(
             [
-                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left;">Last Change</th>',
-                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 120px;">Annotator</th>',
-                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 100px;">Status</th>',
-                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 140px;">Date</th>',
+                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left;" data-i18n="plugin.annotation-history:columns.last_change">Last Change</th>',
+                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 120px;" data-i18n="plugin.annotation-history:columns.annotator">Annotator</th>',
+                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 100px;" data-i18n="plugin.annotation-history:columns.status">Status</th>',
+                '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; width: 140px;" data-i18n="plugin.annotation-history:columns.date">Date</th>',
             ]
         )
 
@@ -359,8 +400,8 @@ function collapseAll() {
             [
                 f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(last["desc"])}</td>',
                 f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(last["annotator"])}</td>',
-                f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(last["status"])}</td>',
-                f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(last["date"])}</td>',
+                f'<td style="border: 1px solid #ddd; padding: 8px;">{status_html(last["status"])}</td>',
+                f'<td style="border: 1px solid #ddd; padding: 8px;">{date_html(last["date"], last["date_raw"])}</td>',
             ]
         )
 
@@ -396,10 +437,10 @@ function collapseAll() {
 
         # Add nested table header cells aligned with parent columns
         parts.extend([
-            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9;"><strong style="padding: 8px; display: block;">Change</strong></td>',
-            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9; width: 120px;"><strong style="padding: 8px; display: block;">Annotator</strong></td>',
-            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9; width: 100px;"><strong style="padding: 8px; display: block;">Status</strong></td>',
-            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9; width: 140px;"><strong style="padding: 8px; display: block;">Date</strong></td>',
+            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9;"><strong style="padding: 8px; display: block;" data-i18n="plugin.annotation-history:columns.change">Change</strong></td>',
+            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9; width: 120px;"><strong style="padding: 8px; display: block;" data-i18n="plugin.annotation-history:columns.annotator">Annotator</strong></td>',
+            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9; width: 100px;"><strong style="padding: 8px; display: block;" data-i18n="plugin.annotation-history:columns.status">Status</strong></td>',
+            '<td style="border: 1px solid #ddd; padding: 0; background-color: #e9e9e9; width: 140px;"><strong style="padding: 8px; display: block;" data-i18n="plugin.annotation-history:columns.date">Date</strong></td>',
             '</tr>',
         ])
 
@@ -418,8 +459,8 @@ function collapseAll() {
             parts.extend([
                 f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(revision["desc"])}</td>',
                 f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(revision["annotator"])}</td>',
-                f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(revision["status"])}</td>',
-                f'<td style="border: 1px solid #ddd; padding: 8px;">{self._escape_html(revision["date"])}</td>',
+                f'<td style="border: 1px solid #ddd; padding: 8px;">{status_html(revision["status"])}</td>',
+                f'<td style="border: 1px solid #ddd; padding: 8px;">{date_html(revision["date"], revision["date_raw"])}</td>',
                 '</tr>',
             ])
 

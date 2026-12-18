@@ -38,7 +38,7 @@ class TestRngConverterPlugin(unittest.TestCase):
         }
         result = asyncio.run(self.plugin.convert_to_rng(self.mock_context, params))
 
-        self.assertIn("html", result)
+        self.assertEqual(result["outputUrl"], "/api/plugins/rng-converter/info")
         self.assertIn("exportUrl", result)
         self.assertIn("/api/plugins/rng-converter/download", result["exportUrl"])
         self.assertEqual(result["xml"], "test-file-id")

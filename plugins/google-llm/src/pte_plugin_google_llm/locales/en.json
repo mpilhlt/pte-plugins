@@ -1,0 +1,6 @@
+{
+  "metadata": {
+    "name": "Google Gemini",
+    "description": "Registers Google's Gemini API as an LLM inference provider"
+  }
+}

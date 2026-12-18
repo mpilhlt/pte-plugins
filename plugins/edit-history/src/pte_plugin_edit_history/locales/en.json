@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "name": "Edit History",
+    "description": "View recent activity in the current collection"
+  },
+  "endpoints": {
+    "show_history": {
+      "label": "Edit history",
+      "description": "Display recent changes in current collection"
+    },
+    "show_all": {
+      "label": "Edit history of all projects",
+      "description": "Display all changes in the projects you can access"
+    }
+  },
+  "dashboard": {
+    "title": "Recent edits",
+    "see_all": "See all",
+    "change": "Change"
+  },
+  "page": {
+    "title": "Edit history - {{collection}}",
+    "title_variant": "Edit history - {{collection}} ({{variant}})",
+    "title_all": "Edit history - All projects"
+  },
+  "columns": {
+    "date": "Change Date",
+    "doc_id": "Document ID",
+    "label": "Annotation Label",
+    "description": "Change Description",
+    "who": "Who",
+    "status": "Status"
+  },
+  "no_description": "No description",
+  "status": {
+    "extraction": "Extraction",
+    "unfinished": "Unfinished",
+    "draft": "Draft",
+    "checked": "Checked",
+    "in-review": "In review",
+    "approved": "Approved",
+    "candidate": "Candidate",
+    "published": "Published"
+  },
+  "table": {
+    "search": "Search:",
+    "length_menu": "Show _MENU_ entries",
+    "info": "Showing _START_ to _END_ of _TOTAL_ entries",
+    "info_empty": "Showing 0 to 0 of 0 entries",
+    "info_filtered": "(filtered from _MAX_ total entries)",
+    "empty": "No changes",
+    "zero_records": "No matching changes found"
+  },
+  "errors": {
+    "access_denied": "Access denied to collection {{collection}}"
+  }
+}

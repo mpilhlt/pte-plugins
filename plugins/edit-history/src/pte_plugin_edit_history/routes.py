@@ -4,7 +4,9 @@ Custom routes for Edit History plugin.
 
 import csv
 import io
+import json
 import logging
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -19,12 +21,56 @@ from fastapi_app.lib.core.dependencies import (
     get_file_storage,
     require_authenticated_user,
 )
+from fastapi_app.lib.i18n.messages import user_error
 from fastapi_app.lib.models import FileMetadata
 from fastapi_app.plugin_api import FileRepository, FileStorage
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins/edit-history", tags=["edit-history"])
+
+# Lifecycle statuses whose names the page translates; other values are shown as they are
+KNOWN_STATUSES = {"extraction", "unfinished", "draft", "checked", "in-review", "approved", "candidate", "published"}
+
+
+def _i18n_text(tag: str, key: str, english: str, **params: str) -> str:
+    """An element with a message of the plugin's catalog: the English text, translated by the page (`data-i18n`, with `data-i18n-params`)."""
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    params_attr = f" data-i18n-params='{escape_html(json.dumps(params))}'" if params else ""
+    return f'<{tag} data-i18n="plugin.edit-history:{key}"{params_attr}>{escape_html(english)}</{tag}>'
+
+
+def _history_rows(entries: list[dict[str, Any]]) -> list[str]:
+    """Table rows of the history page; dates and statuses are rendered in the page's locale."""
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    rows = []
+    for entry in entries:
+        iso = entry["timestamp"].isoformat()
+        doc_link = f'<a href="#" class="doc-link" onclick="sandbox.openDocument(\'{escape_html(entry["stable_id"])}\'); return false;">{escape_html(entry["doc_label"])}</a>'
+        description = escape_html(entry["description"]) if entry["description"] else _i18n_text("span", "no_description", "No description")
+        status = entry.get("status", "")
+        status_html = _i18n_text("span", f"status.{status}", status) if status in KNOWN_STATUSES else escape_html(status)
+        rows.append(
+            "<tr>"
+            f'<td class="date" data-order="{escape_html(iso)}"><time datetime="{escape_html(iso)}">{escape_html(entry["date_str"])}</time></td>'
+            f"<td>{escape_html(entry['doc_id'])}</td>"
+            f"<td>{doc_link}</td>"
+            f"<td>{description}</td>"
+            f"<td>{escape_html(entry['who'])}</td>"
+            f"<td>{status_html}</td>"
+            "</tr>"
+        )
+    return rows
+
+
+def _history_page(heading: str, title: str, entries: list[dict[str, Any]]) -> str:
+    """The history page (static/history.html) with the heading element and the rows of the entries."""
+    from fastapi_app.lib.plugins.plugin_tools import escape_html, load_plugin_html
+
+    values = {"TITLE": escape_html(title), "HEADING": heading, "ROWS": "\n".join(_history_rows(entries))}
+    return re.sub(r"__(TITLE|HEADING|ROWS)__", lambda match: values[match.group(1)], load_plugin_html(__file__, "history.html"))
 
 
 @router.get("/view", response_class=HTMLResponse)
@@ -46,14 +92,13 @@ async def view_history(
     """
     from fastapi_app.config import get_settings
     from fastapi_app.lib.repository.file_repository import FileRepository
-    from fastapi_app.lib.plugins.plugin_tools import generate_datatable_page, escape_html
 
     settings = get_settings()
 
     # Check collection access
     from fastapi_app.lib.permissions.user_utils import user_has_collection_access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.edit-history:errors.access_denied", collection=collection)
 
     try:
         db = get_db()
@@ -91,41 +136,19 @@ async def view_history(
         # Sort by date descending
         history_entries.sort(key=lambda x: x["timestamp"], reverse=True)
 
-        # Prepare table data
-        headers = ["Change Date", "Document ID", "Annotation Label", "Change Description", "Who", "Status"]
-        rows = []
-        for entry in history_entries:
-            # Make annotation label clickable
-            doc_link = f'<a href="#" onclick="sandbox.openDocument(\'{entry["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{escape_html(entry["doc_label"])}</a>'
-
-            rows.append([
-                escape_html(entry["date_str"]),
-                escape_html(entry["doc_id"]),
-                doc_link,
-                escape_html(entry["description"]),
-                escape_html(entry["who"]),
-                escape_html(entry.get("status", ""))
-            ])
-
         # Generate HTML page
-        title = f"Edit History - {collection}"
         if variant and variant != "all":
-            title += f" ({variant})"
-
-        html = generate_datatable_page(
-            title=title,
-            headers=headers,
-            rows=rows,
-            table_id="editHistoryTable",
-            page_length=25,
-            default_sort_col=0,
-            default_sort_dir="desc",
-            enable_sandbox_client=True,
-            custom_css="table { font-size: 0.9em; }"
-        )
+            title = f"Edit history - {collection} ({variant})"
+            heading = _i18n_text("h1", "page.title_variant", title, collection=collection, variant=variant)
+        else:
+            title = f"Edit history - {collection}"
+            heading = _i18n_text("h1", "page.title", title, collection=collection)
+        html = _history_page(heading, title, history_entries)
 
         return HTMLResponse(content=html)
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to generate edit history view: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -156,7 +179,7 @@ async def export_csv(
 
     # Check collection access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.edit-history:errors.access_denied", collection=collection)
 
     try:
         db = get_db()
@@ -210,7 +233,7 @@ async def export_csv(
                     entry["date_str"],
                     entry["doc_id"],
                     entry["doc_label"],
-                    entry["description"],
+                    entry["description"] or "No description",
                     entry.get("who_id", ""),
                     entry["who"],
                     entry.get("status", ""),
@@ -282,33 +305,12 @@ async def view_all_history(
 ) -> HTMLResponse:
     """HTML page with all changes in the non-archived projects the user can access, newest first."""
     from fastapi_app.config import get_settings
-    from fastapi_app.lib.plugins.plugin_tools import escape_html, generate_datatable_page
 
     settings = get_settings()
 
     entries = _history_entries(_accessible_tei_files(user, file_repo, settings.db_dir), file_storage)
-    rows = [
-        [
-            escape_html(entry["date_str"]),
-            escape_html(entry["doc_id"]),
-            f'<a href="#" onclick="sandbox.openDocument(\'{entry["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{escape_html(entry["doc_label"])}</a>',
-            escape_html(entry["description"]),
-            escape_html(entry["who"]),
-            escape_html(entry.get("status", "")),
-        ]
-        for entry in entries
-    ]
-    html = generate_datatable_page(
-        title="Edit History - All Projects",
-        headers=["Change Date", "Document ID", "Annotation Label", "Change Description", "Who", "Status"],
-        rows=rows,
-        table_id="editHistoryTable",
-        page_length=25,
-        default_sort_col=0,
-        default_sort_dir="desc",
-        enable_sandbox_client=True,
-        custom_css="table { font-size: 0.9em; }",
-    )
+    title = "Edit history - All projects"
+    html = _history_page(_i18n_text("h1", "page.title_all", title), title, entries)
     return HTMLResponse(content=html)
 
 
@@ -398,7 +400,7 @@ def _extract_revision_info(xml_content: str, file_metadata) -> list[dict]:
             elif change.text:
                 description = change.text.strip()
             else:
-                description = "No description"
+                description = ""
 
             # Parse timestamp
             try:

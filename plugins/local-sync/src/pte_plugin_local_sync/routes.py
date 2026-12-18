@@ -11,11 +11,18 @@ from fastapi.responses import HTMLResponse
 
 from fastapi_app.lib.core.dependencies import get_sse_service
 from fastapi_app.lib.core.sessions import SessionManager
+from fastapi_app.lib.i18n.messages import user_error
 from fastapi_app.plugin_api import get_session_manager, require_authenticated_user
+from pte_plugin_local_sync.plugin import i18n_text, report_page
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins/local-sync", tags=["local-sync"])
+
+
+def _error_page(content: str) -> HTMLResponse:
+    """A report page with an error message."""
+    return HTMLResponse(content=report_page("Local Sync", content))
 
 
 @router.get("/preview", response_class=HTMLResponse)
@@ -43,7 +50,7 @@ async def preview_sync(
 
     # Check collection access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.local-sync:errors.access_denied", collection=collection)
 
     try:
         # Get configuration
@@ -52,11 +59,11 @@ async def preview_sync(
         backup_enabled = config.get("plugin.local-sync.backup", default=True)
 
         if not repo_path:
-            return HTMLResponse(content="<p>Error: Repository path not configured</p>")
+            return _error_page(i18n_text("p", "errors.no_repo_path", "Error: Repository path not configured"))
 
         repo_path_obj = Path(repo_path)
         if not repo_path_obj.exists():
-            return HTMLResponse(content=f"<p>Error: Repository path does not exist: {repo_path}</p>")
+            return _error_page(i18n_text("p", "errors.repo_path_missing", f"Error: Repository path does not exist: {repo_path}", path=str(repo_path)))
 
         # Run sync in dry-run mode
         from pte_plugin_local_sync.plugin import LocalSyncPlugin
@@ -111,7 +118,7 @@ async def execute_sync(
 
     # Check collection access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.local-sync:errors.access_denied", collection=collection)
 
     try:
         # Get configuration
@@ -120,11 +127,11 @@ async def execute_sync(
         backup_enabled = config.get("plugin.local-sync.backup", default=True)
 
         if not repo_path:
-            return HTMLResponse(content="<p>Error: Repository path not configured</p>")
+            return _error_page(i18n_text("p", "errors.no_repo_path", "Error: Repository path not configured"))
 
         repo_path_obj = Path(repo_path)
         if not repo_path_obj.exists():
-            return HTMLResponse(content=f"<p>Error: Repository path does not exist: {repo_path}</p>")
+            return _error_page(i18n_text("p", "errors.repo_path_missing", f"Error: Repository path does not exist: {repo_path}", path=str(repo_path)))
 
         # Run sync in execute mode
         from pte_plugin_local_sync.plugin import LocalSyncPlugin
