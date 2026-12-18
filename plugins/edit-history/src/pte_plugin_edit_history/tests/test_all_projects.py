@@ -47,7 +47,7 @@ class TestAllProjectsHistory(unittest.TestCase):
         storage = mock.MagicMock()
         storage.read_file.side_effect = lambda file_id, file_type: self.contents.get(file_id)
         patchers = [
-            mock.patch("fastapi_app.config.get_settings", return_value=mock.MagicMock(db_dir=self.files.settings.db_dir, session_timeout=3600)),
+            mock.patch("fastapi_app.config.get_settings", return_value=mock.MagicMock(db_dir=self.files.settings.db_dir, data_root=self.files.settings.data_root, session_timeout=3600)),
             mock.patch("fastapi_app.lib.utils.project_utils.get_projects_with_details", return_value=PROJECTS),
         ]
         for patcher in patchers:
