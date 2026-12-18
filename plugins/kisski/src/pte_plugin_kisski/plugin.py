@@ -98,6 +98,7 @@ class KisskiPlugin(Plugin):
                 "KISSKI Academic Cloud",
                 "Used for KISSKI models in the inference model picker.",
                 "https://saia.gwdg.de/dashboard",
+                i18n_prefix="plugin.kisski:secret",
             )
             LLMProviderRegistry.get_instance().register(
                 KisskiLLMProvider(

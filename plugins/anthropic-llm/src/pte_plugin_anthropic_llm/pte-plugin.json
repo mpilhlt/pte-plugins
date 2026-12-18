@@ -3,7 +3,7 @@
   "readme": "https://github.com/mpilhlt/pte-plugins/tree/main/plugins/anthropic-llm#readme",
   "engines": {
     "pte": ">=0.89.0",
-    "pte-plugin-api": "^1.24"
+    "pte-plugin-api": "^1.25"
   },
   "manual": [
     {

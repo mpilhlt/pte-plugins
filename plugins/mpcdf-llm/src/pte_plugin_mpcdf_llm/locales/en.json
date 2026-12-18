@@ -198,5 +198,19 @@
     "import_not_export": "The file is not an MPCDF LLM preset export",
     "import_no_name": "Preset {{index}} has no name",
     "import_duplicate": "The preset name \"{{name}}\" occurs more than once"
+  },
+  "secret": {
+    "label": "Hugging Face read token",
+    "description": "Read access token of your Hugging Face account. Needed to start MPCDF endpoints that serve gated models."
+  },
+  "manual": {
+    "mpcdf-endpoints": {
+      "title": "Running a model on the MPCDF LLM service",
+      "description": "Start a language model on the MPCDF GPU clusters with your own MPCDF account and use it in the editor."
+    },
+    "mpcdf-presets": {
+      "title": "Setting up MPCDF presets",
+      "description": "The models and hardware users can start on the MPCDF LLM service, and the endpoints of all users."
+    }
   }
 }

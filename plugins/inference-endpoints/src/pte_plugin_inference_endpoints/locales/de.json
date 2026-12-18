@@ -125,5 +125,11 @@
     "key_required": "Geben Sie den API-Schlüssel ein oder wählen Sie einen anderen Schlüsselmodus",
     "store_key": "Der API-Schlüssel konnte nicht gespeichert werden: {{error}}",
     "not_found": "Kein Inferenz-Endpunkt „{{id}}“"
+  },
+  "manual": {
+    "inference-endpoints": {
+      "title": "Inferenz-Endpunkte hinzufügen",
+      "description": "Bieten Sie die Modelle von Ollama, vLLM und anderen OpenAI-kompatiblen Servern im Editor an."
+    }
   }
 }
