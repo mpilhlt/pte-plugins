@@ -21,6 +21,7 @@ from pathlib import Path
 
 from lxml import etree
 
+from fastapi_app.lib.i18n.messages import ParamValue, user_message
 from fastapi_app.lib.models import FileCreate, FileMetadata, FileUpdate
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.storage.file_storage import FileStorage
@@ -60,6 +61,10 @@ class ImportDocument:
     raw: dict[str, Path] = field(default_factory=dict)  # variant id -> feature file
 
 
+# The JSON response of the import route (ImportReport.to_dict())
+ImportReportDict = dict[str, int | list[dict[str, str]] | list[str] | list[dict[str, object]]]
+
+
 @dataclass
 class ImportReport:
     """What the import did, for the upload form."""
@@ -68,14 +73,31 @@ class ImportReport:
     files_imported: int = 0
     skipped: list[dict[str, str]] = field(default_factory=list)  # {"name", "reason"}
     warnings: list[str] = field(default_factory=list)
+    # The reasons of `skipped` and the `warnings` as messages for the browser to translate ({code, params, message})
+    skipped_details: list[dict[str, object]] = field(default_factory=list)
+    warning_details: list[dict[str, object]] = field(default_factory=list)
 
-    def to_dict(self) -> dict[str, int | list[dict[str, str]] | list[str]]:
+    def skip(self, name: str, code: str, **params: ParamValue) -> None:
+        """Report a skipped document; `code`: the reason, a key of the plugin's catalog."""
+        reason = user_message(f"plugin.grobid:import.skipped.{code}", params)
+        self.skipped.append({"name": name, "reason": reason.message})
+        self.skipped_details.append({"name": name, "reason": reason.model_dump()})
+
+    def warn(self, code: str, **params: ParamValue) -> None:
+        """Report a warning; `code`: a key of the plugin's catalog."""
+        warning = user_message(f"plugin.grobid:import.warnings.{code}", params)
+        self.warnings.append(warning.message)
+        self.warning_details.append(warning.model_dump())
+
+    def to_dict(self) -> ImportReportDict:
         """JSON response of the import route."""
         return {
             "documents": self.documents,
             "files_imported": self.files_imported,
             "skipped": self.skipped,
             "warnings": self.warnings,
+            "skipped_details": self.skipped_details,
+            "warning_details": self.warning_details,
         }
 
 
@@ -179,7 +201,7 @@ def _insert_page_breaks(xml: str, doc_id: str, report: ImportReport) -> str:
         result = None
         logger.warning(f"Page breaks not inserted into {doc_id}: {e}")
     if result is None:
-        report.warnings.append(f"{doc_id}: no page breaks inserted, the feature file does not match the document's lines")
+        report.warn("no_page_breaks", doc_id=doc_id)
         return xml
     return result[0]
 
@@ -208,23 +230,20 @@ class TrainingDataImporter:
         """Import all documents found under root."""
         documents, unrecognized = find_documents(root)
         if unrecognized:
-            self.report.warnings.append(f"Ignored {len(unrecognized)} files of no known variant: {', '.join(unrecognized[:5])}")
+            self.report.warn("unrecognized", count=len(unrecognized), files=", ".join(unrecognized[:5]))
         for doc in documents.values():
             if not doc.tei:
                 if not doc.raw:
-                    self._skip(doc.name, "PDF without annotations")
+                    self.report.skip(doc.name, "pdf_only")
                 else:
-                    self._skip(doc.name, "feature files without annotations")
+                    self.report.skip(doc.name, "feature_files_only")
                 continue
             try:
                 self._import_document(doc)
             except Exception as e:  # noqa: BLE001 - one broken document does not stop the import
                 logger.exception(f"Import of {doc.name} failed")
-                self._skip(doc.name, f"import failed: {e}")
+                self.report.skip(doc.name, "failed", error=str(e))
         return self.report
-
-    def _skip(self, name: str, reason: str) -> None:
-        self.report.skipped.append({"name": name, "reason": reason})
 
     def _doc_id(self, doc: ImportDocument) -> str:
         """The doc_id of the document: from the DOI of its first annotation (encoded as by the core), else its name."""
@@ -245,7 +264,7 @@ class TrainingDataImporter:
 
     def _import_document(self, doc: ImportDocument) -> None:
         if doc.pdf is None:
-            self._skip(doc.name, "no PDF")
+            self.report.skip(doc.name, "no_pdf")
             return
         doc_id = self._doc_id(doc)
         pdf_bytes = doc.pdf.read_bytes()
@@ -254,7 +273,7 @@ class TrainingDataImporter:
         existing = [f for f in self.repo.get_files_by_doc_id(doc_id) if not f.deleted]
         existing_pdf = next((f for f in existing if f.file_type == "pdf"), None)
         if existing_pdf is not None and existing_pdf.id != pdf_hash:
-            self._skip(doc.name, f"the collection has a different PDF for {doc_id}")
+            self.report.skip(doc.name, "different_pdf", doc_id=doc_id)
             return
 
         # The feature files first: the page breaks of segmentation documents come from them
@@ -263,7 +282,7 @@ class TrainingDataImporter:
             add_to_cache(doc_id, self.revision, self.flavor, pdf_hash, raw_files)
         for variant in doc.tei:
             if variant not in doc.raw:
-                self.report.warnings.append(f"{doc_id}: no feature file for {variant}")
+                self.report.warn("no_feature_file", doc_id=doc_id, variant=variant)
 
         if existing_pdf is None:
             pdf_file = self.repo.insert_file(
@@ -302,12 +321,12 @@ class TrainingDataImporter:
         file_hash = generate_file_hash(content)
         same_variant = [f for f in existing if f.file_type == "tei" and f.variant == variant]
         if any(f.id == file_hash for f in same_variant):
-            self.report.warnings.append(f"{doc_id}: {variant} already imported")
+            self.report.warn("already_imported", doc_id=doc_id, variant=variant)
             return False
         has_gold = any(f.is_gold_standard for f in same_variant)
         metadata = extract_tei_metadata(etree.fromstring(content))
         if has_gold:
-            self.report.warnings.append(f"{doc_id}: {variant} has a gold file, imported as version")
+            self.report.warn("imported_as_version", doc_id=doc_id, variant=variant)
             versions = [f.version for f in same_variant if f.version is not None]
             version: int | None = max(versions, default=0) + 1
         else:

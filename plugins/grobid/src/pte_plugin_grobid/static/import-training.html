@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Import GROBID Training Data</title>
+    <title data-i18n="plugin.grobid:import.page.title">Import GROBID Training Data</title>
     <style>
         body { font-family: Arial, sans-serif; padding: 20px; max-width: 640px; margin: 0 auto; }
         h2 { color: #333; border-bottom: 2px solid #2196F3; padding-bottom: 10px; }
@@ -20,31 +20,31 @@
     </style>
 </head>
 <body>
-    <h2>Import GROBID Training Data</h2>
+    <h2 data-i18n="plugin.grobid:import.page.title">Import GROBID Training Data</h2>
     <div class="description">
-        Upload a ZIP with the PDFs, the training annotations (<code>*.training.&lt;model&gt;.tei.xml</code>)
-        and their raw feature files (<code>*.training.&lt;model&gt;</code>), in any folder layout.
-        Annotations become gold files, or versions if the document has a gold file of that variant.
-        Documents without a PDF, or whose PDF differs from the one in the collection, are skipped.
-        The collection must exist.
+        <span id="upload">Upload a ZIP with the PDFs, the training annotations (<code>*.training.&lt;model&gt;.tei.xml</code>)
+        and their raw feature files (<code>*.training.&lt;model&gt;</code>), in any folder layout.</span>
+        <span data-i18n="plugin.grobid:import.page.gold">Annotations become gold files, or versions if the document has a gold file of that variant.</span>
+        <span data-i18n="plugin.grobid:import.page.skipped">Documents without a PDF, or whose PDF differs from the one in the collection, are skipped.</span>
+        <span data-i18n="plugin.grobid:import.page.collection_exists">The collection must exist.</span>
     </div>
     <form id="importForm">
-        <label for="file">ZIP file</label>
+        <label for="file" data-i18n="plugin.grobid:import.page.file">ZIP file</label>
         <input type="file" id="file" name="file" accept=".zip" required>
 
-        <label for="collection">Collection</label>
+        <label for="collection" data-i18n="plugin.grobid:import.page.collection">Collection</label>
         <select id="collection" name="collection" required>__COLLECTION_OPTIONS__</select>
-        <div class="hint" id="noCollections" hidden>There is no collection you can import into. Create one first (Manage Access &amp; Projects).</div>
+        <div class="hint" id="noCollections" hidden data-i18n="plugin.grobid:import.page.no_collections">There is no collection you can import into. Create one first (Manage Access &amp; Projects).</div>
 
-        <label for="flavor">Flavor</label>
+        <label for="flavor" data-i18n="plugin.grobid:import.page.flavor">Flavor</label>
         <select id="flavor" name="flavor">__FLAVOR_OPTIONS__</select>
-        <div class="hint">The GROBID processing flavor the training data belongs to.</div>
+        <div class="hint" data-i18n="plugin.grobid:import.page.flavor_hint">The GROBID processing flavor the training data belongs to.</div>
 
-        <label for="revision">GROBID revision</label>
+        <label for="revision" data-i18n="plugin.grobid:import.page.revision">GROBID revision</label>
         <input type="text" id="revision" name="revision" placeholder="__DEFAULT_REVISION__">
-        <div class="hint">The GROBID revision the feature files were computed with, if known (e.g. a commit hash).</div>
+        <div class="hint" data-i18n="plugin.grobid:import.page.revision_hint">The GROBID revision the feature files were computed with, if known (e.g. a commit hash).</div>
 
-        <button type="submit" id="submitBtn">Import</button>
+        <button type="submit" id="submitBtn" data-i18n="plugin.grobid:import.page.submit">Import</button>
     </form>
     <div id="status" class="status"></div>
     <script type="module" src="/api/plugins/grobid/static/import-training.js"></script>

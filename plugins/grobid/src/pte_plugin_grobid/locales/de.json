@@ -1,0 +1,133 @@
+{
+  "metadata": {
+    "name": "GROBID-Extraktor",
+    "description": "Trainingsdaten mit einem GROBID-Server extrahieren"
+  },
+  "endpoints": {
+    "download_training": {
+      "label": "Trainingsdaten herunterladen",
+      "description": "Das vollständige GROBID-Trainingspaket einer Sammlung herunterladen"
+    },
+    "import_training": {
+      "label": "Trainingsdaten importieren",
+      "description": "GROBID-Trainingsdaten (Annotationen, Feature-Dateien und PDFs) in eine Sammlung importieren"
+    },
+    "reload_feature_file": {
+      "label": "Feature-Datei neu laden",
+      "description": "Das GROBID-Trainingspaket des aktuellen Dokuments erneut abrufen und die zwischengespeicherte Feature-Datei der Synchronisationsprüfung aktualisieren, ohne die Gold-Standard-Annotation neu zu extrahieren (und zu überschreiben). Verwenden Sie dies, wenn die Feature-Datei fehlt, sich die Textebene des PDFs geändert hat oder ein GROBID-Modell neu trainiert oder ausgetauscht wurde."
+    }
+  },
+  "enhancements": {
+    "insert-page-breaks": {
+      "name": "Seitenumbrüche einfügen",
+      "description": "Markiert den Anfang jeder PDF-Seite mit <pb n=\"…\"/>, anhand der GROBID-Feature-Datei der Extraktion des Dokuments. Seiten, die bereits in der Nähe ein <pb/> haben, bleiben unverändert."
+    }
+  },
+  "sync": {
+    "target": "die GROBID-Trainingsdaten",
+    "missing": "Sync: {{n}} Token(s) fehlen vor dieser Stelle (erwartet: {{expected}})",
+    "unexpected": "Sync: unerwartete(s) Token {{found}} (erwartet: {{expected}})",
+    "mismatch": "Sync: erwartet {{expected}}, gefunden {{found}}",
+    "extra_at_end": "Sync: {{n}} überzählige(s) Token am Ende (die Feature-Datei hat {{total}} Token)",
+    "pending_page": "Seite {{page}}: Die GROBID-Feature-Datei enthält die Textkorrekturen, die für diese Seite in das PDF geschrieben wurden, noch nicht. Um sie zu aktualisieren, führen Sie „Feature-Datei neu laden“ (Prüfer) oder „Textkorrekturen ins PDF schreiben“ für das ganze Dokument aus (Menü Werkzeuge).",
+    "unwritable": "{{message}}. Die Änderung kann nicht in das PDF geschrieben werden ({{reason}}), daher behebt ein Neuladen der Feature-Datei sie nicht."
+  },
+  "page_breaks": {
+    "not_at_page_start": "Dieses `<pb/>` steht nicht an einem Seitenanfang des PDFs (Feature-Datei)",
+    "wrong_number": "Dieses `<pb/>` beginnt Seite {{page}} des PDFs, nicht Seite {{n}}"
+  },
+  "errors": {
+    "server_not_configured": "Es ist kein GROBID-Server konfiguriert."
+  },
+  "reload": {
+    "title": "GROBID-Feature-Datei neu laden",
+    "done": "Die Feature-Datei wurde für die GROBID-Revision „{{revision}}“ aktualisiert.",
+    "done_labels_updated": "Die Feature-Datei wurde für die GROBID-Revision „{{revision}}“ aktualisiert. Die Kennzeichnungen des Dokuments (GROBID-Revision, PDF-Hash) wurden angepasst.",
+    "errors": {
+      "no_document": "Kein TEI-Dokument geöffnet.",
+      "no_permission": "Sie sind nicht berechtigt, dieses Dokument zu bearbeiten.",
+      "no_content": "Der Dateiinhalt wurde nicht gefunden.",
+      "not_training_document": "Dies ist kein GROBID-Trainingsdokument.",
+      "no_pdf": "Für dieses Dokument wurde kein PDF gefunden.",
+      "pdf_missing": "Die PDF-Datei wurde im Speicher nicht gefunden.",
+      "pdf_replaced": "Das PDF dieses Dokuments wurde ersetzt (zum Beispiel durch eine Texterkennung), nachdem diese Version extrahiert wurde, und das ursprüngliche PDF wurde nicht aufbewahrt. Die Feature-Datei seines PDFs passt daher nicht zu seinem Text. Extrahieren Sie das Dokument erneut, um eine Version zu erhalten, die zu seinem PDF passt.",
+      "mismatch": "{{error}} Zeilen (gezählt ab der ersten Zeile des Dokuments): {{lines}}. Die Feature-Datei wurde nicht ersetzt.",
+      "failed": "Die Feature-Datei konnte nicht neu geladen werden: {{error}}"
+    },
+    "preview": {
+      "notice": "Diese Aktion ruft die Trainingsdaten dieses Dokuments erneut vom GROBID-Server ab und überschreibt die zwischengespeicherte Feature-Datei der Synchronisationsprüfung. Die Gold-Standard-Annotation (der Inhalt von <text> des Dokuments) bleibt unverändert. Verwenden Sie dies, wenn die Feature-Datei im Zwischenspeicher fehlt, wenn sich die Textebene des PDFs geändert hat (zum Beispiel nachdem Textkorrekturen seitenweise in das PDF geschrieben wurden) oder nachdem ein GROBID-Modell neu trainiert oder ausgetauscht wurde.",
+      "document": "Dokument",
+      "variant": "Variante",
+      "document_revision": "Revisionskennzeichnung des Dokuments",
+      "server_revision": "Aktuelle Revision des GROBID-Servers",
+      "none": "(keine)",
+      "unknown": "unbekannt",
+      "unreachable": "Der GROBID-Server ist nicht erreichbar: {{error}}. Das Ausführen kann fehlschlagen.",
+      "label_updated": "Die Revisionskennzeichnung des Dokuments wird angepasst.",
+      "label_current": "Die Revisionskennzeichnung des Dokuments ist bereits aktuell und ändert sich nicht.",
+      "corrected_pdf": "Textkorrekturen dieses Dokuments wurden seitenweise in sein PDF geschrieben. Die Feature-Datei des korrigierten PDFs ersetzt die des früheren PDFs, sofern sie nicht zu weniger Zeilen des Dokuments passt.",
+      "adds_pdf_hash": "Das Dokument hat noch keine PDF-Hash-Kennzeichnung (es wurde extrahiert, bevor der Hash erfasst wurde); der Hash des PDFs, aus dem es erstellt wurde, wird hinzugefügt.",
+      "proceed": "Klicken Sie unten auf „Ausführen“, um fortzufahren, oder schließen Sie diesen Dialog, um abzubrechen."
+    }
+  },
+  "corrected_pdf": {
+    "no_revision": "Das Dokument hat keine GROBID-Revisionskennzeichnung, daher kann seine Feature-Datei nicht ersetzt werden.",
+    "no_zones": "Das Dokument kann nicht als Zonen gelesen werden.",
+    "labels_not_updated": "Die Kennzeichnungen „revision“ und „pdf-hash“ des Dokuments konnten für das korrigierte PDF nicht angepasst werden.",
+    "no_package": "GROBID hat für das korrigierte PDF kein Trainingspaket geliefert: {{error}}",
+    "no_feature_file": "GROBID hat für das korrigierte PDF keine Segmentierungs-Feature-Datei geliefert."
+  },
+  "download": {
+    "cancelled": "Download abgebrochen",
+    "done_one": "{{count}} Dokument verarbeitet ({{skipped}} übersprungen)",
+    "done_other": "{{count}} Dokumente verarbeitet ({{skipped}} übersprungen)",
+    "missing_documents_one": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokument ({{names}}) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf.",
+    "missing_documents_other": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokumente ({{names}}) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf.",
+    "missing_documents_more_one": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokument ({{names}} und {{more}} weitere) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf.",
+    "missing_documents_more_other": "Im Download fehlen Dokumente: GROBID konnte für {{count}} Dokumente ({{names}} und {{more}} weitere) keine Trainingsdaten erstellen. Die ZIP-Datei listet sie in skipped-documents.txt auf."
+  },
+  "import": {
+    "errors": {
+      "no_collection": "Keine Sammlung angegeben",
+      "unknown_collection": "Die Sammlung „{{collection}}“ existiert nicht, oder Sie haben keinen Zugriff darauf. Legen Sie sie zuerst an.",
+      "unknown_flavor": "Unbekannter Flavor „{{flavor}}“",
+      "not_zip": "Die hochgeladene Datei ist keine ZIP-Datei"
+    },
+    "skipped": {
+      "pdf_only": "PDF ohne Annotationen",
+      "feature_files_only": "Feature-Dateien ohne Annotationen",
+      "failed": "Import fehlgeschlagen: {{error}}",
+      "no_pdf": "kein PDF",
+      "different_pdf": "die Sammlung hat ein anderes PDF für {{doc_id}}"
+    },
+    "warnings": {
+      "no_page_breaks": "{{doc_id}}: keine Seitenumbrüche eingefügt, die Feature-Datei passt nicht zu den Zeilen des Dokuments",
+      "unrecognized_one": "{{count}} Datei keiner bekannten Variante ignoriert: {{files}}",
+      "unrecognized_other": "{{count}} Dateien keiner bekannten Variante ignoriert: {{files}}",
+      "no_feature_file": "{{doc_id}}: keine Feature-Datei für {{variant}}",
+      "already_imported": "{{doc_id}}: {{variant}} bereits importiert",
+      "imported_as_version": "{{doc_id}}: {{variant}} hat eine Gold-Datei, als Version importiert"
+    },
+    "page": {
+      "title": "GROBID-Trainingsdaten importieren",
+      "upload": "Laden Sie eine ZIP-Datei mit den PDFs, den Trainingsannotationen ({{annotations}}) und ihren Feature-Dateien ({{features}}) hoch, in beliebiger Ordnerstruktur.",
+      "gold": "Annotationen werden zu Gold-Dateien, oder zu Versionen, wenn das Dokument bereits eine Gold-Datei dieser Variante hat.",
+      "skipped": "Dokumente ohne PDF, oder deren PDF sich von dem in der Sammlung unterscheidet, werden übersprungen.",
+      "collection_exists": "Die Sammlung muss existieren.",
+      "file": "ZIP-Datei",
+      "collection": "Sammlung",
+      "no_collections": "Es gibt keine Sammlung, in die Sie importieren können. Legen Sie zuerst eine an (Zugriff & Projekte verwalten).",
+      "flavor": "Flavor",
+      "flavor_hint": "Der GROBID-Verarbeitungs-Flavor, zu dem die Trainingsdaten gehören.",
+      "revision": "GROBID-Revision",
+      "revision_hint": "Die GROBID-Revision, mit der die Feature-Dateien berechnet wurden, falls bekannt (z. B. ein Commit-Hash).",
+      "submit": "Importieren",
+      "importing": "Wird importiert…",
+      "failed_status": "Import fehlgeschlagen (HTTP {{status}})",
+      "failed": "Import fehlgeschlagen: {{error}}",
+      "skipped_document": "{{name}} übersprungen: {{reason}}",
+      "result_one": "{{count}} Dokument importiert ({{files}} Dateien), {{skipped}} übersprungen.",
+      "result_other": "{{count}} Dokumente importiert ({{files}} Dateien), {{skipped}} übersprungen."
+    }
+  }
+}
