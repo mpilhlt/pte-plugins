@@ -218,7 +218,7 @@ class TestProbeRoutes(unittest.TestCase):
 
     def assert_translatable(self, html: str) -> None:
         """The page carries its texts as message codes for the translation script, and shows no code as text."""
-        self.assertIn("data-i18n-msg=", html)
+        self.assertIn("data-i18n=", html)
         self.assertIn("pteI18n", html)
         visible = re.sub(r"<script.*?</script>|<[^>]*>", "", html, flags=re.S)
         self.assertNotIn("plugin.auto-annotation:", visible)

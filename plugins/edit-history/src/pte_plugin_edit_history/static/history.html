@@ -42,13 +42,8 @@ __ROWS__
     <script src="/third-party/jquery/jquery.min.js"></script>
     <script src="/third-party/datatables/jquery.dataTables.min.js"></script>
     <script>
-        // Texts with parameters and dates in the page's locale, then the table
+        // The title and dates in the page's locale, then the table
         pteI18n.ready.then(() => {
-            const { t, hasTranslation } = pteI18n;
-            for (const element of document.querySelectorAll('[data-i18n][data-i18n-params]')) {
-                const key = element.getAttribute('data-i18n');
-                if (hasTranslation(key)) element.textContent = t(key, JSON.parse(element.getAttribute('data-i18n-params')));
-            }
             document.title = document.querySelector('h1').textContent;
             const dateFormat = new Intl.DateTimeFormat(pteI18n.locale, { dateStyle: 'medium', timeStyle: 'medium' });
             for (const time of document.querySelectorAll('time[datetime]')) {

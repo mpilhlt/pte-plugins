@@ -40,13 +40,8 @@
     <h1>__TITLE__</h1>
     __CONTENT__
     <script>
-        // Texts with parameters and dates in the page's locale
+        // Dates in the page's locale
         pteI18n.ready.then(() => {
-            const { t, hasTranslation } = pteI18n;
-            for (const element of document.querySelectorAll('[data-i18n][data-i18n-params]')) {
-                const key = element.getAttribute('data-i18n');
-                if (hasTranslation(key)) element.textContent = t(key, JSON.parse(element.getAttribute('data-i18n-params')));
-            }
             const dateFormat = new Intl.DateTimeFormat(pteI18n.locale, { dateStyle: 'long' });
             const dateTimeFormat = new Intl.DateTimeFormat(pteI18n.locale, { dateStyle: 'long', timeStyle: 'short' });
             for (const time of document.querySelectorAll('time[datetime]')) {

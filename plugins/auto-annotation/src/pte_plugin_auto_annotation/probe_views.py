@@ -52,9 +52,11 @@ button.delete { margin-left: 12px; }
 """
 
 
-# Translates the texts of the page into its locale once the catalogs are loaded: elements with a
-# message (`data-i18n-msg`, see `_m()`), paragraphs with markup (`data-i18n-html`, see `_html()`;
-# the catalog's own HTML) and times (`<time datetime>`)
+# The sandbox client translates the elements with a message (`data-i18n` and `data-i18n-params`, see
+# `_m()`). Once it has, this script formats the times of the page in its locale: the timestamps of
+# messages (`data-i18n-times`, the names of the parameters that are ISO timestamps, see `_started()`)
+# and `<time datetime>` elements; it also puts the catalog's own HTML into paragraphs with markup
+# (`data-i18n-html`, see `_html()`).
 TRANSLATE_SCRIPT = """<script>
 (window.pteI18n ? pteI18n.ready : Promise.resolve()).then(function () {
   if (!window.pteI18n) return;
@@ -63,12 +65,14 @@ TRANSLATE_SCRIPT = """<script>
     var date = new Date(value);
     return isNaN(date.getTime()) ? value : format.format(date);
   };
-  document.querySelectorAll('[data-i18n-msg]').forEach(function (element) {
-    var message = JSON.parse(element.getAttribute('data-i18n-msg'));
-    (message.times || []).forEach(function (name) {
-      if (message.params[name]) message.params[name] = formatTime(message.params[name]);
+  document.querySelectorAll('[data-i18n][data-i18n-times]').forEach(function (element) {
+    var key = element.getAttribute('data-i18n');
+    if (!pteI18n.hasTranslation(key)) return;
+    var params = JSON.parse(element.getAttribute('data-i18n-params') || '{}');
+    JSON.parse(element.getAttribute('data-i18n-times')).forEach(function (name) {
+      if (params[name]) params[name] = formatTime(params[name]);
     });
-    element.textContent = pteI18n.translateServerMessage(message);
+    element.textContent = pteI18n.t(key, params);
   });
   document.querySelectorAll('[data-i18n-html]').forEach(function (element) {
     var key = element.getAttribute('data-i18n-html');
@@ -83,15 +87,26 @@ TRANSLATE_SCRIPT = """<script>
 </script>"""
 
 
+def _marks(code: str, params: Mapping[str, object] | None) -> str:
+    """
+    The attributes that let the page translate a message: its catalog key (`data-i18n`; a code
+    without namespace is one of the server) and its parameters (`data-i18n-params`).
+    """
+    key = code if ":" in code else f"server:{code}"
+    attrs = f' data-i18n="{escape(key, quote=True)}"'
+    if params:
+        attrs += f' data-i18n-params="{escape(json.dumps(dict(params)), quote=True)}"'
+    return attrs
+
+
 def _m(key: str, params: Mapping[str, ParamValue] | None = None, tag: str = "span", css: str = "", attrs: str = "") -> str:
     """
-    An element with a page text (`model_test.page.<key>`): its English text, and its code and
+    An element with a page text (`model_test.page.<key>`): its English text, and its key and
     parameters for the translation in the browser.
     """
     message = user_message(PAGE_KEYS + key, dict(params or {}))
-    data = escape(json.dumps(message.model_dump()), quote=True)
     css_attr = f' class="{css}"' if css else ""
-    return f'<{tag}{css_attr}{attrs} data-i18n-msg="{data}">{escape(message.message)}</{tag}>'
+    return f'<{tag}{css_attr}{attrs}{_marks(message.code, message.params)}>{escape(message.message)}</{tag}>'
 
 
 def _text_of(key: str, params: Mapping[str, ParamValue] | None = None) -> str:
@@ -268,7 +283,10 @@ def render_run_page(
     ]
     if status.error:
         if status.error_detail:
-            parts.append(f'<p class="error" data-i18n-msg="{escape(json.dumps(status.error_detail), quote=True)}">{escape(status.error)}</p>')
+            detail = status.error_detail
+            code, detail_params = detail.get("code"), detail.get("params")
+            marks = _marks(code, detail_params if isinstance(detail_params, dict) else None) if isinstance(code, str) else ""
+            parts.append(f'<p class="error"{marks}>{escape(status.error)}</p>')
         else:
             parts.append(f'<p class="error">{escape(status.error)}</p>')
     input_choice = str(meta.get("input_choice"))
@@ -377,8 +395,9 @@ def _started(key: str, status: ProbeStatus, username: str) -> str:
     formats the times (`times`: the names of the parameters that are ISO timestamps) in its locale.
     """
     message = user_message(PAGE_KEYS + key, {"started": _utc(status.started_at), "user": username, "finished": _utc(status.finished_at)})
-    data = {**message.model_dump(), "params": {**message.params, "started": status.started_at, "finished": status.finished_at}, "times": ["started", "finished"]}
-    return f'<span data-i18n-msg="{escape(json.dumps(data), quote=True)}">{escape(message.message)}</span>'
+    params = {**message.params, "started": status.started_at, "finished": status.finished_at}
+    times = escape(json.dumps(["started", "finished"]), quote=True)
+    return f'<span{_marks(message.code, params)} data-i18n-times="{times}">{escape(message.message)}</span>'
 
 
 def render_history_page(items: Sequence[RunOverview], model: str | None, models: Mapping[str, str]) -> str:

@@ -16,7 +16,7 @@ from lxml import etree
 def i18n_text(tag: str, key: str, english: str, attrs: str = "", **params: str) -> str:
     """
     An element with a message of the plugin's catalog: the English text, which the report page
-    translates (`data-i18n`, with `data-i18n-params` for the placeholders, see static/report.html).
+    translates (`data-i18n`, with `data-i18n-params` for the placeholders).
 
     Args:
         tag: Element name

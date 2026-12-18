@@ -291,5 +291,19 @@
         "none": "No model test has been run yet. Start one with AI tools → Model → Test model with current document."
       }
     }
+  },
+  "manual": {
+    "correct-and-transfer": {
+      "title": "Correcting and transferring annotations with a language model",
+      "description": "Let a language model correct the annotation of a document, or carry over the annotation of another version, each into a new version."
+    },
+    "transfer-after-ocr": {
+      "title": "Keeping annotation decisions after text recognition",
+      "description": "Transfer the annotation of an earlier version to a new extraction of the same document."
+    },
+    "model-test": {
+      "title": "Testing a model with the current document",
+      "description": "Measure how well a model corrects a document whose annotation is known to be right."
+    }
   }
 }
