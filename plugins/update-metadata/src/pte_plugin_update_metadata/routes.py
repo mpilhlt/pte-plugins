@@ -21,7 +21,7 @@ from fastapi_app.lib.core.dependencies import (
     get_sse_service,
     require_session_id,
 )
-from fastapi_app.lib.i18n.messages import user_message
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
 from fastapi_app.lib.sse.sse_utils import ProgressBar, send_notification
 from fastapi_app.plugin_api import FileRepository, require_admin_user
 from fastapi_app.lib.services.metadata_update_utils import update_tei_metadata
@@ -194,7 +194,7 @@ async def execute_update(
         file_repo = FileRepository(db)
 
         # Progress callback
-        def on_progress(current: int, total: int, label: str):
+        def on_progress(current: int, total: int, label: str | UserMessage):
             """Update progress bar with current status."""
             progress.set_label(label)
             if total > 0:
