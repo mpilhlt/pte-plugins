@@ -1,0 +1,61 @@
+{
+ "metadata": {
+  "name": "Übersicht der Sammlungsabdeckung",
+  "description": "Übersicht über Gold-Standard-Abdeckung und Annotationsfortschritt in allen zugänglichen Sammlungen"
+ },
+ "endpoints": {
+  "show_overview": {
+   "label": "Sammlungsabdeckung",
+   "description": "Übersicht über Gold-Standard-Abdeckung und Annotationsfortschritt in allen zugänglichen Sammlungen"
+  }
+ },
+ "heading": "Matrix der Annotationsabdeckung",
+ "intro": "Alle Sammlungen, auf die Sie Zugriff haben, aufgeschlüsselt nach Annotationsvariante – Gold-Standard-Abdeckung und Fortschritt im Prüfablauf nebeneinander, damit Sie auf einen Blick sehen, wo noch Arbeit ansteht.",
+ "facets": {
+  "collection": "Sammlung",
+  "variant": "Variante",
+  "all_collections": "Alle Sammlungen",
+  "all_variants": "Alle Varianten",
+  "clear": "Filter zurücksetzen"
+ },
+ "kpi": {
+  "collections": "Erfasste Sammlungen",
+  "documents": "Erfasste Dokumente",
+  "combinations": "Kombinationen",
+  "attention": "Zeilen mit Handlungsbedarf",
+  "attention_value": "{{count}} / {{total}}"
+ },
+ "table_heading": "Sammlung × Variante",
+ "attention_only": "Nur Zeilen mit Handlungsbedarf anzeigen",
+ "columns": {
+  "collection": "Sammlung",
+  "variant": "Variante",
+  "documents": "Dokumente",
+  "gold": "Gold-Standard",
+  "progress": "Fortschritt",
+  "action": "Aktion"
+ },
+ "no_variant": "– keine –",
+ "stage_share": "{{stage}}: {{count}} von {{total}} Dokumenten ({{percentage}} %)",
+ "mostly": "überwiegend {{stage}}",
+ "mostly_without_status": "überwiegend {{stage}} · {{count}} ohne Status",
+ "no_status_yet": "noch kein Status",
+ "open_progress": {
+  "label": "Fortschritt öffnen",
+  "title": "Annotationsfortschritt für {{collection}} / {{variant}} öffnen",
+  "default_variant": "Standard",
+  "failed": "Der Annotationsfortschritt konnte nicht geöffnet werden: {{error}}"
+ },
+ "load_failed": "Die Abdeckungsdaten konnten nicht geladen werden ({{status}}).",
+ "error": "Fehler",
+ "status": {
+  "extraction": "Extraktion",
+  "unfinished": "Unfertig",
+  "draft": "Entwurf",
+  "checked": "Kontrolliert",
+  "in-review": "In Prüfung",
+  "approved": "Freigegeben",
+  "candidate": "Kandidat",
+  "published": "Veröffentlicht"
+ }
+}

@@ -7,13 +7,37 @@ the <text> element.
 """
 
 import logging
+from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlencode
 
 from lxml import etree
 
+from fastapi_app.lib.i18n.catalog import read_catalog_file
+from fastapi_app.lib.i18n.messages import ParamValue, render_english
 from fastapi_app.plugin_api import Plugin, PluginContext
 
 logger = logging.getLogger(__name__)
+
+NAMESPACE = "plugin.iaa-analyzer"
+"""Namespace of the plugin's catalogs (locales/<locale>.json)"""
+
+_ENGLISH_CATALOG = Path(__file__).parent / "locales" / "en.json"
+
+
+def text(key: str, **params: ParamValue) -> str:
+    """The English message of a key of the plugin's catalog, for HTML that the page translates in the browser."""
+    return render_english(f"{NAMESPACE}:{key}", params, read_catalog_file(_ENGLISH_CATALOG, NAMESPACE))
+
+
+def marked(key: str, tag: str = "span", attrs: str = "") -> str:
+    """An element with the English message of a key (without parameters), marked with data-i18n so that the page translates it."""
+    return f'<{tag}{attrs} data-i18n="{NAMESPACE}:{key}">{_escape(text(key))}</{tag}>'
+
+
+def _escape(value: str) -> str:
+    """Escape HTML special characters."""
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#x27;")
 
 # Tags to ignore in element sequence comparison
 IGNORE_TAGS = frozenset([
@@ -64,23 +88,42 @@ class IAAAnalyzerPlugin(Plugin):
         self, context: PluginContext, params: dict[str, Any]
     ) -> dict[str, Any]:
         """
-        Compute inter-annotator agreement for all TEI versions.
+        Show the inter-annotator agreement of all TEI versions of a PDF.
 
         Args:
             context: Plugin context
             params: Parameters including 'pdf' (PDF stable_id or file hash) and 'variant'
 
         Returns:
-            HTML table with pairwise agreement statistics
+            outputUrl of the view page (route /view) with the pairwise agreement table, and the
+            exportUrl of its CSV export
         """
-        pdf_id = params.get("pdf")
-        if not pdf_id:
-            return {
-                "error": "No PDF document selected",
-                "html": "<p>Please select a PDF document first.</p>",
-            }
+        pdf_id = params.get("pdf") or ""
+        variant_filter = params.get("variant") or ""
+        query = urlencode({"pdf": pdf_id, "variant": variant_filter})
+        result: dict[str, Any] = {
+            "outputUrl": f"/api/plugins/iaa-analyzer/view?{query}",
+            "pdf": pdf_id,  # Deprecated: kept for backward compatibility
+            "variant": variant_filter or "all",
+        }
+        if pdf_id:
+            result["exportUrl"] = f"/api/plugins/iaa-analyzer/export?{query}"
+        return result
 
-        variant_filter = params.get("variant")
+    def analyze(self, pdf_id: str, variant_filter: str | None) -> tuple[list[dict[str, Any]], str | None, dict[str, ParamValue]]:
+        """
+        Compute the pairwise agreement of the TEI versions of a PDF.
+
+        Args:
+            pdf_id: PDF stable_id or file hash
+            variant_filter: Variant of the versions to compare; all versions if empty or "all"
+
+        Returns:
+            (comparisons, None, {}) or, if there is nothing to compare, ([], key of the reason in
+            the plugin's catalog, its parameters)
+        """
+        if not pdf_id:
+            return [], "no_pdf", {}
 
         from fastapi_app.lib.core.dependencies import get_db, get_file_storage
         from fastapi_app.lib.repository.file_repository import FileRepository
@@ -93,10 +136,7 @@ class IAAAnalyzerPlugin(Plugin):
             # Get doc_id from the PDF's stable_id or file hash
             doc_id = file_repo.get_doc_id_by_file_id(pdf_id)
             if not doc_id:
-                return {
-                    "error": "PDF file not found",
-                    "html": "<p>PDF file not found.</p>",
-                }
+                return [], "pdf_not_found", {}
 
             # Get all TEI files for this document
             all_files = file_repo.get_files_by_doc_id(doc_id)
@@ -111,11 +151,7 @@ class IAAAnalyzerPlugin(Plugin):
                 ]
 
             if len(tei_files) < 2:
-                return {
-                    "html": "<p>Need at least 2 TEI versions to compare. Found {} version(s).</p>".format(
-                        len(tei_files)
-                    ),
-                }
+                return [], "too_few_versions", {"count": len(tei_files)}
 
             # Extract metadata and element sequences
             versions = []
@@ -142,36 +178,15 @@ class IAAAnalyzerPlugin(Plugin):
                     continue
 
             if len(versions) < 2:
-                return {
-                    "html": "<p>Need at least 2 valid TEI versions to compare. Found {} valid version(s).</p>".format(
-                        len(versions)
-                    ),
-                }
+                return [], "too_few_valid_versions", {"count": len(versions)}
 
-            # Compute pairwise agreements
-            comparisons = self._compute_pairwise_agreements(versions)
-
-            html = self._generate_html_table(comparisons)
-
-            # Build export URL
-            variant_param = f"&variant={variant_filter}" if variant_filter else ""
-            export_url = f"/api/plugins/iaa-analyzer/export?pdf={pdf_id}{variant_param}"
-
-            return {
-                "html": html,
-                "exportUrl": export_url,
-                "pdf": pdf_id,  # Deprecated: kept for backward compatibility
-                "variant": variant_filter or "all",
-            }
+            return self._compute_pairwise_agreements(versions), None, {}
 
         except Exception as e:
             logger.error(
                 f"Failed to analyze inter-annotator agreement for PDF {pdf_id}: {e}"
             )
-            return {
-                "error": str(e),
-                "html": f"<p>Error analyzing inter-annotator agreement: {str(e)}</p>",
-            }
+            return [], "analysis_failed", {"error": str(e)}
 
     def _extract_metadata(
         self, xml_content: str, file_metadata: Any
@@ -391,19 +406,20 @@ class IAAAnalyzerPlugin(Plugin):
             HTML table as string
         """
         if not comparisons:
-            return "<p>No comparisons to display.</p>"
+            return marked("no_comparisons", "p")
 
         # Build header row
+        th = "border: 1px solid #ddd; padding: 8px; font-size: 0.9em;"
         header_cells = [
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 0.9em;">Version 1</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 0.9em; width: 120px;">Annotator 1</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: center; font-size: 0.9em; width: 60px;">Elements</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 0.9em;">Version 2</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 0.9em; width: 120px;">Annotator 2</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: center; font-size: 0.9em; width: 60px;">Elements</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: center; font-size: 0.9em; width: 60px;">Matches</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: center; font-size: 0.9em; width: 80px;">Agreement</th>',
-            '<th style="border: 1px solid #ddd; padding: 8px; text-align: center; font-size: 0.9em; width: 80px;">Details</th>',
+            marked("columns.version1", "th", f' style="{th} text-align: left;"'),
+            marked("columns.annotator1", "th", f' style="{th} text-align: left; width: 120px;"'),
+            marked("columns.elements", "th", f' style="{th} text-align: center; width: 60px;"'),
+            marked("columns.version2", "th", f' style="{th} text-align: left;"'),
+            marked("columns.annotator2", "th", f' style="{th} text-align: left; width: 120px;"'),
+            marked("columns.elements", "th", f' style="{th} text-align: center; width: 60px;"'),
+            marked("columns.matches", "th", f' style="{th} text-align: center; width: 60px;"'),
+            marked("columns.agreement", "th", f' style="{th} text-align: center; width: 80px;"'),
+            marked("columns.details", "th", f' style="{th} text-align: center; width: 80px;"'),
         ]
 
         html_parts = [
@@ -430,13 +446,13 @@ class IAAAnalyzerPlugin(Plugin):
                 color = "#f8d7da"  # Red
 
             # Create clickable links for document titles and diff
-            v1_title_link = f'<a href="#" onclick="window.pluginSandbox.openDocument(\'{v1["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{self._escape_html(v1["title"])}</a>'
-            v2_title_link = f'<a href="#" onclick="window.pluginSandbox.openDocument(\'{v2["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{self._escape_html(v2["title"])}</a>'
-            diff_link = f'<a href="#" onclick="window.pluginSandbox.openDiff(\'{v1["stable_id"]}\', \'{v2["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{comp["matches"]}/{comp["total"]}</a>'
+            v1_title_link = f'<a href="#" onclick="sandbox.openDocument(\'{v1["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{self._escape_html(v1["title"])}</a>'
+            v2_title_link = f'<a href="#" onclick="sandbox.openDocument(\'{v2["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{self._escape_html(v2["title"])}</a>'
+            diff_link = f'<a href="#" onclick="sandbox.openDiff(\'{v1["stable_id"]}\', \'{v2["stable_id"]}\'); return false;" style="color: #0066cc; text-decoration: underline;">{comp["matches"]}/{comp["total"]}</a>'
 
             # Create link to standalone diff viewer
             diff_url = f'/api/plugins/iaa-analyzer/diff?stable_id1={v1["stable_id"]}&stable_id2={v2["stable_id"]}'
-            view_diff_link = f'<a href="#" onclick="event.preventDefault(); window.pluginSandbox?.openControlledWindow(\'{diff_url}\'); return false;" style="color: #0066cc; text-decoration: underline;">View Diff</a>'
+            view_diff_link = marked("view_diff", "a", f' href="#" onclick="event.preventDefault(); sandbox.openControlledWindow(\'{diff_url}\'); return false;" style="color: #0066cc; text-decoration: underline;"')
 
             row_cells = [
                 f'<td style="border: 1px solid #ddd; padding: 8px; font-size: 0.9em;">{v1_title_link}</td>',

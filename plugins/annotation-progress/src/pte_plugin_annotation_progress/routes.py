@@ -4,8 +4,10 @@ Custom routes for Annotation Progress plugin.
 
 import csv
 import io
+import json
 import logging
 from collections import defaultdict
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -18,10 +20,36 @@ from fastapi_app.lib.core.dependencies import (
     get_file_repository,
     require_authenticated_user,
 )
+from fastapi_app.lib.i18n.catalog import read_catalog_file
+from fastapi_app.lib.i18n.messages import ParamValue, render_english, user_error
 from fastapi_app.lib.models import FileMetadata
 from fastapi_app.plugin_api import FileRepository
 
 logger = logging.getLogger(__name__)
+
+NAMESPACE = "plugin.annotation-progress"
+"""Namespace of the plugin's catalogs (locales/<locale>.json)"""
+
+_ENGLISH_CATALOG = Path(__file__).parent / "locales" / "en.json"
+
+
+def _text(key: str, **params: ParamValue) -> str:
+    """The English message of a key of the plugin's catalog, for HTML that the view page translates in the browser."""
+    return render_english(f"{NAMESPACE}:{key}", params, read_catalog_file(_ENGLISH_CATALOG, NAMESPACE))
+
+
+def _marked(key: str, tag: str = "span", attrs: str = "") -> str:
+    """An element with the English message of a key, marked with data-i18n so that the page translates it."""
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    return f'<{tag}{attrs} data-i18n="{NAMESPACE}:{key}">{escape_html(_text(key))}</{tag}>'
+
+
+def _status_label_html(status: str, attrs: str = "") -> str:
+    """The name of a lifecycle status; translated by the page if the catalog has it (status.<status>), else the status itself."""
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
+
+    return f'<span{attrs} data-i18n="{escape_html(NAMESPACE)}:status.{escape_html(status)}">{escape_html(status)}</span>'
 
 router = APIRouter(prefix="/api/plugins/annotation-progress", tags=["annotation-progress"])
 
@@ -53,7 +81,7 @@ async def view_progress(
     # Check collection access
     from fastapi_app.lib.permissions.user_utils import user_has_collection_access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.annotation-progress:access_denied")
 
     try:
         db = get_db()
@@ -148,7 +176,7 @@ async def view_progress(
         avg_progress = (total_progress_sum / total_docs) if total_docs > 0 else 0
 
         # Prepare table data
-        headers = ["Document", "Document ID", "Version History", "Last Change", "Last Annotator", "Status", "Date"]
+        headers = [_text(f"columns.{column}") for column in COLUMNS]
         rows = []
 
         # One row per version history, sorted by document label. The first row of a document
@@ -171,7 +199,7 @@ async def view_progress(
 
             histories = _group_histories(annotations, frozen_ids)
             if not histories:
-                rows.append([label_cell, doc_id_cell, "No annotations", "", "", "", ""])
+                rows.append([label_cell, doc_id_cell, _marked("no_annotations"), "", "", "", ""])
 
             for index, history in enumerate(histories):
                 latest = _latest_annotation(history["leaves"] or history["ancestors"])
@@ -195,12 +223,18 @@ async def view_progress(
             lifecycle_order
         )
 
-        # Generate HTML page
-        title = f"Annotation Progress - {collection}"
+        # Generate HTML page; the browser translates the title (PAGE_I18N_JS)
+        title_key, title_params = "title", {"collection": collection}
         if variant == NO_VARIANT:
-            title += " (no variant)"
+            title_key = "title_no_variant"
         elif variant and variant != "all":
-            title += f" ({variant})"
+            title_key, title_params = "title_variant", {"collection": collection, "variant": variant}
+        title = _text(title_key, **title_params)
+        page_texts = {
+            "title": {"key": f"{NAMESPACE}:{title_key}", "params": title_params},
+            "columns": [f"{NAMESPACE}:columns.{column}" for column in COLUMNS],
+        }
+        page_texts_json = json.dumps(page_texts).replace("</", "<\\/")
 
         html = generate_datatable_page(
             title=title,
@@ -377,7 +411,7 @@ async def view_progress(
                     font-size: 0.9em;
                 }
             """ + LINEAGE_CSS,
-            custom_js=HISTORY_TABLE_JS,
+            custom_js=f"var pageTexts = {page_texts_json};\n" + HISTORY_TABLE_JS,
             extra_content_before_table=_share_link_html(collection, variant) + summary_html
         )
 
@@ -413,7 +447,7 @@ async def export_csv(
 
     # Check collection access
     if not user_has_collection_access(user, collection, settings.db_dir):
-        raise HTTPException(status_code=403, detail="Access denied to collection")
+        raise user_error(403, "plugin.annotation-progress:access_denied")
 
     try:
         db = get_db()
@@ -707,11 +741,30 @@ HISTORY_TABLE_JS = """
     window.toggleHistory = function (link) {
         var lineage = link.closest('.history').querySelector('.lineage');
         lineage.hidden = !lineage.hidden;
-        link.textContent = lineage.hidden ? '(see history)' : '(hide history)';
+        link.textContent = lineage.hidden ? pteI18n.t('plugin.annotation-progress:history.show') : pteI18n.t('plugin.annotation-progress:history.hide');
     };
 
     var pageLength = table.page.len();
+    // translated texts are needed before the table is initialized again
+    pteI18n.ready.then(function () {
+    var t = pteI18n.t;
+    // texts that the server cannot mark: the title and the column headers (see view_progress)
+    document.title = t(pageTexts.title.key, pageTexts.title.params);
+    $('h1').first().text(document.title);
+    $('#annotationProgressTable thead th').each(function (index) {
+        if (pageTexts.columns[index]) $(this).text(t(pageTexts.columns[index]));
+    });
+    $('.stat-value[data-percent]').each(function () {
+        this.textContent = new Intl.NumberFormat(pteI18n.locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(this.dataset.percent) / 100);
+    });
+
     table.destroy();
+    // all rows are in the document again: translate the marks of those that were not on the first page
+    pteI18n.translateElement(document.getElementById('annotationProgressTable'));
+    // the name of a status in the tooltip of its indicator
+    $('.status-indicator[data-position]').each(function () {
+        this.title = $(this).find('.status-label').text() + ' (' + this.dataset.position + ')';
+    });
     // Ordering classes of DataTables 1.x and of DataTables 2 and later
     $('#annotationProgressTable thead th').removeClass('sorting sorting_asc sorting_desc dt-orderable-asc dt-orderable-desc dt-ordering-asc dt-ordering-desc');
 
@@ -734,7 +787,19 @@ HISTORY_TABLE_JS = """
         return !hiddenStages.has(groupStage[g]) && (matchedGroups === null || matchedGroups.has(g));
     });
 
-    table = $('#annotationProgressTable').DataTable({ ordering: false, pageLength: pageLength });
+    table = $('#annotationProgressTable').DataTable({
+        ordering: false,
+        pageLength: pageLength,
+        language: {
+            search: t('plugin.annotation-progress:table.search'),
+            lengthMenu: t('plugin.annotation-progress:table.length_menu'),
+            info: t('plugin.annotation-progress:table.info'),
+            infoEmpty: t('plugin.annotation-progress:table.info_empty'),
+            infoFiltered: t('plugin.annotation-progress:table.info_filtered'),
+            emptyTable: t('plugin.annotation-progress:table.empty'),
+            zeroRecords: t('plugin.annotation-progress:table.zero_records'),
+        },
+    });
 
     // The search field of DataTables 1.x and of DataTables 2 and later
     $('#annotationProgressTable_filter input, #annotationProgressTable_wrapper .dt-search input').off().on('input', function () {
@@ -758,8 +823,12 @@ HISTORY_TABLE_JS = """
         if (active) hiddenStages.add(stage); else hiddenStages.delete(stage);
         table.draw();
     });
+    });
 """
 
+
+COLUMNS = ("document", "document_id", "history", "last_change", "last_annotator", "status", "date")
+"""Columns of the view's table: keys columns.<column> of the catalog"""
 
 NO_VARIANT = "none"
 """Variant filter value for TEI files without a variant, as the application's "none" variant"""
@@ -798,8 +867,9 @@ def _share_link_html(collection: str, variant: str | None) -> str:
     Returns:
         HTML with the button and its script
     """
-    import json
     from urllib.parse import urlencode
+
+    from fastapi_app.lib.plugins.plugin_tools import escape_html
 
     hash_params = {"plugin": "annotation-progress/show_progress", "collection": collection}
     if variant:
@@ -808,7 +878,7 @@ def _share_link_html(collection: str, variant: str | None) -> str:
     return f"""
     <div class="share-bar">
         <span class="share-status" id="shareStatus" aria-live="polite"></span>
-        <button type="button" id="shareLinkBtn" title="Copy a link that opens this view">Share link</button>
+        <button type="button" id="shareLinkBtn" title="{escape_html(_text("share.tooltip"))}" data-i18n="{NAMESPACE}:share.button" data-i18n-attr="title={NAMESPACE}:share.tooltip">{escape_html(_text("share.button"))}</button>
     </div>
     <script>
         (function () {{
@@ -825,9 +895,9 @@ def _share_link_html(collection: str, variant: str | None) -> str:
                 const status = document.getElementById('shareStatus');
                 try {{
                     await navigator.clipboard.writeText(link);
-                    status.textContent = 'Link copied to clipboard';
+                    status.textContent = pteI18n.t('plugin.annotation-progress:share.copied');
                 }} catch (e) {{
-                    await pteDialog.prompt('Copy this link:', 'Share link', link);
+                    await pteDialog.prompt(pteI18n.t('plugin.annotation-progress:share.prompt'), pteI18n.t('plugin.annotation-progress:share.button'), link);
                     status.textContent = '';
                 }}
                 setTimeout(function () {{ status.textContent = ''; }}, 3000);
@@ -957,7 +1027,7 @@ def _format_history_html(history: dict[str, list[dict]], show_variant: bool) -> 
     if not ancestors:
         return '<div class="history">' + "".join(f'<div class="history-leaf">{html}</div>' for html in leaf_htmls) + "</div>"
 
-    leaf_htmls[-1] += ' <a href="#" class="history-toggle" onclick="toggleHistory(this); return false;">(see history)</a>'
+    leaf_htmls[-1] += ' ' + _marked("history.show", "a", ' href="#" class="history-toggle" onclick="toggleHistory(this); return false;"')
     items = "".join(f'<div class="lineage-ancestor">{link(ann)}</div>' for ann in ancestors)
     return (
         '<div class="history">'
@@ -1027,7 +1097,7 @@ def _create_status_indicator(status: str, lifecycle_order: list[str]) -> str:
         filled_count = current_index + 1
     except ValueError:
         # Status not in lifecycle order
-        return f'<span class="status-label">{escape_html(status.upper())}</span>'
+        return _status_label_html(status, ' class="status-label"')
 
     # Get color for this stage
     bg_color, text_color = _get_stage_color(current_index, total_stages)
@@ -1040,19 +1110,20 @@ def _create_status_indicator(status: str, lifecycle_order: list[str]) -> str:
 
     circles_html = "".join(circles)
     status_text = escape_html(status)
-    status_display = escape_html(status.upper())
+    label_html = _status_label_html(status, f' class="status-label" style="background: {bg_color}; color: {text_color};"')
 
-    return f'<span class="status-indicator" title="{status_text} ({filled_count}/{total_stages})">{circles_html} <span class="status-label" style="background: {bg_color}; color: {text_color};">{status_display}</span></span>'
+    # the page puts the translated status into the tooltip (HISTORY_TABLE_JS)
+    return f'<span class="status-indicator" title="{status_text} ({filled_count}/{total_stages})" data-position="{filled_count}/{total_stages}">{circles_html} {label_html}</span>'
 
 
-def _stage_badge_html(stage: str, label: str, count: int) -> str:
+def _stage_badge_html(stage: str, label_html: str, count: int) -> str:
     """
     A badge of the stage distribution. Clicking it hides or shows the documents counted under
     the stage in the table (see HISTORY_TABLE_JS); all stages are shown initially.
 
     Args:
         stage: The stage, as in the ``data-stage`` attribute of the document labels
-        label: The text shown after the count
+        label_html: The (marked) name of the stage, shown after the count
         count: The number of documents counted under the stage
 
     Returns:
@@ -1060,7 +1131,7 @@ def _stage_badge_html(stage: str, label: str, count: int) -> str:
     """
     from fastapi_app.lib.plugins.plugin_tools import escape_html
 
-    return f'<button type="button" class="stage-badge" data-stage="{escape_html(stage)}" aria-pressed="true" title="Click to hide or show these documents"><strong>{count}</strong> {escape_html(label)}</button>'
+    return f'<button type="button" class="stage-badge" data-stage="{escape_html(stage)}" aria-pressed="true" title="{escape_html(_text("summary.badge_title"))}" data-i18n-attr="title={NAMESPACE}:summary.badge_title"><strong>{count}</strong> {label_html}</button>'
 
 
 def _create_summary_card(
@@ -1088,34 +1159,34 @@ def _create_summary_card(
     for stage in lifecycle_order:
         count = stage_counts.get(stage, 0)
         if count > 0:
-            stage_badges.append(_stage_badge_html(stage, stage, count))
+            stage_badges.append(_stage_badge_html(stage, _status_label_html(stage), count))
 
     # Add no-status count if any
     no_status_count = stage_counts.get("no-status", 0)
     if no_status_count > 0:
-        stage_badges.append(_stage_badge_html("no-status", "no status", no_status_count))
+        stage_badges.append(_stage_badge_html("no-status", _marked("status.none"), no_status_count))
 
-    stage_badges_html = "\n".join(stage_badges) if stage_badges else '<span class="stage-badge">No data</span>'
-    hint_html = ' <span class="stage-hint">(click a badge to hide or show its documents)</span>' if stage_badges else ""
+    stage_badges_html = "\n".join(stage_badges) if stage_badges else _marked("summary.no_data", attrs=' class="stage-badge"')
+    hint_html = " " + _marked("summary.hint", attrs=' class="stage-hint"') if stage_badges else ""
 
     return f"""
     <div class="summary-card">
         <div class="summary-stats">
             <div class="stat-item">
-                <div class="stat-label">Total Documents</div>
+                {_marked("summary.total_documents", "div", ' class="stat-label"')}
                 <div class="stat-value">{total_docs}</div>
             </div>
             <div class="stat-item">
-                <div class="stat-label">Total Progress</div>
-                <div class="stat-value">{avg_progress:.1f}%</div>
+                {_marked("summary.total_progress", "div", ' class="stat-label"')}
+                <div class="stat-value" data-percent="{avg_progress:.1f}">{avg_progress:.1f}%</div>
             </div>
             <div class="stat-item">
-                <div class="stat-label">Total Annotations</div>
+                {_marked("summary.total_annotations", "div", ' class="stat-label"')}
                 <div class="stat-value">{total_annotations}</div>
             </div>
         </div>
         <div class="stage-distribution">
-            <div class="stat-label">Distribution by Lifecycle Stage{hint_html}</div>
+            <div class="stat-label"><span data-i18n="{NAMESPACE}:summary.distribution">{_text("summary.distribution")}</span>{hint_html}</div>
             <div class="stage-list">
                 {stage_badges_html}
             </div>

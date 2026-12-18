@@ -373,7 +373,7 @@ class TestStageBadges(unittest.TestCase):
         html = _create_summary_card(3, 50.0, 2, {"draft": 1, "approved": 0, "no-status": 2}, ["draft", "approved"])
         self.assertIn('data-stage="draft" aria-pressed="true"', html)
         self.assertIn('data-stage="no-status" aria-pressed="true"', html)
-        self.assertIn("</strong> no status</button>", html)
+        self.assertIn('</strong> <span data-i18n="plugin.annotation-progress:status.none">no status</span></button>', html)
         self.assertIn("click a badge to hide or show its documents", html)
         # stages without documents get no badge
         self.assertNotIn('data-stage="approved"', html)

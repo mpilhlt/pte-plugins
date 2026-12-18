@@ -100,5 +100,6 @@ Run: `npm run test:changed` after modifying diff logic.
 
 ### API Endpoints
 
+- `GET /api/plugins/iaa-analyzer/view?pdf={stable_id}&variant={variant}` - Agreement table, shown in the plugin dialog
 - `GET /api/plugins/iaa-analyzer/export?pdf={stable_id}&variant={variant}` - Export CSV
 - `GET /api/plugins/iaa-analyzer/diff?stable_id1={id1}&stable_id2={id2}&content_xpath={xpath}` - Render diff viewer

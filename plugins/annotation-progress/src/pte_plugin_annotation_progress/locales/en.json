@@ -1,0 +1,73 @@
+{
+ "metadata": {
+  "name": "Annotation Progress",
+  "description": "View annotation progress in the current collection"
+ },
+ "endpoints": {
+  "show_progress": {
+   "label": "Annotation progress",
+   "description": "Display annotation overview for current collection"
+  }
+ },
+ "access_denied": "Access denied to collection",
+ "title": "Annotation Progress - {{collection}}",
+ "title_no_variant": "Annotation Progress - {{collection}} (no variant)",
+ "title_variant": "Annotation Progress - {{collection}} ({{variant}})",
+ "columns": {
+  "document": "Document",
+  "document_id": "Document ID",
+  "history": "Version History",
+  "last_change": "Last Change",
+  "last_annotator": "Last Annotator",
+  "status": "Status",
+  "date": "Date"
+ },
+ "no_annotations": "No annotations",
+ "history": {
+  "show": "(see history)",
+  "hide": "(hide history)"
+ },
+ "status": {
+  "extraction": "Extraction",
+  "unfinished": "Unfinished",
+  "draft": "Draft",
+  "checked": "Checked",
+  "in-review": "In-review",
+  "approved": "Approved",
+  "candidate": "Candidate",
+  "published": "Published",
+  "none": "no status"
+ },
+ "summary": {
+  "total_documents": "Total Documents",
+  "total_progress": "Total Progress",
+  "total_annotations": "Total Annotations",
+  "distribution": "Distribution by Lifecycle Stage",
+  "hint": "(click a badge to hide or show its documents)",
+  "badge_title": "Click to hide or show these documents",
+  "no_data": "No data"
+ },
+ "share": {
+  "button": "Share link",
+  "tooltip": "Copy a link that opens this view",
+  "copied": "Link copied to clipboard",
+  "prompt": "Copy this link:"
+ },
+ "table": {
+  "search": "Search:",
+  "length_menu": "Show _MENU_ entries",
+  "info": "Showing _START_ to _END_ of _TOTAL_ entries",
+  "info_empty": "Showing 0 to 0 of 0 entries",
+  "info_filtered": "(filtered from _MAX_ total entries)",
+  "empty": "No data available in table",
+  "zero_records": "No matching records found"
+ },
+ "dashboard": {
+  "title": "Annotation progress ({{status}} or later)",
+  "project_percentage": "{{percentage}} % {{status}}",
+  "ring_label": "{{collection}}, {{variant}}",
+  "ring_tooltip": "{{variant}}: {{done}} / {{total}} {{status}} ({{percentage}} %)",
+  "documents_one": "{{count}} doc",
+  "documents_other": "{{count}} docs"
+ }
+}

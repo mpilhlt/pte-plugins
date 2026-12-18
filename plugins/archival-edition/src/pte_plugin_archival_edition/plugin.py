@@ -82,7 +82,7 @@ class ArchivalEditionPlugin(Plugin):
     def metadata(self) -> dict[str, Any]:
         """Return plugin metadata."""
         return {
-            "id": PLUGIN_ID,
+            "id": "archival-edition",  # PLUGIN_ID, written out for the catalog check (check-i18n.js reads the id from this line)
             "name": "Archival Edition",
             "description": "Upload of photographed archival documents with a description form, transcription by a vision model, schema and annotation guidelines",
             "category": "extractor",

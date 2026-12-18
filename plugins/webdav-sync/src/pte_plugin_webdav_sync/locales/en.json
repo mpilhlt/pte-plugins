@@ -1,0 +1,49 @@
+{
+ "metadata": {
+  "name": "WebDAV Sync",
+  "description": "Synchronize files with a WebDAV server"
+ },
+ "endpoints": {
+  "execute": {
+   "label": "Sync with WebDAV server",
+   "description": "Synchronize files with the WebDAV server"
+  }
+ },
+ "status": {
+  "tooltip": "Click to sync files",
+  "no_messages": "No sync messages yet",
+  "skipped": "Sync skipped: {{reason}}",
+  "in_sync": "Sync skipped: already in sync",
+  "done": "Sync done — {{changes}}",
+  "done_no_changes": "Sync done — no changes",
+  "deleted_remote": "remote_del:{{count}}",
+  "deleted_local": "local_del:{{count}}",
+  "conflicts": "conflicts:{{count}}",
+  "errors": "errors:{{count}}"
+ },
+ "progress": {
+  "starting": "Starting sync...",
+  "no_changes": "No changes to sync",
+  "acquiring_lock": "Acquiring sync lock...",
+  "downloading_queue": "Downloading sync queue...",
+  "applying_remote_one": "Applying {{count}} remote op...",
+  "applying_remote_other": "Applying {{count}} remote ops...",
+  "no_remote_changes": "No remote changes",
+  "uploading_local_one": "Uploading {{count}} local change...",
+  "uploading_local_other": "Uploading {{count}} local changes...",
+  "no_local_changes": "No local changes to upload",
+  "uploading_queue": "Uploading sync queue...",
+  "complete": "Sync complete"
+ },
+ "files": {
+  "downloading_one": "Downloading {{count}} file...",
+  "downloading_other": "Downloading {{count}} files...",
+  "uploading_one": "Uploading {{count}} file...",
+  "uploading_other": "Uploading {{count}} files...",
+  "restored": "↓ {{file}} (restored)",
+  "updated": "↓ {{file}} (updated)",
+  "conflict": "⚠ conflict: {{file}}",
+  "kept_open": "⚠ {{file}}: deleted remotely but open locally — kept, will re-upload",
+  "delete_failed": "✕ delete {{file}}: {{error}}"
+ }
+}
