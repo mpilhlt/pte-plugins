@@ -602,13 +602,12 @@ def _extract_annotation_info(xml_content: str, file_metadata) -> dict | None:
         file_metadata: File metadata object
 
     Returns:
-        Dictionary with annotation label, revision count, last change info, and change signatures
+        Dictionary with annotation label, revision count and last change info
     """
     try:
         from fastapi_app.lib.utils.tei_utils import (
             get_artifact_label,
             get_annotator_name,
-            extract_change_signatures,
         )
 
         root = etree.fromstring(xml_content.encode("utf-8"))
@@ -621,9 +620,6 @@ def _extract_annotation_info(xml_content: str, file_metadata) -> dict | None:
         # Count all change elements (revision count)
         change_elements = root.findall(".//tei:teiHeader/tei:revisionDesc/tei:change", ns)
         revision_count = len(change_elements)
-
-        # Extract change signatures for ancestry tracking
-        change_signatures = extract_change_signatures(root)
 
         # Get the last change element
         last_change = root.find(".//tei:teiHeader/tei:revisionDesc/tei:change[last()]", ns)
@@ -667,7 +663,6 @@ def _extract_annotation_info(xml_content: str, file_metadata) -> dict | None:
             "last_annotator": last_annotator,
             "last_change_status": last_change_status,
             "last_change_timestamp": last_change_timestamp,
-            "change_signatures": change_signatures,
             "is_gold_standard": getattr(file_metadata, "is_gold_standard", False),
             "parent_stable_id": getattr(file_metadata, "parent_stable_id", None),
             "version": getattr(file_metadata, "version", None),

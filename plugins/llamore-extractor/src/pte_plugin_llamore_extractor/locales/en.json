@@ -1,0 +1,6 @@
+{
+  "metadata": {
+    "name": "LLamore Extractor",
+    "description": "Extract references using LLamore with the configured LLM model"
+  }
+}

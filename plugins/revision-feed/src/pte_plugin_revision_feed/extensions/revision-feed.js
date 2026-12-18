@@ -9,7 +9,7 @@
 
 export default class RevisionFeedExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'revision-feed', deps: ['dialog'] });
+    super(context, { name: 'revision-feed', deps: ['dialog', 'i18n'] });
   }
 
   static extensionPoints = ['toolbar.menuItems'];
@@ -33,7 +33,8 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
     await super.install(state);
 
     this.#menuItem = document.createElement('sl-menu-item');
-    this.#menuItem.innerHTML = '<sl-icon slot="prefix" name="rss"></sl-icon>Revision Feeds';
+    this.#menuItem.innerHTML = '<sl-icon slot="prefix" name="rss"></sl-icon>';
+    this.#menuItem.append(this.getDependency('i18n').t('plugin.revision-feed:menu_item'));
     this.#menuItem.dataset.testId = 'revision-feed-menu-item';
     this.#menuItem.addEventListener('click', () => this.#openDialog());
 
@@ -42,7 +43,7 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
 
   #buildDialog() {
     this.#dialog = document.createElement('sl-dialog');
-    this.#dialog.label = 'Revision Feeds';
+    this.#dialog.label = this.getDependency('i18n').t('plugin.revision-feed:dialog.title');
     this.#dialog.dataset.testId = 'revision-feed-dialog';
 
     this.#feedList = document.createElement('div');
@@ -51,14 +52,14 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
     this.#regenerateButton = document.createElement('sl-button');
     this.#regenerateButton.slot = 'footer';
     this.#regenerateButton.variant = 'warning';
-    this.#regenerateButton.textContent = 'Regenerate token';
+    this.#regenerateButton.textContent = this.getDependency('i18n').t('plugin.revision-feed:regenerate.button');
     this.#regenerateButton.dataset.testId = 'revision-feed-regenerate-btn';
     this.#regenerateButton.addEventListener('click', () => this.#regenerateToken());
 
     const closeButton = document.createElement('sl-button');
     closeButton.slot = 'footer';
     closeButton.variant = 'primary';
-    closeButton.textContent = 'Close';
+    closeButton.textContent = this.getDependency('i18n').t('plugin.revision-feed:close');
     closeButton.addEventListener('click', () => this.#dialog.hide());
 
     this.#dialog.appendChild(this.#regenerateButton);
@@ -75,8 +76,8 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
 
   async #regenerateToken() {
     const confirmed = await this.getDependency('dialog').confirm(
-      'This will invalidate all previously shared feed URLs. Continue?',
-      'Regenerate token'
+      this.getDependency('i18n').t('plugin.revision-feed:regenerate.confirm'),
+      this.getDependency('i18n').t('plugin.revision-feed:regenerate.title')
     );
     if (!confirmed) {
       return;
@@ -86,7 +87,7 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
     try {
       const data = await this.callPluginApi('/api/plugins/revision-feed/token/regenerate', 'POST');
       this.#renderFeeds(data.feeds);
-      this.getDependency('dialog').info('Feed token regenerated. Previous feed URLs no longer work.');
+      this.getDependency('dialog').info(this.getDependency('i18n').t('plugin.revision-feed:regenerate.done'));
     } finally {
       this.#regenerateButton.disabled = false;
     }
@@ -101,7 +102,7 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
     if (feeds.length === 0) {
       const empty = document.createElement('p');
       empty.dataset.testId = 'revision-feed-empty-message';
-      empty.textContent = 'You are not a member of any project yet.';
+      empty.textContent = this.getDependency('i18n').t('plugin.revision-feed:no_projects');
       this.#feedList.appendChild(empty);
       return;
     }
@@ -123,9 +124,10 @@ export default class RevisionFeedExtension extends FrontendExtensionPlugin {
       copyButton.slot = 'suffix';
       copyButton.size = 'small';
       copyButton.innerHTML = '<sl-icon name="clipboard"></sl-icon>';
+      copyButton.title = this.getDependency('i18n').t('plugin.revision-feed:copy');
       copyButton.addEventListener('click', async () => {
         await navigator.clipboard.writeText(feed.url);
-        this.getDependency('dialog').info('Feed URL copied to clipboard.');
+        this.getDependency('dialog').info(this.getDependency('i18n').t('plugin.revision-feed:copied'));
       });
       input.appendChild(copyButton);
 

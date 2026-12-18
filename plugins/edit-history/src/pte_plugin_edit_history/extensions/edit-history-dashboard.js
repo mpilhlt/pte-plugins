@@ -31,7 +31,7 @@ const MAX_ROWS = 3;
 
 export default class EditHistoryDashboardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'edit-history-dashboard', deps: ['backend-plugins'], optionalDeps: ['dashboard'] });
+    super(context, { name: 'edit-history-dashboard', deps: ['backend-plugins', 'i18n'], optionalDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];
@@ -62,10 +62,11 @@ export default class EditHistoryDashboardExtension extends FrontendExtensionPlug
     }
 
     const dashboard = this.getDependency('dashboard');
+    const { t } = this.getDependency('i18n');
     const element = dashboard.renderDocumentList([{
       items: edits.map(edit => ({
         title: edit.title,
-        link: edit.description || edit.label || edit.variant || 'Change',
+        link: edit.description || edit.label || edit.variant || t('plugin.edit-history:dashboard.change'),
         linkTitle: [edit.label, edit.variant].filter(Boolean).join(' · ') || undefined,
         detail: edit.who,
         status: edit.change_status,
@@ -77,13 +78,13 @@ export default class EditHistoryDashboardExtension extends FrontendExtensionPlug
 
     return [{
       id: 'edit-history',
-      title: 'Recent edits',
+      title: t('plugin.edit-history:dashboard.title'),
       icon: 'clock-history',
       element,
       cols: 1,
       rows: Math.min(MAX_ROWS, Math.max(1, Math.ceil(edits.length / 4))),
       priority: 70,
-      action: { label: 'See all', onClick: () => this.showAll() }
+      action: { label: t('plugin.edit-history:dashboard.see_all'), onClick: () => this.showAll() }
     }];
   }
 

@@ -1,0 +1,6 @@
+{
+  "metadata": {
+    "name": "Anthropic Claude",
+    "description": "Registers Anthropic's Claude API as an LLM inference provider"
+  }
+}

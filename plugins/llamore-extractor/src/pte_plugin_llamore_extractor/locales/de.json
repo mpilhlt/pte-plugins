@@ -1,0 +1,6 @@
+{
+  "metadata": {
+    "name": "LLamore-Extraktor",
+    "description": "Extrahiert Literaturangaben mit LLamore und dem konfigurierten LLM-Modell"
+  }
+}

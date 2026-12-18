@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "name": "Update Metadata",
+    "description": "Update TEI documents with complete bibliographic metadata from DOI lookup"
+  },
+  "endpoints": {
+    "update": {
+      "label": "Update All Metadata",
+      "description": "Update all TEI files with metadata from CrossRef/DataCite"
+    }
+  },
+  "options": {
+    "title": "Update Metadata Options",
+    "source": "Metadata source:",
+    "retrieval_and_extraction": {
+      "label": "Metadata retrieval and extraction",
+      "description": "Look up metadata via DOI (CrossRef/DataCite). If no DOI is available, extract metadata from PDF using LLM."
+    },
+    "retrieval_only": {
+      "label": "Metadata retrieval only",
+      "description": "Only look up metadata via DOI. Skip documents without a DOI."
+    },
+    "force": {
+      "label": "Overwrite existing metadata",
+      "description": "If checked, existing biblStruct elements will be replaced with fresh metadata."
+    },
+    "start": "Start",
+    "cancel": "Cancel"
+  },
+  "result": {
+    "title": "Metadata Update Complete",
+    "mode": "Mode:",
+    "mode_extraction": "DOI lookup (CrossRef/DataCite) with LLM extraction fallback",
+    "mode_retrieval": "DOI lookup (CrossRef/DataCite) only",
+    "processed": "PDFs processed:",
+    "updated": "TEI files updated:",
+    "skipped": "PDFs skipped:",
+    "skipped_hint": "(no DOI, already have biblStruct, or no useful metadata)",
+    "errors": "Errors:",
+    "language_kept": {
+      "label": "Registry language not declared:",
+      "hint": "(the text of these documents reads as another language; please check them)",
+      "item": "registry {{registry}}, text {{detected}}"
+    },
+    "what": {
+      "title": "What was updated:",
+      "tei": "TEI documents now contain complete biblStruct elements with metadata",
+      "database": "PDF doc_metadata fields updated in database",
+      "fields": "Includes: title, authors, journal, volume, issue, pages, publisher, DOI, URL"
+    }
+  },
+  "cancelled": {
+    "title": "Update Cancelled",
+    "text": "The metadata update was cancelled by the user."
+  },
+  "failed": {
+    "title": "Update Failed",
+    "text": "An error occurred during the metadata update."
+  },
+  "notifications": {
+    "updated_one": "Updated {{count}} TEI file from {{processed}} PDFs",
+    "updated_other": "Updated {{count}} TEI files from {{processed}} PDFs",
+    "cancelled": "Metadata update cancelled",
+    "failed": "Metadata update failed: {{error}}"
+  }
+}

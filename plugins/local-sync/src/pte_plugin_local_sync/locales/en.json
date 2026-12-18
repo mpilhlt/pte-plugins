@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "name": "Local Sync",
+    "description": "Synchronize collection documents with local filesystem"
+  },
+  "endpoints": {
+    "sync": {
+      "label": "Sync with local folder",
+      "description": "Synchronize current collection with local filesystem"
+    }
+  },
+  "unavailable": "Not enabled or no repository path configured (plugin.local-sync.*)",
+  "report": {
+    "preview_title": "Local Sync Preview - {{collection}}",
+    "preview_notice": "Preview mode: no changes will be applied. Click Execute to apply these changes.",
+    "complete_title": "Local Sync Complete",
+    "complete_notice": "Synchronization completed successfully.",
+    "stats": {
+      "total": "Total documents processed:",
+      "skipped_same_timestamp": "Skipped (same timestamp):",
+      "skipped_collection_only": "Skipped (only in collection):",
+      "skipped_filesystem_only": "Skipped (only in filesystem):",
+      "will_update_fs": "Will update filesystem:",
+      "will_update_collection": "Will update collection:",
+      "updated_fs": "Updated filesystem:",
+      "updated_collection": "Updated collection:",
+      "errors": "Errors:"
+    },
+    "sections": {
+      "updated_fs": "Filesystem Updates",
+      "updated_collection": "Collection Updates",
+      "skipped_same_timestamp": "Skipped (Same Timestamp)",
+      "skipped_collection_only": "Skipped (Only in Collection)",
+      "skipped_filesystem_only": "Skipped (Only in Filesystem)",
+      "errors": "Errors"
+    },
+    "timestamps": {
+      "to_filesystem": "Collection: {{collection}} → Filesystem: {{filesystem}}",
+      "to_collection": "Filesystem: {{filesystem}} → Collection: {{collection}}",
+      "imported": "Imported from filesystem: {{filesystem}}"
+    }
+  },
+  "errors": {
+    "access_denied": "Access denied to collection {{collection}}",
+    "no_repo_path": "Error: Repository path not configured",
+    "repo_path_missing": "Error: Repository path does not exist: {{path}}",
+    "no_collection": "Please select a collection first."
+  }
+}

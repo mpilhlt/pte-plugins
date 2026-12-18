@@ -53,7 +53,7 @@ class TestCacheGarbageCollection(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         # get_cache_zip() builds the path from the real cache dir; only the entry names matter
-        settings = mock.Mock(plugins_data_dir=self.tmp / "plugins")
+        settings = mock.Mock(plugins_data_dir=self.tmp / "plugins", data_root=self.tmp)
         settings_patcher = mock.patch("fastapi_app.config.get_settings", return_value=settings)
         settings_patcher.start()
         self.addCleanup(settings_patcher.stop)
