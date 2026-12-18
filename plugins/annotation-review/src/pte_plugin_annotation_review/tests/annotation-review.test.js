@@ -10,6 +10,8 @@ import { coreImport } from '../../../../../scripts/core.js';
 
 // The shared findings display of the editor, which the extension reaches via getDependency('llm-findings')
 const llmFindings = await coreImport('app/src/modules/llm-findings.js');
+// The editor's i18n runtime; the English catalogs are preloaded (scripts/english-catalogs.js)
+const i18n = await coreImport('app/src/modules/i18n.js');
 
 // Stub browser-only base class before the dynamic import below.
 class FakeFrontendExtensionPlugin {
@@ -53,6 +55,7 @@ function buildExtension(opts = {}) {
   const notifyCalls = [];
   const confirmCalls = [], lintCalls = [], dismissListeners = [], updateListeners = [], mergeViews = [], menuAdds = [], progressCalls = [], progressOpts = {}, handlers = {}, focusActions = {};
   ext._deps = {
+    i18n,
     tools: { addMenuItems: (items, category) => menuAdds.push({ items, category }) },
     progress: {
       show: (id, o) => { progressOpts.show = o; progressOpts.ids = [...(progressOpts.ids ?? []), id]; progressCalls.push(['show', o.label]); },
@@ -1029,5 +1032,39 @@ describe('chunk position after concurrent edits', () => {
     const moved = ext._chunkRange(sent, now, start, end);
     assert.strictEqual(now.slice(moved.start, moved.end), sent.slice(start, end));
     assert.strictEqual(ext._chunkRange(sent, '<TEI/>', start, end), undefined);
+  });
+});
+
+describe('callPluginApi', () => {
+  /**
+   * Call the extension's own callPluginApi() (buildExtension() stubs it) with a fetch that answers
+   * with the given error response.
+   * @param {number} status
+   * @param {any} body
+   */
+  async function failingCall(status, body) {
+    const { ext } = buildExtension();
+    const saved = { fetch: globalThis.fetch, window: globalThis.window };
+    globalThis.window = { location: { origin: 'http://localhost' } };
+    globalThis.fetch = async () => ({ ok: false, status, statusText: 'Unprocessable', json: async () => body });
+    try {
+      await AnnotationReviewExtension.prototype.callPluginApi.call(ext, '/api/plugins/annotation-review/plan', 'POST', { xml: '' });
+      return null;
+    } catch (err) {
+      return err.message;
+    } finally {
+      globalThis.fetch = saved.fetch;
+      globalThis.window = saved.window;
+    }
+  }
+
+  it('throws the message of a coded error detail from the catalog', async () => {
+    const message = await failingCall(422, { detail: { code: 'plugin.annotation-review:errors.no_rule_excerpts', params: {}, message: 'English text' } });
+    assert.strictEqual(message, 'No rule excerpts could be resolved for this document');
+  });
+
+  it('throws a plain detail as it is, and the message of a detail without a catalog entry', async () => {
+    assert.strictEqual(await failingCall(502, { detail: 'LLM provider request failed: boom' }), 'LLM provider request failed: boom');
+    assert.strictEqual(await failingCall(428, { detail: { code: 'secret_required', message: 'X needs your API key' } }), 'X needs your API key');
   });
 });

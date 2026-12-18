@@ -87,7 +87,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'annotation-review', deps: ['xmleditor', 'tools'], lazyDeps: ['client', 'dialog', 'inference-settings', 'lint-utils', 'llm-findings', 'progress', 'session-storage', 'sl-utils', 'tei-utils', 'unit-review'] });
+    super(context, { name: 'annotation-review', deps: ['xmleditor', 'tools', 'i18n'], lazyDeps: ['client', 'dialog', 'inference-settings', 'lint-utils', 'llm-findings', 'progress', 'session-storage', 'sl-utils', 'tei-utils', 'unit-review'] });
     /** @type {FindingsDisplay|undefined} Created on first use, see _display. */
     this._findingsDisplay = undefined;
     /** @type {HTMLElement|undefined} The Tools-menu item, created in start(). */
@@ -97,20 +97,80 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
      *   its page layout; null otherwise.
      */
     this._layoutMissing = null;
-    /** Button shown on the focused node in the XML editor's focus mode. */
-    this._focusAction = {
-      label: 'Annotation auto-review',
-      title: 'Review the annotations of this node',
-      run: () => { this.runReview(); },
-    };
-    /** The focus-mode button while its node is reviewed: disabled, with a spinner (with editor cores that support them). */
-    this._focusActionBusy = { ...this._focusAction, disabled: true, busy: true, title: 'This node is being reviewed' };
+    /**
+     * Buttons shown on the focused node in the XML editor's focus mode, created on first use (see
+     * _focusActions), when the catalogs are loaded.
+     * @type {{idle: object, busy: object}|undefined}
+     */
+    this._focusActionsCache = undefined;
     /**
      * The running reviews by key (see _runKey): the document and the navigation xpath of the
      * reviewed node, null for the whole document.
      * @type {Map<string, {xml: string|null, xpath: string|null, progressId: string}>}
      */
     this._runs = new Map();
+  }
+
+  /**
+   * Translate a message (`t()` of the i18n module).
+   * @param {string} key - Full key, `plugin.annotation-review:<key>` for the plugin's catalog
+   * @param {Record<string, string|number>} [params]
+   * @returns {string}
+   */
+  t(key, params) {
+    return this.getDependency('i18n').t(key, params);
+  }
+
+  /**
+   * The focus-mode buttons: `idle` on the focused node, `busy` while its node is reviewed
+   * (disabled, with a spinner, with editor cores that support them).
+   * @returns {{idle: object, busy: object}}
+   */
+  get _focusActions() {
+    if (!this._focusActionsCache) {
+      const idle = {
+        label: this.t('plugin.annotation-review:focus_action.label'),
+        title: this.t('plugin.annotation-review:focus_action.title'),
+        run: () => { this.runReview(); },
+      };
+      this._focusActionsCache = { idle, busy: { ...idle, disabled: true, busy: true, title: this.t('plugin.annotation-review:focus_action.busy') } };
+    }
+    return this._focusActionsCache;
+  }
+
+  /**
+   * Like `FrontendExtensionPlugin.callPluginApi()`, but an error whose `detail` is a message with a
+   * code (see `user_error()` on the server) is thrown with the message in the user's language.
+   * The base class turns such a detail into "[object Object]".
+   * @param {string} endpoint - Plugin endpoint path
+   * @param {string} [method='GET'] - HTTP method
+   * @param {Object|null} [params=null] - Query params for GET, or JSON body for POST/PUT
+   * @returns {Promise<any>} Parsed JSON response
+   */
+  async callPluginApi(endpoint, method = 'GET', params = null) {
+    const url = new URL(endpoint, window.location.origin);
+    /** @type {RequestInit} */
+    const options = { method, headers: { 'X-Session-ID': this.state?.sessionId || '' } };
+    if (params) {
+      if (method === 'GET') {
+        Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+      } else {
+        options.headers = { ...options.headers, 'Content-Type': 'application/json' };
+        options.body = JSON.stringify(params);
+      }
+    }
+    const response = await fetch(url.toString(), options);
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ detail: response.statusText }));
+      const detail = err.detail;
+      let message = response.statusText;
+      if (typeof detail === 'string' && detail) message = detail;
+      else if (detail && typeof detail === 'object' && detail.message) {
+        message = detail.code ? this.getDependency('i18n').translateServerMessage(detail) : detail.message;
+      }
+      throw new Error(message);
+    }
+    return response.json();
   }
 
   /**
@@ -185,7 +245,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
    */
   async start() {
     const item = document.createElement('sl-menu-item');
-    item.textContent = 'Review document annotations';
+    item.textContent = this.t('plugin.annotation-review:menu.label');
     item.disabled = true;
     item.addEventListener('click', () => this.runReview(undefined, { wholeDocument: true }));
     this._menuItem = item;
@@ -241,7 +301,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     const modified = buildModifiedText(xmleditor.getView().state.doc.toString(), from, to, finding);
     if (modified === null) {
       this.getDependency('sl-utils').notify(
-        'The document changed; this finding no longer applies.',
+        this.t('plugin.annotation-review:finding_outdated'),
         'warning',
         'exclamation-triangle'
       );
@@ -251,7 +311,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
       await xmleditor.showMergeView(modified);
     } catch (err) {
       this.getDependency('sl-utils').notify(
-        `Could not show the proposed fix: ${err.message}`,
+        this.t('plugin.annotation-review:show_fix_failed', { error: err.message }),
         'danger',
         'exclamation-octagon'
       );
@@ -289,7 +349,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     if (apiClient && typeof apiClient.filesGetLayout === 'function') {
       try {
         const layout = await apiClient.filesGetLayout(stableId);
-        if (layout.status === 'missing') missing = layout.message || 'The layout information of this document is missing.';
+        if (layout.status === 'missing') missing = this.t('plugin.annotation-review:errors.layout_missing');
       } catch {
         // the review reports the problem
       }
@@ -313,9 +373,9 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     const available = Boolean(tree) && this.hasReviewableRules(tree) && this._layoutMissing === null;
     const xml = this.state?.xml || null;
     this._menuItem.disabled = !available || this._isRunning(xml, null);
-    this._menuItem.title = this._layoutMissing ?? (available ? '' : 'Requires an open document whose editorialDecl has machine-readable annotation rules (a ref with subtype="machine").');
+    this._menuItem.title = this._layoutMissing ?? (available ? '' : this.t('plugin.annotation-review:menu.requires_rules'));
     const busy = this._isRunning(xml, this.state?.xpath || null);
-    this.getDependency('xmleditor').setFocusAction(SOURCE, available ? (busy ? this._focusActionBusy : this._focusAction) : null);
+    this.getDependency('xmleditor').setFocusAction(SOURCE, available ? (busy ? this._focusActions.busy : this._focusActions.idle) : null);
   }
 
   /**
@@ -342,16 +402,17 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     }
     if (resolved && !xpath) {
       const confirmed = await this.getDependency('dialog').confirm(
-        `Review the annotations in the current document using ${escapeHtml(label)}?`,
-        'Review document annotations'
+        this.t('plugin.annotation-review:confirm.message', { model: escapeHtml(label) }),
+        this.t('plugin.annotation-review:confirm.title')
       );
       if (!confirmed || this._isRunning(xmlBefore, xpath)) return;
     }
     const progress = this.getDependency('progress');
     const progressId = this._freeProgressId();
     const runKey = this._runKey(xmlBefore, xpath);
-    const what = xpath ? 'annotations in the selected node' : 'annotations';
-    const heading = label ? `Reviewing ${what} using ${label}…` : `Reviewing ${what}…`;
+    let heading;
+    if (xpath) heading = label ? this.t('plugin.annotation-review:progress.node_using', { model: label }) : this.t('plugin.annotation-review:progress.node');
+    else heading = label ? this.t('plugin.annotation-review:progress.document_using', { model: label }) : this.t('plugin.annotation-review:progress.document');
     const documentChanged = () => (this.state?.xml ?? null) !== xmlBefore;
     let cancelled = false;
     let done = 0;
@@ -362,14 +423,14 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     let appended = 0;
     this._runs.set(runKey, { xml: xmlBefore, xpath, progressId });
     this._updateMenuState();
-    progress.show(progressId, { title: 'Annotation auto-review', label: heading, value: null, cancellable: true, onCancel: () => { cancelled = true; } });
+    progress.show(progressId, { title: this.t('plugin.annotation-review:progress.title'), label: heading, value: null, cancellable: true, onCancel: () => { cancelled = true; } });
     try {
       const findings = await this.review(resolved ?? undefined, {
         xpath,
         onStart: (chunksTotal) => {
           total = chunksTotal;
           progress.setValue(progressId, 0);
-          progress.setLabel(progressId, `${heading} (part 1 of ${chunksTotal})`);
+          progress.setLabel(progressId, this.t('plugin.annotation-review:progress.part', { heading, part: 1, total: chunksTotal }));
         },
         isCancelled: () => cancelled || documentChanged(),
         onDiscarded: (count) => { discarded += count; },
@@ -377,7 +438,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
           done = chunksDone;
           total = chunksTotal;
           progress.setValue(progressId, Math.round((chunksDone / chunksTotal) * 100));
-          progress.setLabel(progressId, `${heading} (part ${Math.min(chunksDone + 1, chunksTotal)} of ${chunksTotal})`);
+          progress.setLabel(progressId, this.t('plugin.annotation-review:progress.part', { heading, part: Math.min(chunksDone + 1, chunksTotal), total: chunksTotal }));
           // findings from a different document must not attach to another one
           if (documentChanged()) return;
           // the findings of the previous review of the node (or document) are replaced by those of this one
@@ -393,7 +454,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
       const count = findings.length;
       if (cancelled) {
         this.getDependency('sl-utils').notify(
-          `Review cancelled after ${done} of ${total} parts; ${count} suggestion(s) so far.`,
+          this.t('plugin.annotation-review:result.cancelled', { done, total, count }),
           'warning',
           'exclamation-triangle'
         );
@@ -401,14 +462,14 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
       }
       if (!count && discarded) {
         this.getDependency('sl-utils').notify(
-          `No usable suggestions: the model proposed ${discarded} fix(es), but their quoted text does not match the document.`,
+          this.t('plugin.annotation-review:result.none_usable', { count: discarded }),
           'warning',
           'exclamation-triangle'
         );
         return;
       }
       this.getDependency('sl-utils').notify(
-        count ? `${count} suggestion(s) - see the highlighted passages.` : 'No issues found.',
+        count ? this.t('plugin.annotation-review:result.found', { count }) : this.t('plugin.annotation-review:result.none_found'),
         count ? 'primary' : 'success',
         count ? 'info-circle' : 'check-circle'
       );
@@ -472,7 +533,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
       return docText.slice(from, to);
     } catch (err) {
       this.getDependency('sl-utils').notify(
-        `Cannot review the selected node: ${err.message}`,
+        this.t('plugin.annotation-review:node_failed', { error: err.message }),
         'warning',
         'exclamation-triangle'
       );
@@ -547,13 +608,13 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     const xmleditorApi = this.getDependency('xmleditor');
     const xmlDoc = xmleditorApi.getXmlTree();
     if (!xmlDoc) {
-      this.getDependency('sl-utils').notify('No document open.', 'warning', 'exclamation-triangle');
+      this.getDependency('sl-utils').notify(this.t('plugin.annotation-review:no_document'), 'warning', 'exclamation-triangle');
       return null;
     }
 
     if (!this.hasReviewableRules(xmlDoc)) {
       this.getDependency('sl-utils').notify(
-        'This document has no machine-readable annotation rules to review against.',
+        this.t('plugin.annotation-review:no_rules'),
         'warning',
         'exclamation-triangle'
       );
@@ -568,7 +629,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     const resolved = override ?? this.getDependency('inference-settings').getDefaultModel();
     if (!resolved) {
       this.getDependency('sl-utils').notify(
-        'No default model configured. Set one via AI tools → Model.',
+        this.t('plugin.annotation-review:no_model'),
         'warning',
         'exclamation-triangle'
       );
@@ -593,7 +654,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
     try {
       ({ chunk_count: total } = await this.callPluginApi('/api/plugins/annotation-review/plan', 'POST', { xml, ...scoped }));
     } catch (err) {
-      this.getDependency('sl-utils').notify(`Annotation review failed: ${err.message}`, 'danger', 'exclamation-octagon');
+      this.getDependency('sl-utils').notify(this.t('plugin.annotation-review:failed', { error: err.message }), 'danger', 'exclamation-octagon');
       return null;
     }
     hooks.onStart?.(total);
@@ -611,7 +672,7 @@ export default class AnnotationReviewExtension extends FrontendExtensionPlugin {
         await this._recordUnitReview(xml, response, resolved);
       } catch (err) {
         this.getDependency('sl-utils').notify(
-          `Annotation review failed${total > 1 ? ` in part ${index + 1} of ${total}` : ''}: ${err.message}`,
+          total > 1 ? this.t('plugin.annotation-review:failed_in_part', { part: index + 1, total, error: err.message }) : this.t('plugin.annotation-review:failed', { error: err.message }),
           'danger',
           'exclamation-octagon'
         );

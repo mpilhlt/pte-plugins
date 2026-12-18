@@ -28,6 +28,7 @@ from dataclasses import dataclass
 
 from fastapi_app.plugin_api import extract_json_list
 
+from .errors import ReviewInputError
 from .prompts import Finding
 
 try:
@@ -36,14 +37,18 @@ try:
     LAYOUT_API = True
 except ImportError:  # editor older than plugin API 1.5
     LAYOUT_API = False
+    MISSING_LAYOUT_MESSAGE = "The layout information of this document is missing. A fresh extraction of the document provides it."
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_WINDOW_PAGES = 2
 
 
-class MissingLayoutError(ValueError):
+class MissingLayoutError(ReviewInputError):
     """The document is a zone document, but its line layout is missing."""
+
+    def __init__(self) -> None:
+        super().__init__("layout_missing", MISSING_LAYOUT_MESSAGE)
 
 
 @dataclass
@@ -85,17 +90,17 @@ def prepare(
     """
     layout = get_line_layout(xml, doc_id, variant) if doc_id else None
     if layout is None:
-        raise MissingLayoutError(MISSING_LAYOUT_MESSAGE)
+        raise MissingLayoutError()
     doc = zone_lines.read_zone_document(xml, labels)
     pages = zone_lines.pages_of(doc, layout.pages)
     if scope is not None:
         start = xml.find(scope)
         if start < doc.start or start + len(scope) > doc.end:
-            raise ValueError("The node to review is not part of the document's <text>")
+            raise ReviewInputError("node_not_in_text", "The node to review is not part of the document's <text>")
         end = start + len(scope)
         lines = {a.line for a in doc.atoms if a.line >= 0 and a.start < end and a.end > start}
         if not lines:
-            raise ValueError("The node to review has no text")
+            raise ReviewInputError("node_has_no_text", "The node to review has no text")
         windows = [[p for p in pages if set(p.lines) & lines]]
     else:
         windows = zone_lines.page_windows(doc, pages, max_pages=window_pages, hints=layout.hints)
