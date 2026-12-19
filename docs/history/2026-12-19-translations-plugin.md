@@ -23,7 +23,7 @@ Needs the core with plugin API 1.27 (mpilhlt/pdf-tei-editor#1267: generic GitHub
 - "Propose upstream…" in the editor opens a dialog with one card per repository: changed files, counts of new, changed and removed messages, conflicts with a choice per message, editable title and description, and "Open pull request".
 - Three-way merge per key: base is the shipped catalog, ours the workspace, theirs the upstream file at the head of the target branch. Keys removed upstream are dropped; new upstream keys stay. Files are written in the key order of the upstream English catalog with the indentation of the upstream file.
 - Branch `pdf-tei-editor/i18n-<locale>-<user>`; a second proposal adds a merge commit to it and updates the open pull request instead of force-pushing. The merge is computed again when the pull request is opened, and the base head is checked once more before the commit; if it moved in between, the request fails and the user tries again.
-- Title: `feat(<scope>): add <Language> translation (draft)` for a new language, `fix(<scope>): update the <Language> translation` otherwise. In pte-plugins the scope names the plugin ids, so that the release filter releases each of them; otherwise it is `i18n`.
+- Title: `feat(i18n): add <Language> translation (draft)` for a new language, `fix(i18n): update the <Language> translation` otherwise. In pte-plugins, the release filter counts an `i18n` commit for every plugin whose files it changes (Christian, 2026-12-19: listing all plugin ids in the scope made titles of several hundred characters).
 - Without a stored GitHub token the routes answer 428 and the dialog asks the user to store one under "GitHub" in their API keys.
 
 ## Tutorial in the user manual

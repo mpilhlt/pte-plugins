@@ -246,8 +246,8 @@ def default_text(proposal: RepositoryProposal, locale: str, language: str, usern
     """The default title and body (also the commit message) of a proposal."""
     new_language = all(f.new_file for f in proposal.files)
     drafts = sum(f.drafts for f in proposal.files)
-    plugin_ids = sorted({f.plugin_id for f in proposal.files if f.plugin_id})
-    scope = ",".join(plugin_ids) if proposal.repository != CORE_REPOSITORY and plugin_ids and len(plugin_ids) == len(proposal.files) else "i18n"
+    # pte-plugins releases every plugin whose files an "i18n" commit changes (scripts/release/scoped-release-plugin.js)
+    scope = "i18n"
     if new_language:
         title = f"feat({scope}): add {language} translation" + (" (draft)" if drafts else "")
     else:

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterByScope, analyzeCommits, generateNotes } from '../scoped-release-plugin.js';
+import { execFileSync } from 'node:child_process';
+import { filterByScope, analyzeCommits, generateNotes, changedFiles } from '../scoped-release-plugin.js';
 
 const logger = { log: () => {}, error: () => {} };
 const baseContext = {
@@ -111,4 +112,33 @@ test('generateNotes delegates to @semantic-release/release-notes-generator, incl
     assert.match(notes, /fix the thing/);
     assert.doesNotMatch(notes, /other/);
   });
+});
+
+test('an i18n commit counts for every plugin whose files it changes', () => {
+  const files = {
+    a1: ['plugins/grobid/src/pte_plugin_grobid/locales/es.json', 'plugins/trash/src/pte_plugin_trash/locales/es.json'],
+    b2: ['plugins/grobid-extra/src/x/locales/es.json'],
+  };
+  const commits = [
+    { message: 'feat(i18n): add Spanish translation (draft)', hash: 'a1' },
+    { message: 'feat(i18n): add Spanish translation (draft)', hash: 'b2' },
+    { message: 'fix(other): x', hash: 'a1' },
+  ];
+  const filesOf = (hash) => files[hash];
+  assert.deepEqual(filterByScope(commits, 'grobid', { pluginPath: 'plugins/grobid', filesOf }), [commits[0]]);
+  assert.deepEqual(filterByScope(commits, 'trash', { pluginPath: 'plugins/trash/', filesOf }), [commits[0]]);
+  assert.deepEqual(filterByScope(commits, 'kisski', { pluginPath: 'plugins/kisski', filesOf }), []);
+});
+
+test('an i18n commit counts for no plugin without a plugin path, and other scopes never look at files', () => {
+  let called = 0;
+  const filesOf = () => { called += 1; return ['plugins/grobid/x']; };
+  assert.deepEqual(filterByScope([{ message: 'feat(i18n): x', hash: 'a1' }], 'grobid', { filesOf }), []);
+  assert.deepEqual(filterByScope([{ message: 'fix(trash): x', hash: 'a1' }], 'grobid', { pluginPath: 'plugins/grobid', filesOf }), []);
+  assert.equal(called, 0);
+});
+
+test('changedFiles lists the files of a commit', () => {
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  assert.ok(Array.isArray(changedFiles(head)));
 });
