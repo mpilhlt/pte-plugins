@@ -1,0 +1,137 @@
+{
+  "metadata": {
+    "name": "Translations",
+    "description": "Edit the translations of the interface, draft new languages with a language model and export them for upstream"
+  },
+  "endpoints": {
+    "show": {
+      "label": "Translations",
+      "description": "Edit the translations of the interface and draft new languages"
+    }
+  },
+  "tabs": {
+    "overview": "Overview",
+    "editor": "Editor"
+  },
+  "locale": "Language",
+  "error_title": "Error",
+  "actions": {
+    "add_language": "Add language…",
+    "draft": "Draft with model…",
+    "import": "Import…",
+    "export": "Export ZIP",
+    "publish": "Publish on this instance",
+    "unpublish": "Unpublish",
+    "cancel": "Cancel",
+    "close": "Close",
+    "review_selected": "Mark selected reviewed",
+    "redraft_selected": "Redraft selected",
+    "mark_reviewed": "Mark reviewed",
+    "mark_draft": "Mark as draft",
+    "revert": "Revert to shipped",
+    "redraft": "Redraft"
+  },
+  "states": {
+    "reviewed": "Reviewed",
+    "draft": "Draft",
+    "outdated": "Outdated",
+    "missing": "Missing"
+  },
+  "origins": {
+    "frontend": "Application",
+    "server": "Server",
+    "plugin": "Plugins",
+    "common": "Common texts"
+  },
+  "overview": {
+    "intro": "Each cell shows how much of a catalog is translated in a language. Click a cell to edit it.",
+    "catalog": "Catalog",
+    "published": "published",
+    "published_hint": "This language has messages published on this instance",
+    "changed_one": "{{count}} change here",
+    "changed_other": "{{count}} changes here",
+    "cell_hint": "Reviewed: {{reviewed}}, draft: {{draft}}, outdated: {{outdated}}, missing: {{missing}}"
+  },
+  "editor": {
+    "filter_sources": "Filter catalogs",
+    "search": "Search key, English or translation",
+    "all_states": "All states",
+    "changed_only": "Changed here",
+    "key": "Key",
+    "english": "English",
+    "translation": "Translation",
+    "state": "State",
+    "select_key": "Select a message to edit it.",
+    "plural": "plural",
+    "changed_here": "Changed on this instance",
+    "count_one": "{{count}} of {{total}} message",
+    "count_other": "{{count}} of {{total}} messages",
+    "form": "Form \"{{category}}\"",
+    "updated": "Changed by {{user}}, {{date}}",
+    "drafted_by": "drafted by {{model}}",
+    "not_published": "not published",
+    "old_english": "English before:",
+    "neighbours": "Neighbouring messages",
+    "conflict_title": "Changed meanwhile",
+    "conflict": "Someone else changed this message meanwhile to:\n\n{{current}}\n\nKeep your version?\n\n{{mine}}"
+  },
+  "draft": {
+    "title_add": "Add a language",
+    "title_draft": "Draft {{language}} with a language model",
+    "title_redraft": "Redraft the selected messages",
+    "locale": "Language code (BCP 47)",
+    "mode": "Messages",
+    "mode_missing": "Missing messages",
+    "mode_outdated": "Outdated messages",
+    "sources": "Catalogs",
+    "sources_all": "All catalogs",
+    "sources_core": "The application only",
+    "sources_current": "The catalog open in the editor",
+    "estimate_one": "About {{count}} message",
+    "estimate_other": "About {{count}} messages",
+    "model": "Model",
+    "no_models": "No model available",
+    "formality": "Form of address",
+    "formality_none": "As usual in software",
+    "formality_formal": "Formal",
+    "formality_informal": "Informal",
+    "reference": "Reference translation",
+    "reference_none": "None",
+    "glossary": "Glossary (one term per line, e.g. \"upstream = upstream\")",
+    "notes": "Notes for the model",
+    "hint": "The model's texts are stored as drafts. Messages translated or reviewed by a person are not replaced.",
+    "start": "Start draft"
+  },
+  "job": {
+    "title": "Drafting {{language}}",
+    "waiting": "Waiting…",
+    "progress": "{{done}} of {{total}} messages",
+    "done": "Done: {{stored}} drafts stored, {{failed}} batches without a draft",
+    "cancelled": "Cancelled",
+    "failed": "Failed: {{error}}"
+  },
+  "phases": {
+    "drafting": "Drafting {{namespace}}"
+  },
+  "import": {
+    "open_catalog": "Open the catalog to import into in the editor first.",
+    "result": "Imported as drafts: {{imported}}. Unchanged: {{unchanged}}. Skipped: {{skipped}}."
+  },
+  "publish": {
+    "confirm": "Publish the translations of {{language}} on this instance? Users see them after reloading the page.",
+    "confirm_unpublish": "Remove the published translations of {{language}} from this instance?",
+    "done_one": "{{count}} message published.",
+    "done_other": "{{count}} messages published."
+  },
+  "errors": {
+    "unknown_source": "There is no catalog \"{{namespace}}\".",
+    "english": "English is the source language and cannot be edited here.",
+    "invalid": "Invalid input: {{error}}",
+    "conflict": "The message was changed meanwhile to: {{current}}",
+    "admin_required": "Only administrators can publish translations on this instance.",
+    "nothing_to_export": "There is nothing to export for this language.",
+    "key_required": "The model needs your API key. Store it under AI tools > Model first.",
+    "model_denied": "You may not use this model.",
+    "job_not_found": "The draft job was not found."
+  }
+}

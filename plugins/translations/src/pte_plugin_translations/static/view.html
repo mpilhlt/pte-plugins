@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="plugin.translations:metadata.name">Translations</title>
+  <link rel="stylesheet" href="/api/plugins/translations/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 data-i18n="plugin.translations:metadata.name">Translations</h1>
+    <nav class="tabs">
+      <button type="button" id="tabOverview" class="tab active" data-i18n="plugin.translations:tabs.overview">Overview</button>
+      <button type="button" id="tabEditor" class="tab" data-i18n="plugin.translations:tabs.editor">Editor</button>
+    </nav>
+    <label class="locale-pick">
+      <span data-i18n="plugin.translations:locale">Language</span>
+      <select id="localeSelect"></select>
+    </label>
+    <span class="spacer"></span>
+    <button type="button" id="addLanguageBtn" class="primary" data-i18n="plugin.translations:actions.add_language">Add language…</button>
+    <button type="button" id="draftBtn" data-i18n="plugin.translations:actions.draft">Draft with model…</button>
+    <button type="button" id="importBtn" data-i18n="plugin.translations:actions.import">Import…</button>
+    <button type="button" id="exportBtn" data-i18n="plugin.translations:actions.export">Export ZIP</button>
+    <button type="button" id="publishBtn" class="admin-only" data-i18n="plugin.translations:actions.publish">Publish on this instance</button>
+    <button type="button" id="unpublishBtn" class="admin-only" data-i18n="plugin.translations:actions.unpublish">Unpublish</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </header>
+
+  <div id="jobCard" class="job-card" hidden>
+    <div class="job-text"><strong id="jobTitle"></strong> <span id="jobPhase"></span></div>
+    <div class="bar"><span id="jobBar"></span></div>
+    <button type="button" id="jobCancel" data-i18n="plugin.translations:actions.cancel">Cancel</button>
+    <button type="button" id="jobClose" hidden data-i18n="plugin.translations:actions.close">Close</button>
+  </div>
+
+  <main id="overview" class="overview">
+    <p class="intro" data-i18n="plugin.translations:overview.intro">Each cell shows how much of a catalog is translated in a language. Click a cell to edit it.</p>
+    <div class="table-wrap">
+      <table id="overviewTable">
+        <thead><tr id="overviewHead"></tr></thead>
+        <tbody id="overviewBody"></tbody>
+      </table>
+    </div>
+    <p class="legend">
+      <span class="sw reviewed"></span><span data-i18n="plugin.translations:states.reviewed">Reviewed</span>
+      <span class="sw draft"></span><span data-i18n="plugin.translations:states.draft">Draft</span>
+      <span class="sw outdated"></span><span data-i18n="plugin.translations:states.outdated">Outdated</span>
+      <span class="sw missing"></span><span data-i18n="plugin.translations:states.missing">Missing</span>
+    </p>
+  </main>
+
+  <main id="editor" class="editor" hidden>
+    <aside class="sidebar">
+      <input type="search" id="sourceFilter" data-i18n-attr="placeholder=plugin.translations:editor.filter_sources" placeholder="Filter catalogs">
+      <ul id="sourceList"></ul>
+    </aside>
+    <section class="keys">
+      <div class="filters">
+        <input type="search" id="search" data-i18n-attr="placeholder=plugin.translations:editor.search" placeholder="Search key, English or translation">
+        <select id="stateFilter">
+          <option value="" data-i18n="plugin.translations:editor.all_states">All states</option>
+          <option value="missing" data-i18n="plugin.translations:states.missing">Missing</option>
+          <option value="draft" data-i18n="plugin.translations:states.draft">Draft</option>
+          <option value="outdated" data-i18n="plugin.translations:states.outdated">Outdated</option>
+          <option value="reviewed" data-i18n="plugin.translations:states.reviewed">Reviewed</option>
+        </select>
+        <label class="check"><input type="checkbox" id="changedOnly"> <span data-i18n="plugin.translations:editor.changed_only">Changed here</span></label>
+        <span class="spacer"></span>
+        <button type="button" id="reviewSelectedBtn" data-i18n="plugin.translations:actions.review_selected">Mark selected reviewed</button>
+        <button type="button" id="redraftSelectedBtn" data-i18n="plugin.translations:actions.redraft_selected">Redraft selected</button>
+      </div>
+      <div class="table-wrap">
+        <table id="keyTable">
+          <thead>
+            <tr>
+              <th class="sel"><input type="checkbox" id="selectAll"></th>
+              <th data-i18n="plugin.translations:editor.key">Key</th>
+              <th data-i18n="plugin.translations:editor.english">English</th>
+              <th data-i18n="plugin.translations:editor.translation">Translation</th>
+              <th data-i18n="plugin.translations:editor.state">State</th>
+            </tr>
+          </thead>
+          <tbody id="keyBody"></tbody>
+        </table>
+      </div>
+      <p id="keyCount" class="count"></p>
+    </section>
+    <aside id="detail" class="detail">
+      <p class="empty" data-i18n="plugin.translations:editor.select_key">Select a message to edit it.</p>
+    </aside>
+  </main>
+
+  <dialog id="draftDialog" class="form-dialog">
+    <form method="dialog" id="draftForm">
+      <h2 id="draftTitle" data-i18n="plugin.translations:draft.title_add">Add a language</h2>
+      <label id="localeRow">
+        <span data-i18n="plugin.translations:draft.locale">Language code (BCP 47)</span>
+        <input id="draftLocale" list="localeSuggestions" required pattern="[a-z]{2,3}(-[A-Za-z0-9]{2,8})*" placeholder="fr, nl, pt-BR">
+        <datalist id="localeSuggestions"></datalist>
+        <small id="draftLocaleName"></small>
+      </label>
+      <label>
+        <span data-i18n="plugin.translations:draft.mode">Messages</span>
+        <select id="draftMode">
+          <option value="missing" data-i18n="plugin.translations:draft.mode_missing">Missing messages</option>
+          <option value="outdated" data-i18n="plugin.translations:draft.mode_outdated">Outdated messages</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="plugin.translations:draft.sources">Catalogs</span>
+        <select id="draftSources">
+          <option value="all" data-i18n="plugin.translations:draft.sources_all">All catalogs</option>
+          <option value="core" data-i18n="plugin.translations:draft.sources_core">The application only</option>
+          <option value="current" data-i18n="plugin.translations:draft.sources_current">The catalog open in the editor</option>
+        </select>
+        <small id="draftEstimate"></small>
+      </label>
+      <label>
+        <span data-i18n="plugin.translations:draft.model">Model</span>
+        <select id="draftModel"></select>
+      </label>
+      <label>
+        <span data-i18n="plugin.translations:draft.formality">Form of address</span>
+        <select id="draftFormality">
+          <option value="none" data-i18n="plugin.translations:draft.formality_none">As usual in software</option>
+          <option value="formal" data-i18n="plugin.translations:draft.formality_formal">Formal</option>
+          <option value="informal" data-i18n="plugin.translations:draft.formality_informal">Informal</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="plugin.translations:draft.reference">Reference translation</span>
+        <select id="draftReference"><option value="" data-i18n="plugin.translations:draft.reference_none">None</option></select>
+      </label>
+      <label>
+        <span data-i18n="plugin.translations:draft.glossary">Glossary (one term per line, e.g. "upstream = upstream")</span>
+        <textarea id="draftGlossary" rows="4"></textarea>
+      </label>
+      <label>
+        <span data-i18n="plugin.translations:draft.notes">Notes for the model</span>
+        <textarea id="draftNotes" rows="2"></textarea>
+      </label>
+      <p class="hint" data-i18n="plugin.translations:draft.hint">The model's texts are stored as drafts. Messages translated or reviewed by a person are not replaced.</p>
+      <div class="buttons">
+        <button value="cancel" formnovalidate data-i18n="plugin.translations:actions.cancel">Cancel</button>
+        <button value="ok" id="draftStart" class="primary" data-i18n="plugin.translations:draft.start">Start draft</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/api/plugins/translations/static/view.js"></script>
+</body>
+</html>

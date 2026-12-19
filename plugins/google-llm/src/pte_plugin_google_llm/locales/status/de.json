@@ -1,0 +1,8 @@
+{"keys": {
+ "metadata.name": {"state":"reviewed","source":"Google Gemini"},
+ "metadata.description": {"state":"reviewed","source":"Registers Google's Gemini API as an LLM inference provider"},
+ "secret.label": {"state":"reviewed","source":"Google Gemini"},
+ "secret.description": {"state":"reviewed","source":"Used for Gemini models in the inference model picker."},
+ "manual.google-gemini.title": {"state":"reviewed","source":"Google Gemini"},
+ "manual.google-gemini.description": {"state":"reviewed","source":"Use the Gemini models with your own Google API key."}
+}}

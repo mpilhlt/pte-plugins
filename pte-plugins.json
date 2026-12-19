@@ -285,6 +285,20 @@
       }
     },
     {
+      "id": "translations",
+      "package": "pte-plugin-translations",
+      "module": "pte_plugin_translations",
+      "path": "plugins/translations",
+      "version": "0.1.0",
+      "description": "Edit the translations of the interface, draft new languages with a language model and export them for upstream",
+      "requires": [],
+      "dependencies": [],
+      "engines": {
+        "pte": ">=0.100.0",
+        "pte-plugin-api": "^1.26"
+      }
+    },
+    {
       "id": "update-metadata",
       "package": "pte-plugin-update-metadata",
       "module": "pte_plugin_update_metadata",

@@ -1,0 +1,8 @@
+{"keys": {
+ "metadata.name": {"state":"reviewed","source":"Anthropic Claude"},
+ "metadata.description": {"state":"reviewed","source":"Registers Anthropic's Claude API as an LLM inference provider"},
+ "secret.label": {"state":"reviewed","source":"Anthropic Claude"},
+ "secret.description": {"state":"reviewed","source":"Used for Claude models in the inference model picker and for features that run on Claude."},
+ "manual.anthropic-claude.title": {"state":"reviewed","source":"Anthropic Claude"},
+ "manual.anthropic-claude.description": {"state":"reviewed","source":"Use the Claude models with your own Anthropic API key."}
+}}
