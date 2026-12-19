@@ -25,6 +25,7 @@ Plugins for the [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor). Eac
 | [mpcdf-llm](plugins/mpcdf-llm) | `pte-plugin-mpcdf-llm` | 1.0.0 | Lets every user start MPCDF-hosted LLM endpoints with their own MPCDF account and offers them as models |
 | [revision-feed](plugins/revision-feed) | `pte-plugin-revision-feed` | 1.0.0 | Per-project Atom feeds of document revisions |
 | [rng-converter](plugins/rng-converter) | `pte-plugin-rng-converter` | 1.0.0 | Generate RelaxNG schema from TEI document structure |
+| [translations](plugins/translations) | `pte-plugin-translations` | 0.1.0 | Edit the translations of the interface, draft new languages with a language model and export them for upstream |
 | [update-metadata](plugins/update-metadata) | `pte-plugin-update-metadata` | 1.0.0 | Update TEI documents with complete bibliographic metadata from DOI lookup |
 | [webdav-sync](plugins/webdav-sync) | `pte-plugin-webdav-sync` | 1.0.0 | Synchronize files with a WebDAV server |
 

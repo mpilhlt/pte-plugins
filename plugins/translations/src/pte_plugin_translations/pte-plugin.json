@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "readme": "https://github.com/mpilhlt/pte-plugins/tree/main/plugins/translations#readme",
+  "source": "https://github.com/mpilhlt/pte-plugins/tree/main/plugins/translations/src/pte_plugin_translations",
+  "engines": {
+    "pte": ">=0.100.0",
+    "pte-plugin-api": "^1.26"
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "metadata": {
+    "name": "Übersetzungen",
+    "description": "Die Übersetzungen der Oberfläche bearbeiten, neue Sprachen mit einem Sprachmodell entwerfen und für upstream exportieren"
+  },
+  "endpoints": {
+    "show": {
+      "label": "Übersetzungen",
+      "description": "Die Übersetzungen der Oberfläche bearbeiten und neue Sprachen entwerfen"
+    }
+  },
+  "tabs": {
+    "overview": "Übersicht",
+    "editor": "Editor"
+  },
+  "locale": "Sprache",
+  "error_title": "Fehler",
+  "actions": {
+    "add_language": "Sprache hinzufügen…",
+    "draft": "Mit Modell entwerfen…",
+    "import": "Importieren…",
+    "export": "ZIP exportieren",
+    "publish": "Auf dieser Instanz veröffentlichen",
+    "unpublish": "Veröffentlichung zurücknehmen",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "review_selected": "Auswahl als geprüft markieren",
+    "redraft_selected": "Auswahl neu entwerfen",
+    "mark_reviewed": "Als geprüft markieren",
+    "mark_draft": "Als Entwurf markieren",
+    "revert": "Auf ausgelieferten Text zurücksetzen",
+    "redraft": "Neu entwerfen"
+  },
+  "states": {
+    "reviewed": "Geprüft",
+    "draft": "Entwurf",
+    "outdated": "Veraltet",
+    "missing": "Fehlt"
+  },
+  "origins": {
+    "frontend": "Anwendung",
+    "server": "Server",
+    "plugin": "Plugins",
+    "common": "Allgemeine Texte"
+  },
+  "overview": {
+    "intro": "Jede Zelle zeigt, wie viel eines Katalogs in einer Sprache übersetzt ist. Ein Klick auf eine Zelle öffnet sie zum Bearbeiten.",
+    "catalog": "Katalog",
+    "published": "veröffentlicht",
+    "published_hint": "Diese Sprache hat auf dieser Instanz veröffentlichte Meldungen",
+    "changed_one": "{{count}} Änderung hier",
+    "changed_other": "{{count}} Änderungen hier",
+    "cell_hint": "Geprüft: {{reviewed}}, Entwurf: {{draft}}, veraltet: {{outdated}}, fehlt: {{missing}}"
+  },
+  "editor": {
+    "filter_sources": "Kataloge filtern",
+    "search": "Schlüssel, Englisch oder Übersetzung suchen",
+    "all_states": "Alle Zustände",
+    "changed_only": "Hier geändert",
+    "key": "Schlüssel",
+    "english": "Englisch",
+    "translation": "Übersetzung",
+    "state": "Zustand",
+    "select_key": "Wählen Sie eine Meldung aus, um sie zu bearbeiten.",
+    "plural": "Plural",
+    "changed_here": "Auf dieser Instanz geändert",
+    "count_one": "{{count}} von {{total}} Meldung",
+    "count_other": "{{count}} von {{total}} Meldungen",
+    "form": "Form „{{category}}“",
+    "updated": "Geändert von {{user}}, {{date}}",
+    "drafted_by": "entworfen von {{model}}",
+    "not_published": "nicht veröffentlicht",
+    "old_english": "Englisch vorher:",
+    "neighbours": "Benachbarte Meldungen",
+    "conflict_title": "Inzwischen geändert",
+    "conflict": "Jemand anderes hat diese Meldung inzwischen geändert in:\n\n{{current}}\n\nIhre Fassung behalten?\n\n{{mine}}"
+  },
+  "draft": {
+    "title_add": "Sprache hinzufügen",
+    "title_draft": "{{language}} mit einem Sprachmodell entwerfen",
+    "title_redraft": "Ausgewählte Meldungen neu entwerfen",
+    "locale": "Sprachcode (BCP 47)",
+    "mode": "Meldungen",
+    "mode_missing": "Fehlende Meldungen",
+    "mode_outdated": "Veraltete Meldungen",
+    "sources": "Kataloge",
+    "sources_all": "Alle Kataloge",
+    "sources_core": "Nur die Anwendung",
+    "sources_current": "Der im Editor geöffnete Katalog",
+    "estimate_one": "Etwa {{count}} Meldung",
+    "estimate_other": "Etwa {{count}} Meldungen",
+    "model": "Modell",
+    "no_models": "Kein Modell verfügbar",
+    "formality": "Anrede",
+    "formality_none": "Wie in Software üblich",
+    "formality_formal": "Förmlich",
+    "formality_informal": "Informell",
+    "reference": "Referenzübersetzung",
+    "reference_none": "Keine",
+    "glossary": "Glossar (ein Begriff pro Zeile, z. B. „upstream = upstream“)",
+    "notes": "Hinweise für das Modell",
+    "hint": "Die Texte des Modells werden als Entwürfe gespeichert. Von Menschen übersetzte oder geprüfte Meldungen werden nicht ersetzt.",
+    "start": "Entwurf starten"
+  },
+  "job": {
+    "title": "{{language}} wird entworfen",
+    "waiting": "Warten…",
+    "progress": "{{done}} von {{total}} Meldungen",
+    "done": "Fertig: {{stored}} Entwürfe gespeichert, {{failed}} Stapel ohne Entwurf",
+    "cancelled": "Abgebrochen",
+    "failed": "Fehlgeschlagen: {{error}}"
+  },
+  "phases": {
+    "drafting": "{{namespace}} wird entworfen"
+  },
+  "import": {
+    "open_catalog": "Öffnen Sie zuerst im Editor den Katalog, in den importiert werden soll.",
+    "result": "Als Entwürfe importiert: {{imported}}. Unverändert: {{unchanged}}. Übersprungen: {{skipped}}."
+  },
+  "publish": {
+    "confirm": "Die Übersetzungen für {{language}} auf dieser Instanz veröffentlichen? Nutzer sehen sie nach dem Neuladen der Seite.",
+    "confirm_unpublish": "Die veröffentlichten Übersetzungen für {{language}} von dieser Instanz entfernen?",
+    "done_one": "{{count}} Meldung veröffentlicht.",
+    "done_other": "{{count}} Meldungen veröffentlicht."
+  },
+  "errors": {
+    "unknown_source": "Es gibt keinen Katalog „{{namespace}}“.",
+    "english": "Englisch ist die Ausgangssprache und kann hier nicht bearbeitet werden.",
+    "invalid": "Ungültige Eingabe: {{error}}",
+    "conflict": "Die Meldung wurde inzwischen geändert in: {{current}}",
+    "admin_required": "Nur Administratoren können Übersetzungen auf dieser Instanz veröffentlichen.",
+    "nothing_to_export": "Für diese Sprache gibt es nichts zu exportieren.",
+    "key_required": "Das Modell braucht Ihren API-Schlüssel. Hinterlegen Sie ihn zuerst unter KI-Werkzeuge > Modell.",
+    "model_denied": "Sie dürfen dieses Modell nicht verwenden.",
+    "job_not_found": "Der Entwurfsauftrag wurde nicht gefunden."
+  }
+}
