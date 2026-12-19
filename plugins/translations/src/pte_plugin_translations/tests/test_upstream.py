@@ -96,7 +96,7 @@ class TestMerge(TranslationsTestCase):
         with FakeUpstream({f"{PATH}/en.json": json.dumps(ENGLISH)}):
             proposal = upstream.build_proposal("tok", "mpilhlt/pte-plugins", [catalogs.load_view(self.source, "fr")], "fr", {})
         title, body = upstream.default_text(proposal, "fr", "French", "anna")
-        self.assertEqual(title, "feat(sample): add French translation (draft)")
+        self.assertEqual(title, "feat(i18n): add French translation (draft)")
         self.assertIn("fake/m", body)
         self.assertTrue(body.endswith(upstream.FOOTER))
         self.assertEqual(upstream.branch_name("pt-BR", "Anna Maria"), "pdf-tei-editor/i18n-pt-br-anna-maria")
@@ -128,7 +128,7 @@ class TestProposalRoutes(TestRoutes):
         with FakeUpstream(upstream_files()), patch.object(routes, "require_user_secret", return_value="tok"), patch.object(routes, "open_github_pull_request", side_effect=fake_open):
             response = self.client.post("/api/plugins/translations/proposal", json={**body, "language": "German"})
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(opened["title"], "fix(sample): update the German translation")
+        self.assertEqual(opened["title"], "fix(i18n): update the German translation")
         self.assertEqual((opened["branch"], opened["update"]), ("pdf-tei-editor/i18n-de-anna", True))
         self.assertEqual(upstream.read_proposals()[0]["number"], 5)
         with patch.object(routes, "require_user_secret", return_value="tok"), patch.object(routes, "github_pull_request_state", return_value="merged"):
