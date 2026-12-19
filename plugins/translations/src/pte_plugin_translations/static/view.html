@@ -21,6 +21,7 @@
     <button type="button" id="addLanguageBtn" class="primary" data-i18n="plugin.translations:actions.add_language">Add language…</button>
     <button type="button" id="draftBtn" data-i18n="plugin.translations:actions.draft">Draft with model…</button>
     <button type="button" id="importBtn" data-i18n="plugin.translations:actions.import">Import…</button>
+    <button type="button" id="proposeBtn" data-i18n="plugin.translations:actions.propose">Propose upstream…</button>
     <button type="button" id="exportBtn" data-i18n="plugin.translations:actions.export">Export ZIP</button>
     <button type="button" id="publishBtn" class="admin-only" data-i18n="plugin.translations:actions.publish">Publish on this instance</button>
     <button type="button" id="unpublishBtn" class="admin-only" data-i18n="plugin.translations:actions.unpublish">Unpublish</button>
@@ -144,6 +145,19 @@
       <div class="buttons">
         <button value="cancel" formnovalidate data-i18n="plugin.translations:actions.cancel">Cancel</button>
         <button value="ok" id="draftStart" class="primary" data-i18n="plugin.translations:draft.start">Start draft</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="proposeDialog" class="form-dialog wide">
+    <form method="dialog">
+      <h2 id="proposeTitle" data-i18n="plugin.translations:propose.title">Propose upstream</h2>
+      <p class="hint" data-i18n="plugin.translations:propose.intro">The changes of this language on this instance, merged with the current files upstream: one pull request per repository, opened with your GitHub token.</p>
+      <div id="proposeBody"><p class="hint" data-i18n="plugin.translations:propose.loading">Reading the files upstream…</p></div>
+      <h3 data-i18n="plugin.translations:propose.history">Your proposals</h3>
+      <ul id="proposalList" class="proposals"></ul>
+      <div class="buttons">
+        <button value="close" data-i18n="plugin.translations:actions.close">Close</button>
       </div>
     </form>
   </dialog>

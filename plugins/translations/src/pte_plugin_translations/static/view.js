@@ -544,6 +544,109 @@ async function pollJob(code) {
   if (namespace) await loadCatalog();
 }
 
+// --- propose upstream ------------------------------------------------------------------------------
+
+/**
+ * @typedef {{key: string, base: string|null, ours: string, theirs: string|null}} Conflict
+ * @typedef {{namespace: string, label: string, path: string, new_file: boolean, added: number, changed: number, drafts: number, missing: number, dropped: string[], conflicts: Conflict[]}} ProposedCatalog
+ * @typedef {{repository: string, branch: string, title: string, body: string, files: number, catalogs: ProposedCatalog[]}} RepositoryProposal
+ */
+
+async function openProposeDialog() {
+  const dialog = $('proposeDialog');
+  $('proposeTitle').textContent = t('propose.title_language', { language: languageName(locale) });
+  const body = $('proposeBody');
+  body.replaceChildren(el('p', { class: 'hint' }, [t('propose.loading')]));
+  dialog.showModal();
+  loadProposals().catch(() => undefined);
+  let data;
+  try {
+    data = await api('/proposal', { query: { locale, language: englishLanguageName(locale) } });
+  } catch (error) {
+    body.replaceChildren(el('p', { class: 'problems' }, [error instanceof Error ? error.message : String(error)]));
+    return;
+  }
+  body.replaceChildren();
+  if (!data.has_token) body.append(el('p', { class: 'conflict' }, [t('propose.no_token')]));
+  if (!data.repositories.length) body.append(el('p', { class: 'hint' }, [t('propose.nothing')]));
+  if (data.unavailable.length) body.append(el('p', { class: 'hint' }, [t('propose.unavailable', { namespaces: data.unavailable.join(', ') })]));
+  for (const repo of data.repositories) body.append(repositoryCard(repo, data.has_token));
+}
+
+/**
+ * @param {RepositoryProposal} repo
+ * @param {boolean} hasToken
+ * @returns {HTMLElement}
+ */
+function repositoryCard(repo, hasToken) {
+  /** @type {Record<string, Record<string, 'ours'|'theirs'>>} */
+  const choices = {};
+  const table = el('table', {}, [el('thead', {}, [el('tr', {}, [t('propose.catalog'), t('propose.added'), t('propose.changed'), t('propose.drafts'), t('propose.missing')].map(text => el('th', {}, [text])))])]);
+  const tbody = el('tbody');
+  const conflictBox = el('div', { class: 'conflicts' });
+  for (const catalog of repo.catalogs) {
+    tbody.append(el('tr', {}, [
+      el('td', {}, [catalog.label, ' ', el('code', {}, [catalog.namespace]), catalog.new_file ? el('span', { class: 'pill' }, [t('propose.new_file')]) : null]),
+      ...[catalog.added, catalog.changed, catalog.drafts, catalog.missing].map(n => el('td', {}, [String(n)]))
+    ]));
+    for (const conflict of catalog.conflicts) {
+      const name = `c-${repo.repository}-${catalog.namespace}-${conflict.key}`;
+      const option = (/** @type {'ours'|'theirs'} */ value, /** @type {string} */ label, /** @type {string|null} */ text) => {
+        const input = /** @type {HTMLInputElement} */ (el('input', { type: 'radio', name, value }));
+        input.addEventListener('change', () => { (choices[catalog.namespace] ||= {})[conflict.key] = value; });
+        return el('label', {}, [input, el('strong', {}, [label]), ' ', text ?? t('propose.deleted')]);
+      };
+      conflictBox.append(el('div', { class: 'conflict' }, [
+        el('div', {}, [t('propose.conflict', { key: `${catalog.namespace}:${conflict.key}` })]),
+        option('ours', t('propose.ours'), conflict.ours),
+        option('theirs', t('propose.theirs'), conflict.theirs)
+      ]));
+    }
+    if (catalog.dropped.length) conflictBox.append(el('p', { class: 'hint' }, [t('propose.dropped', { keys: catalog.dropped.join(', ') })]));
+  }
+  table.append(tbody);
+  const title = /** @type {HTMLInputElement} */ (el('input', { type: 'text' }));
+  title.value = repo.title;
+  const text = /** @type {HTMLTextAreaElement} */ (el('textarea', { rows: '6' }));
+  text.value = repo.body;
+  const result = el('p', { class: 'result' });
+  const button = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'primary' }, [t('propose.open')]));
+  button.disabled = !hasToken || repo.files === 0;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    result.textContent = t('propose.opening');
+    try {
+      const pull = await api('/proposal', { method: 'POST', body: { locale, language: englishLanguageName(locale), repository: repo.repository, title: title.value, body: text.value, choices } });
+      result.replaceChildren(t(pull.updated ? 'propose.updated' : 'propose.opened', { number: pull.number }), ' ', el('a', { href: pull.url, target: '_blank', rel: 'noopener' }, [pull.url]));
+      loadProposals().catch(() => undefined);
+    } catch (error) {
+      result.textContent = error instanceof Error ? error.message : String(error);
+      button.disabled = false;
+    }
+  });
+  return el('section', { class: 'repo' }, [
+    el('div', { class: 'repo-head' }, [el('strong', {}, [repo.repository]), el('span', {}, [t('propose.target', { branch: repo.branch, files: repo.files })])]),
+    table,
+    conflictBox,
+    el('label', {}, [el('span', {}, [t('propose.pr_title')]), title]),
+    el('label', {}, [el('span', {}, [t('propose.pr_body')]), text]),
+    el('div', { class: 'buttons' }, [button]),
+    result
+  ]);
+}
+
+async function loadProposals() {
+  const { proposals } = await api('/proposals');
+  const list = $('proposalList');
+  list.replaceChildren(...(proposals.length ? proposals : [null]).map((/** @type {any} */ p) => p
+    ? el('li', {}, [
+      el('span', { class: `badge ${p.state || 'closed'}` }, [p.state ? t(`propose.states.${p.state}`) : '?']),
+      el('a', { href: p.url, target: '_blank', rel: 'noopener' }, [`${p.repository}#${p.number}`]),
+      el('span', { class: 'muted' }, [`${languageName(p.locale)} · ${p.user} · ${new Date(p.updated_at).toLocaleString(pteI18n.locale)}`])
+    ])
+    : el('li', { class: 'muted' }, [t('propose.none_yet')])));
+}
+
 // --- header actions --------------------------------------------------------------------------------
 
 async function exportZip() {
@@ -628,6 +731,7 @@ on('draftBtn', 'click', () => openDraftDialog());
 on('draftLocale', 'input', updateEstimate);
 on('draftSources', 'change', updateEstimate);
 on('draftMode', 'change', updateEstimate);
+on('proposeBtn', 'click', openProposeDialog);
 on('exportBtn', 'click', exportZip);
 on('importBtn', 'click', () => $('importFile').click());
 on('importFile', 'change', () => { const file = $('importFile').files[0]; $('importFile').value = ''; return file ? importFile(file) : undefined; });

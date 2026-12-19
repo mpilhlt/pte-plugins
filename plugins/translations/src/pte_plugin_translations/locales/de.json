@@ -29,7 +29,8 @@
     "mark_reviewed": "Als geprüft markieren",
     "mark_draft": "Als Entwurf markieren",
     "revert": "Auf ausgelieferten Text zurücksetzen",
-    "redraft": "Neu entwerfen"
+    "redraft": "Neu entwerfen",
+    "propose": "Upstream vorschlagen…"
   },
   "states": {
     "reviewed": "Geprüft",
@@ -132,6 +133,44 @@
     "nothing_to_export": "Für diese Sprache gibt es nichts zu exportieren.",
     "key_required": "Das Modell braucht Ihren API-Schlüssel. Hinterlegen Sie ihn zuerst unter KI-Werkzeuge > Modell.",
     "model_denied": "Sie dürfen dieses Modell nicht verwenden.",
-    "job_not_found": "Der Entwurfsauftrag wurde nicht gefunden."
+    "job_not_found": "Der Entwurfsauftrag wurde nicht gefunden.",
+    "github": "GitHub: {{error}}",
+    "github_token_required": "Hinterlegen Sie zuerst ein GitHub-Token unter „GitHub“ in Ihren API-Schlüsseln.",
+    "nothing_to_propose": "Für dieses Repository gibt es keine Änderungen vorzuschlagen.",
+    "unresolved_conflicts": "Wählen Sie zuerst für jeden der {{count}} Konflikte eine Fassung."
+  },
+  "propose": {
+    "title": "Upstream vorschlagen",
+    "title_language": "{{language}} upstream vorschlagen",
+    "intro": "Die Änderungen dieser Sprache auf dieser Instanz, zusammengeführt mit den aktuellen Dateien upstream: ein Pull Request pro Repository, erstellt mit Ihrem GitHub-Token.",
+    "loading": "Die Dateien upstream werden gelesen…",
+    "history": "Ihre Vorschläge",
+    "none_yet": "Noch keine Vorschläge.",
+    "no_token": "Um Pull Requests zu erstellen, hinterlegen Sie ein GitHub-Token unter „GitHub“ in Ihren API-Schlüsseln (Benutzermenü). Ohne Token verwenden Sie „ZIP exportieren“.",
+    "nothing": "Für diese Sprache gibt es keine Änderungen vorzuschlagen.",
+    "unavailable": "Nicht auf GitHub, nur im ZIP-Export: {{namespaces}}",
+    "catalog": "Katalog",
+    "added": "Hinzugefügt",
+    "changed": "Geändert",
+    "drafts": "Entwürfe",
+    "missing": "Fehlen noch",
+    "new_file": "neu",
+    "conflict": "{{key}} wurde hier und upstream geändert. Welche Fassung soll der Pull Request enthalten?",
+    "ours": "Diese Instanz:",
+    "theirs": "Upstream:",
+    "deleted": "(entfernt)",
+    "dropped": "Weggelassen, der englische Katalog upstream enthält sie nicht mehr: {{keys}}",
+    "target": "nach {{branch}}, {{files}} Dateien",
+    "pr_title": "Titel",
+    "pr_body": "Beschreibung",
+    "open": "Pull Request erstellen",
+    "opening": "Der Pull Request wird erstellt…",
+    "opened": "Pull Request #{{number}} erstellt:",
+    "updated": "Pull Request #{{number}} aktualisiert:",
+    "states": {
+      "open": "offen",
+      "merged": "gemergt",
+      "closed": "geschlossen"
+    }
   }
 }
