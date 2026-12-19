@@ -122,12 +122,6 @@ class GrobidPlugin(Plugin):
             "reload_feature_file": self.reload_feature_file,
         }
 
-    @classmethod
-    def is_available(cls) -> bool:
-        """Check if GROBID server URL is configured."""
-        from fastapi_app.lib.utils.config_utils import get_config
-        return bool(get_config().get("plugin.grobid.server.url"))
-
     async def initialize(self, context: PluginContext) -> None:
         """Register the GROBID extractor and event handlers."""
         from fastapi_app.lib.plugins.frontend_extension_registry import FrontendExtensionRegistry

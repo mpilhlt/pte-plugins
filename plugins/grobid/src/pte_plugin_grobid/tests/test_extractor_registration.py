@@ -61,3 +61,12 @@ class TestGrobidPluginRegistration(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestGrobidPluginWithoutServer(unittest.TestCase):
+    """Without a GROBID server the plugin stays available (rules, schema, sync), only extraction is not."""
+
+    def test_plugin_available_and_extractor_unavailable_without_server(self):
+        with patch("pte_plugin_grobid.extractor.get_grobid_server_url", return_value=None):
+            self.assertTrue(GrobidPlugin.is_available())
+            self.assertFalse(GrobidTrainingExtractor.is_available())
