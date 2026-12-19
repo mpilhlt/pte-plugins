@@ -139,3 +139,18 @@ th.sel, td.sel { width: 28px; }
 .form-dialog small { color: var(--faint); }
 .form-dialog .hint { color: var(--muted); font-size: 12px; margin: 0; }
 .form-dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.form-dialog.wide { width: min(860px, 96vw); }
+.form-dialog h3 { font-size: 12px; text-transform: uppercase; color: var(--muted); margin: 8px 0 0; }
+.repo { border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.repo-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.repo-head code { color: var(--muted); }
+.repo table td, .repo table th { padding: 3px 8px; font-size: 12px; }
+.repo input[type=text] { width: 100%; }
+.conflict { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+.conflict label { flex-direction: row !important; align-items: baseline; gap: 6px !important; }
+.result a { color: var(--accent); }
+.proposals { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+.proposals li { padding: 3px 0; display: flex; gap: 8px; align-items: center; }
+.badge.open { background: #dcfce7; color: #166534; }
+.badge.merged { background: #ede9fe; color: #5b21b6; }
+.badge.closed { background: #f3f4f6; color: #4b5563; }

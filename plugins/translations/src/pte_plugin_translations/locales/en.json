@@ -29,7 +29,8 @@
     "mark_reviewed": "Mark reviewed",
     "mark_draft": "Mark as draft",
     "revert": "Revert to shipped",
-    "redraft": "Redraft"
+    "redraft": "Redraft",
+    "propose": "Propose upstream…"
   },
   "states": {
     "reviewed": "Reviewed",
@@ -132,6 +133,44 @@
     "nothing_to_export": "There is nothing to export for this language.",
     "key_required": "The model needs your API key. Store it under AI tools > Model first.",
     "model_denied": "You may not use this model.",
-    "job_not_found": "The draft job was not found."
+    "job_not_found": "The draft job was not found.",
+    "github": "GitHub: {{error}}",
+    "github_token_required": "Store a GitHub token under \"GitHub\" in your API keys first.",
+    "nothing_to_propose": "There are no changes to propose for this repository.",
+    "unresolved_conflicts": "Choose a version for each of the {{count}} conflicts first."
+  },
+  "propose": {
+    "title": "Propose upstream",
+    "title_language": "Propose {{language}} upstream",
+    "intro": "The changes of this language on this instance, merged with the current files upstream: one pull request per repository, opened with your GitHub token.",
+    "loading": "Reading the files upstream…",
+    "history": "Your proposals",
+    "none_yet": "No proposals yet.",
+    "no_token": "To open pull requests, store a GitHub token under \"GitHub\" in your API keys (user menu). Without one, use \"Export ZIP\".",
+    "nothing": "There are no changes to propose for this language.",
+    "unavailable": "Not on GitHub, only in the ZIP export: {{namespaces}}",
+    "catalog": "Catalog",
+    "added": "Added",
+    "changed": "Changed",
+    "drafts": "Drafts",
+    "missing": "Still missing",
+    "new_file": "new",
+    "conflict": "{{key}} was changed here and upstream. Which version should the pull request contain?",
+    "ours": "This instance:",
+    "theirs": "Upstream:",
+    "deleted": "(removed)",
+    "dropped": "Left out, the English catalog upstream no longer has them: {{keys}}",
+    "target": "to {{branch}}, {{files}} files",
+    "pr_title": "Title",
+    "pr_body": "Description",
+    "open": "Open pull request",
+    "opening": "Opening the pull request…",
+    "opened": "Pull request #{{number}} opened:",
+    "updated": "Pull request #{{number}} updated:",
+    "states": {
+      "open": "open",
+      "merged": "merged",
+      "closed": "closed"
+    }
   }
 }
