@@ -111,12 +111,13 @@ class TestProposalRoutes(TestRoutes):
     def test_open_requires_token_then_opens(self) -> None:
         catalogs.save_message(self.view(), "by", "Gelöscht von {{user}}", None, "reviewed", "anna")
         body = {"locale": "de", "repository": "mpilhlt/pte-plugins"}
-        with patch.object(routes, "require_user_secret", side_effect=routes.MissingSecretError("github")):
+        with FakeUpstream(upstream_files()), patch.object(routes, "require_user_secret", side_effect=routes.MissingSecretError("github")):
             self.assertEqual(self.client.post("/api/plugins/translations/proposal", json=body).status_code, 428)
-            preview = self.client.get("/api/plugins/translations/proposal", params={"locale": "de"})
-        with FakeUpstream(upstream_files()):
-            preview = self.client.get("/api/plugins/translations/proposal", params={"locale": "de", "language": "German"}).json() if False else preview.json()
+            response = self.client.get("/api/plugins/translations/proposal", params={"locale": "de", "language": "German"})
+        self.assertEqual(response.status_code, 200, response.text)
+        preview = response.json()
         self.assertFalse(preview["has_token"])
+        self.assertEqual([repo["repository"] for repo in preview["repositories"]], ["mpilhlt/pte-plugins"])
         opened: dict[str, Any] = {}
 
         def fake_open(token: str, repo: str, base: str, files: list[Any], title: str, text: str, branch: str, **kwargs: Any) -> PullRequestResult:
