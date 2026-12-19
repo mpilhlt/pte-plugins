@@ -243,5 +243,46 @@
     "cache": {
       "label": "GROBID training-data cache (unreferenced entries)"
     }
+  },
+  "config": {
+    "menu": "Configure GROBID server",
+    "title": "GROBID server",
+    "url": {
+      "label": "Server URL",
+      "help": "Base URL of the GROBID server, e.g. http://localhost:8070. Leave it empty to use the GROBID_SERVER_URL environment variable of the server, if set. Without a URL, extraction with GROBID is not offered."
+    },
+    "hf_space": {
+      "label": "Hugging Face Space",
+      "help": "Space hosting the server (owner/repo), checked before each extraction so that a sleeping Space is reported. Detected automatically for *.hf.space URLs."
+    },
+    "timeout": {
+      "label": "Health check timeout (seconds)"
+    },
+    "extraction_timeout": {
+      "label": "Extraction timeout (seconds)"
+    },
+    "cache_disabled": {
+      "label": "Disable the training data cache",
+      "help": "Every extraction then fetches fresh data from the GROBID server."
+    },
+    "save": "Save",
+    "close": "Close",
+    "invalid": {
+      "url": "The server URL must start with http:// or https://.",
+      "hf_space": "The Hugging Face Space must have the form owner/repo.",
+      "number": "{{field}} must be a positive number."
+    },
+    "status": {
+      "loading": "Loading the settings…",
+      "load_failed": "The settings could not be loaded: {{error}}",
+      "saving": "Saving…",
+      "save_failed": "The settings could not be saved: {{error}}",
+      "checking": "Saved. Checking the connection to the GROBID server…",
+      "check_error": "Saved, but the connection could not be checked: {{error}}",
+      "no_url": "Saved. No GROBID server is configured, so extraction with GROBID is not offered.",
+      "ready": "Saved. The GROBID server at {{url}} is ready (answered in {{ms}} ms).",
+      "failed": "Saved, but the GROBID server at {{url}} cannot be reached ({{check}}): {{detail}}",
+      "reload": "Reload the page to offer the GROBID extractor."
+    }
   }
 }

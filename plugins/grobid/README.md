@@ -73,7 +73,7 @@ A running GROBID instance accessible from the application server for extraction,
 | `GROBID_EXTRACTION_TIMEOUT` | No | `300` | Timeout in seconds for extraction requests (PDF processing can be slow) |
 | `GROBID_DISABLE_CACHE` | No | `false` | Set to `true` to always fetch fresh data from GROBID, bypassing the training data cache |
 
-These map to the config keys `plugin.grobid.server.url`, `plugin.grobid.server.timeout`, `plugin.grobid.extraction.timeout`, and `plugin.grobid.cache.disabled`.
+These map to the config keys `plugin.grobid.server.url`, `plugin.grobid.server.hf_space`, `plugin.grobid.server.timeout`, `plugin.grobid.extraction.timeout`, and `plugin.grobid.cache.disabled`. A non-empty config value overrides the environment variable. Administrators edit them in the dialog **Tools > GROBID > Configure GROBID server** (frontend extension `extensions/grobid-config.js`), which saves the changed values and then checks the connection with the diagnostics route (see [Diagnostics endpoint](#diagnostics-endpoint)); the server reads them on every use, so no restart is needed.
 
 ### Cache location
 

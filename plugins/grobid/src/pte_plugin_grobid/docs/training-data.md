@@ -2,6 +2,19 @@
 
 [GROBID](https://github.com/kermitt2/grobid) recognizes the parts of a scholarly PDF with a series of models: one finds the header, the body and the references on each page, others then split the header into title, authors and affiliations or a reference into its fields. Each model learns from its own training data. With the GROBID extractor, you let GROBID produce training data for a PDF, correct it in the editor and download the corrected data to retrain GROBID.
 
+## Before you start: setting up the GROBID server
+
+The extractor needs a running GROBID server, which an administrator must set up first. Until then, **GROBID Extraction** is not offered in the extraction dialog, and **Download training data**, **Reload feature file** and writing text corrections into the PDF of segmentation documents report that no GROBID server is configured. Documents that already exist keep working without a server: their annotation rules, the schema, the check against the feature file and the enhancements stay available.
+
+Administrators set up the server with **Configure GROBID server** in the **GROBID** section of the **Tools** menu (wrench icon):
+
+- **Server URL**: the base URL of the GROBID server, for example `http://localhost:8070` or the URL of a Hugging Face Space (`https://<owner>-<space>.hf.space`). If the field is empty, the server uses the environment variable `GROBID_SERVER_URL`, if it is set.
+- **Hugging Face Space**: for a server on a Hugging Face Space, its name (`owner/repo`). The editor then checks before each extraction whether the Space is sleeping. For `*.hf.space` URLs the name is usually found automatically.
+- **Health check timeout** and **Extraction timeout**: how long the editor waits for the server, in seconds. Extracting a long PDF can take minutes.
+- **Disable the training data cache**: every extraction then fetches new data from the server instead of reusing the data of an earlier extraction of the same PDF.
+
+**Save** stores the settings and then checks the connection to the server. The dialog shows whether the server is ready or where the connection fails, for example because the host name cannot be resolved or the server refuses the connection. The settings apply at once; reload the page so that the extraction dialog offers the GROBID extractor.
+
 ## Choosing a variant and a flavor
 
 Click one of the two buttons in the **Extraction** group of the toolbar (upload a new PDF, or extract from the current PDF) and choose **GROBID Extraction** as the extractor. Two more fields appear:
