@@ -1,0 +1,14 @@
+{"keys": {
+ "metadata.name": {"state":"reviewed","source":"Revision Feed"},
+ "metadata.description": {"state":"reviewed","source":"Per-project Atom feeds of document revisions"},
+ "menu_item": {"state":"reviewed","source":"Revision Feeds"},
+ "dialog.title": {"state":"reviewed","source":"Revision Feeds"},
+ "no_projects": {"state":"reviewed","source":"You are not a member of any project yet."},
+ "copy": {"state":"reviewed","source":"Copy feed URL"},
+ "copied": {"state":"reviewed","source":"Feed URL copied to clipboard."},
+ "regenerate.button": {"state":"reviewed","source":"Regenerate token"},
+ "regenerate.title": {"state":"reviewed","source":"Regenerate token"},
+ "regenerate.confirm": {"state":"reviewed","source":"This will invalidate all previously shared feed URLs. Continue?"},
+ "regenerate.done": {"state":"reviewed","source":"Feed token regenerated. Previous feed URLs no longer work."},
+ "close": {"state":"reviewed","source":"Close"}
+}}
