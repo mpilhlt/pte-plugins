@@ -25,12 +25,11 @@ from fastapi_app.plugin_api import (
     github_branch_head,
     github_default_branch,
     parse_status,
-    plural_category,
     read_github_file,
     serialize_status,
 )
 
-from .catalogs import CatalogView, base_key, english_reference, flatten, nest
+from .catalogs import CatalogView, base_key, english_reference, flatten, is_plural, nest
 from .workspace import read_glossary
 
 CORE_REPOSITORY = "mpilhlt/pdf-tei-editor"
@@ -174,8 +173,8 @@ def merge_view(view: CatalogView, upstream_english: dict[str, str], upstream_cat
             proposal.reviewers.add(entry["updated_by"])
     messages = _order(upstream_english, {key: text for key, text in messages.items() if english_reference(key, upstream_english) is not None})
     status = {key: status[key] for key in messages if key in status}
-    groups = {base_key(key) if plural_category(key) and f"{base_key(key)}_other" in upstream_english else key for key in upstream_english}
-    translated = {base_key(key) if plural_category(key) and f"{base_key(key)}_other" in upstream_english else key for key in messages}
+    groups = {base_key(key) if is_plural(key, upstream_english) else key for key in upstream_english}
+    translated = {base_key(key) if is_plural(key, upstream_english) else key for key in messages}
     proposal.missing = len(groups - translated)
     proposal.drafts = sum(1 for key in messages if status.get(key, {"state": "draft"})["state"] == "draft")
     return messages, status, proposal

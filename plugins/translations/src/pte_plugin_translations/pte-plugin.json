@@ -5,5 +5,18 @@
   "engines": {
     "pte": ">=0.100.0",
     "pte-plugin-api": "^1.27"
-  }
+  },
+  "manual": [
+    {
+      "id": "translation-tutorial",
+      "slot": "tutorials",
+      "title": "How to translate the PDF-TEI Editor into a new language",
+      "description": "Draft a new language with a language model, correct and review it, try it on the instance and propose it upstream.",
+      "file": "docs/translation-tutorial.md",
+      "roles": [
+        "translator"
+      ],
+      "order": 100
+    }
+  ]
 }

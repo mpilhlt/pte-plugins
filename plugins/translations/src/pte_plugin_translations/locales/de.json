@@ -172,5 +172,11 @@
       "merged": "gemergt",
       "closed": "geschlossen"
     }
+  },
+  "manual": {
+    "translation-tutorial": {
+      "title": "Den PDF-TEI Editor in eine neue Sprache übersetzen",
+      "description": "Lassen Sie ein Sprachmodell eine neue Sprache entwerfen, korrigieren und prüfen Sie sie, testen Sie sie auf der Instanz und schlagen Sie sie upstream vor."
+    }
   }
 }
