@@ -586,7 +586,7 @@ function repositoryCard(repo, hasToken) {
   const conflictBox = el('div', { class: 'conflicts' });
   for (const catalog of repo.catalogs) {
     tbody.append(el('tr', {}, [
-      el('td', {}, [catalog.label, ' ', el('code', {}, [catalog.namespace]), catalog.new_file ? el('span', { class: 'pill' }, [t('propose.new_file')]) : null]),
+      el('td', {}, [catalog.label, catalog.label !== catalog.namespace ? ' ' : null, catalog.label !== catalog.namespace ? el('code', {}, [catalog.namespace]) : null, catalog.new_file ? el('span', { class: 'pill' }, [t('propose.new_file')]) : null]),
       ...[catalog.added, catalog.changed, catalog.drafts, catalog.missing].map(n => el('td', {}, [String(n)]))
     ]));
     for (const conflict of catalog.conflicts) {

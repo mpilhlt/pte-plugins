@@ -39,12 +39,23 @@ def base_key(key: str) -> str:
     return key[: -len(category) - 1] if category else key
 
 
+def is_plural(key: str, english: dict[str, str]) -> bool:
+    """
+    Whether a key is a form of a plural message: it has a plural suffix and English has both the
+    ``_one`` and the ``_other`` form. A key such as ``variant_other`` ("Other") without a ``_one``
+    form in English is a plain message.
+    """
+    if not plural_category(key):
+        return False
+    base = base_key(key)
+    return f"{base}_one" in english and f"{base}_other" in english
+
+
 def english_reference(key: str, english: dict[str, str]) -> str | None:
     """The English message of a key, or of its ``_other`` form for a plural form English lacks."""
     if key in english:
         return english[key]
-    category = plural_category(key)
-    return english.get(f"{base_key(key)}_other") if category else None
+    return english.get(f"{base_key(key)}_other") if is_plural(key, english) else None
 
 
 @dataclass
@@ -100,8 +111,8 @@ def load_view(source: CatalogSource, locale: str) -> CatalogView:
 def groups(english: dict[str, str], categories: list[str]) -> list[tuple[str, list[str]]]:
     """
     The message groups of a catalog in English order: ``(base key, keys)``, one key for a plain
-    message, the keys of the locale's plural categories for a plural message (English has an
-    ``_other`` form). Keys with a plural suffix but no ``_other`` form in English are plain messages.
+    message, the keys of the locale's plural categories for a plural message (``is_plural()``).
+    Keys with a plural suffix whose English catalog lacks the ``_one`` or ``_other`` form are plain messages.
     """
     result: list[tuple[str, list[str]]] = []
     seen: set[str] = set()
@@ -110,10 +121,10 @@ def groups(english: dict[str, str], categories: list[str]) -> list[tuple[str, li
         if base in seen:
             continue
         seen.add(base)
-        if plural_category(key) and f"{base}_other" in english:
+        if is_plural(key, english):
             result.append((base, plural_keys(key, categories or ["one", "other"])))
         elif plural_category(key):
-            # suffixes without an "_other" form are separate messages, not plural forms
+            # suffixes without "_one" and "_other" forms in English are separate messages, not plural forms
             seen.discard(base)
             result.append((key, [key]))
         else:

@@ -91,6 +91,12 @@ class TestCatalogs(TranslationsTestCase):
         done = [row for row in rows if row["key"].startswith("done")]
         self.assertEqual([(row["key"], row["plural"], [form["key"] for form in row["forms"]]) for row in done], [("done_one", False, ["done_one"]), ("done_many", False, ["done_many"])])
 
+    def test_other_suffix_without_one_form_is_a_plain_message(self) -> None:
+        english = {"variant_other": "Other", "file_one": "{{count}} file", "file_other": "{{count}} files"}
+        self.assertEqual(catalogs.groups(english, ["one", "many", "other"]), [("variant_other", ["variant_other"]), ("file", ["file_one", "file_many", "file_other"])])
+        self.assertIsNone(catalogs.english_reference("variant_one", english))
+        self.assertEqual(catalogs.english_reference("file_many", english), "{{count}} files")
+
     def test_save_validates_and_detects_conflicts(self) -> None:
         view = self.view()
         with self.assertRaises(catalogs.InvalidMessage):
