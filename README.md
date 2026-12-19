@@ -55,7 +55,10 @@ Releases are what the plugin manager installs, and they are triggered by commit 
 fix(grobid): handle a broken bibl split            -> patch release of grobid
 feat(archival-edition): support TEI facsimile      -> minor release of archival-edition
 feat(grobid,annotation-review): review by page     -> minor releases of grobid and annotation-review
+feat(i18n): add Spanish translation (draft)        -> minor release of every plugin whose files the commit changes
 ```
+
+The scope `i18n` is the one exception to releasing by scope: such a commit counts for every plugin with a changed file under its `path` (the directory in `pte-plugins.json`). The translations plugin uses it for the pull requests it proposes, which change the catalogs of many plugins at once.
 
 A breaking change needs a `BREAKING CHANGE:` footer (not the `type(scope)!:` shorthand, which this project's parser configuration does not recognize) to trigger a major release:
 
@@ -65,7 +68,7 @@ fix(grobid): rename the public extractor function
 BREAKING CHANGE: `extract()` is now `extractBibl()`
 ```
 
-Commits without a scope, or whose scope does not match any plugin id, release nothing. A commit scoped to one plugin is never counted for another, even one whose id is a prefix of it (`grobid` vs. a hypothetical `grobid-extra`).
+Commits without a scope, or whose scope does not match any plugin id (and is not `i18n`), release nothing. A commit scoped to one plugin is never counted for another, even one whose id is a prefix of it (`grobid` vs. a hypothetical `grobid-extra`).
 
 On every push to `main`, [`.github/workflows/semantic-release.yml`](.github/workflows/semantic-release.yml) runs `semantic-release` once per plugin listed in `pte-plugins.json`, scoped to that plugin's own commits since its last release (see [`release.config.js`](release.config.js) and [`scripts/release/scoped-release-plugin.js`](scripts/release/scoped-release-plugin.js)). For a plugin with a qualifying commit, it: raises `version` in the plugin's `pte-plugin.json` (via [`scripts/bump_plugin_version.py`](scripts/bump_plugin_version.py)), regenerates `pte-plugins.json`, commits both as `chore(release): <plugin-id> <version>`, and tags the commit `<plugin-id>-v<version>`. That tag is what the [release workflow](.github/workflows/release.yml) listens for: it checks that the tag matches the manifest version, builds the wheel, and creates a GitHub release with the wheel, a `SHA256SUMS` file and a build provenance attestation. The plugin manager installs only wheels whose sha256 matches `SHA256SUMS`.
 
