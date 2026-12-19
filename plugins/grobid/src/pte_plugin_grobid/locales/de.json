@@ -243,5 +243,46 @@
     "cache": {
       "label": "Zwischenspeicher der GROBID-Trainingsdaten (nicht referenzierte Einträge)"
     }
+  },
+  "config": {
+    "menu": "GROBID-Server konfigurieren",
+    "title": "GROBID-Server",
+    "url": {
+      "label": "Server-URL",
+      "help": "Basis-URL des GROBID-Servers, z. B. http://localhost:8070. Leer lassen, um die Umgebungsvariable GROBID_SERVER_URL des Servers zu verwenden, falls gesetzt. Ohne URL wird die Extraktion mit GROBID nicht angeboten."
+    },
+    "hf_space": {
+      "label": "Hugging Face Space",
+      "help": "Space, auf dem der Server läuft (owner/repo); wird vor jeder Extraktion geprüft, damit ein schlafender Space gemeldet wird. Wird für *.hf.space-URLs automatisch erkannt."
+    },
+    "timeout": {
+      "label": "Timeout der Statusprüfung (Sekunden)"
+    },
+    "extraction_timeout": {
+      "label": "Timeout der Extraktion (Sekunden)"
+    },
+    "cache_disabled": {
+      "label": "Cache der Trainingsdaten abschalten",
+      "help": "Jede Extraktion holt dann neue Daten vom GROBID-Server."
+    },
+    "save": "Speichern",
+    "close": "Schließen",
+    "invalid": {
+      "url": "Die Server-URL muss mit http:// oder https:// beginnen.",
+      "hf_space": "Der Hugging Face Space muss die Form owner/repo haben.",
+      "number": "{{field}} muss eine positive Zahl sein."
+    },
+    "status": {
+      "loading": "Einstellungen werden geladen…",
+      "load_failed": "Die Einstellungen konnten nicht geladen werden: {{error}}",
+      "saving": "Wird gespeichert…",
+      "save_failed": "Die Einstellungen konnten nicht gespeichert werden: {{error}}",
+      "checking": "Gespeichert. Die Verbindung zum GROBID-Server wird geprüft…",
+      "check_error": "Gespeichert, aber die Verbindung konnte nicht geprüft werden: {{error}}",
+      "no_url": "Gespeichert. Es ist kein GROBID-Server konfiguriert, daher wird die Extraktion mit GROBID nicht angeboten.",
+      "ready": "Gespeichert. Der GROBID-Server unter {{url}} ist bereit (Antwort in {{ms}} ms).",
+      "failed": "Gespeichert, aber der GROBID-Server unter {{url}} ist nicht erreichbar ({{check}}): {{detail}}",
+      "reload": "Laden Sie die Seite neu, damit der GROBID-Extraktor angeboten wird."
+    }
   }
 }

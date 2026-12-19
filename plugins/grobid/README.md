@@ -60,20 +60,20 @@ Flavors map to custom GROBID model variants. Supported values: `default`, `artic
 
 ### Prerequisites
 
-A running GROBID instance accessible from the application server. The plugin is disabled (invisible to users) when no URL is configured.
+A running GROBID instance accessible from the application server for extraction, training data downloads and reloading feature files. Without a configured URL the plugin stays active, so GROBID documents keep their annotation rules, schema and editor features, but the GROBID extractor is not offered and the server-dependent actions report that no server is configured.
 
 ### Environment variables
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `GROBID_SERVER_URL` | Yes | — | Base URL of the GROBID server, e.g. `http://localhost:8070` |
+| `GROBID_SERVER_URL` | For extraction | — | Base URL of the GROBID server, e.g. `http://localhost:8070` |
 | `GROBID_SERVER_TIMEOUT` | No | `10` | Timeout in seconds for health and version checks |
 | `GROBID_HF_SPACE` | No | — | Hugging Face Space ID (`owner/repo`) hosting the GROBID server. Before each extraction the Space state is checked via the Hugging Face API; if it is sleeping or paused, extraction fails immediately with a link to start it. Auto-detected (best effort) for `*.hf.space` URLs when unset; set it explicitly if the Space name contains underscores or dots |
 | `HF_TOKEN` | No | — | Hugging Face access token, needed for the Space check on private Spaces |
 | `GROBID_EXTRACTION_TIMEOUT` | No | `300` | Timeout in seconds for extraction requests (PDF processing can be slow) |
 | `GROBID_DISABLE_CACHE` | No | `false` | Set to `true` to always fetch fresh data from GROBID, bypassing the training data cache |
 
-These map to the config keys `plugin.grobid.server.url`, `plugin.grobid.server.timeout`, `plugin.grobid.extraction.timeout`, and `plugin.grobid.cache.disabled`.
+These map to the config keys `plugin.grobid.server.url`, `plugin.grobid.server.hf_space`, `plugin.grobid.server.timeout`, `plugin.grobid.extraction.timeout`, and `plugin.grobid.cache.disabled`. A non-empty config value overrides the environment variable. Administrators edit them in the dialog **Tools > GROBID > Configure GROBID server** (frontend extension `extensions/grobid-config.js`), which saves the changed values and then checks the connection with the diagnostics route (see [Diagnostics endpoint](#diagnostics-endpoint)); the server reads them on every use, so no restart is needed.
 
 ### Cache location
 
