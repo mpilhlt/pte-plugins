@@ -21,6 +21,8 @@ Only users with the role `translator` or `admin` see the plugin and may use its 
 1. Open the "Admin" menu of the toolbar
 2. Select "Translations"; "Open in window" gives the editor the whole screen
 
+The tutorial [How to translate the PDF-TEI Editor into a new language](src/pte_plugin_translations/docs/translation-tutorial.md) is listed under "Tutorials" in the user manual for translators and administrators.
+
 ## Routes
 
 All under `/api/plugins/translations`:
@@ -45,6 +47,7 @@ All under `/api/plugins/translations`:
 - **Upstream merge and pull requests**: [upstream.py](src/pte_plugin_translations/upstream.py) (proposals recorded in `data/plugins/translations/proposals.json`)
 - **Draft job**: [drafting.py](src/pte_plugin_translations/drafting.py)
 - **Page**: [static/view.html](src/pte_plugin_translations/static/view.html), [static/view.js](src/pte_plugin_translations/static/view.js), [static/styles.css](src/pte_plugin_translations/static/styles.css)
+- **Manual page**: [docs/translation-tutorial.md](src/pte_plugin_translations/docs/translation-tutorial.md), screenshots in `docs/images/`
 - **Tests**: [tests/](src/pte_plugin_translations/tests/)
 
 ## Technical Details

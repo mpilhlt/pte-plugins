@@ -25,3 +25,7 @@ Needs the core with plugin API 1.27 (mpilhlt/pdf-tei-editor#1267: generic GitHub
 - Branch `pdf-tei-editor/i18n-<locale>-<user>`; a second proposal adds a merge commit to it and updates the open pull request instead of force-pushing. The merge is computed again when the pull request is opened, and the base head is checked once more before the commit; if it moved in between, the request fails and the user tries again.
 - Title: `feat(<scope>): add <Language> translation (draft)` for a new language, `fix(<scope>): update the <Language> translation` otherwise. In pte-plugins the scope names the plugin ids, so that the release filter releases each of them; otherwise it is `i18n`.
 - Without a stored GitHub token the routes answer 428 and the dialog asks the user to store one under "GitHub" in their API keys.
+
+## Tutorial in the user manual
+
+`docs/translation-tutorial.md` (manifest `manual`, slot `tutorials`, roles `translator`; admins see it too) walks a translator through adding a language with a model draft, correcting and reviewing, publishing on the instance (admin), proposing upstream and keeping the language up to date. Screenshots taken on a local instance with a demo model provider that answers Spanish for the Bookmarks catalog; the propose dialog was shown with a mocked preview (no GitHub token).

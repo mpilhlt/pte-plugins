@@ -138,5 +138,7 @@
  "propose.updated": {"state":"reviewed","source":"Pull request #{{number}} updated:"},
  "propose.states.open": {"state":"reviewed","source":"open"},
  "propose.states.merged": {"state":"reviewed","source":"merged"},
- "propose.states.closed": {"state":"reviewed","source":"closed"}
+ "propose.states.closed": {"state":"reviewed","source":"closed"},
+ "manual.translation-tutorial.title": {"state":"reviewed","source":"How to translate the PDF-TEI Editor into a new language"},
+ "manual.translation-tutorial.description": {"state":"reviewed","source":"Draft a new language with a language model, correct and review it, try it on the instance and propose it upstream."}
 }}
