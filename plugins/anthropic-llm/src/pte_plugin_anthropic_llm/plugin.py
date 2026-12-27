@@ -16,11 +16,12 @@ from typing import Any, Callable
 from fastapi_app.plugin_api import get_config, get_plugin_config, LLMProviderRegistry, Plugin, PluginContext
 from fastapi_app.lib.secrets import register_secret_service
 
+from .connector import AnthropicConnector
 from .llm_provider import AnthropicLLMProvider
 
 logger = logging.getLogger(__name__)
 
-SECRET_SERVICE_ID = "anthropic"
+SECRET_SERVICE_ID = AnthropicConnector.id
 
 
 class AnthropicLLMPlugin(Plugin):
@@ -73,15 +74,16 @@ class AnthropicLLMPlugin(Plugin):
         else:
             register_secret_service(
                 SECRET_SERVICE_ID,
-                "Anthropic Claude",
+                AnthropicConnector.label,
                 "Used for Claude models in the inference model picker and for features that run on Claude.",
-                "https://console.anthropic.com/settings/keys",
+                AnthropicConnector.key_url,
                 i18n_prefix="plugin.anthropic-llm:secret",
             )
             LLMProviderRegistry.get_instance().register(
                 AnthropicLLMProvider(
-                    id="anthropic", label="Anthropic Claude", api_key=None, base_url=base_url,
+                    id=AnthropicConnector.id, label=AnthropicConnector.label, api_key=None, base_url=base_url,
                     secret_service=SECRET_SERVICE_ID,
+                    shared_key=lambda: get_config().get("plugin.anthropic-llm.api.key"),
                 )
             )
             logger.info("Anthropic LLM provider registered")

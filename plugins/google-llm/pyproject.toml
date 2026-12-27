@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = "CC0-1.0"
 dependencies = [
+    "inference-kit",
     "google-genai>=1.56.0",
     "httpx>=0.28.0",
 ]
@@ -15,6 +16,12 @@ Repository = "https://github.com/mpilhlt/pte-plugins"
 
 [project.entry-points."pte.plugins"]
 google-llm = "pte_plugin_google_llm"
+
+[project.entry-points."inference_kit.connectors"]
+google = "pte_plugin_google_llm.connector:GoogleConnector"
+
+[tool.uv.sources]
+inference-kit = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

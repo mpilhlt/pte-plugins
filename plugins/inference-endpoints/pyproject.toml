@@ -5,13 +5,19 @@ description = "Registers OpenAI-compatible inference endpoints (e.g. Ollama) as 
 readme = "README.md"
 requires-python = ">=3.13"
 license = "CC0-1.0"
-dependencies = []
+dependencies = ["inference-kit"]
 
 [project.urls]
 Repository = "https://github.com/mpilhlt/pte-plugins"
 
 [project.entry-points."pte.plugins"]
 inference-endpoints = "pte_plugin_inference_endpoints"
+
+[project.entry-points."inference_kit.connectors"]
+endpoints = "pte_plugin_inference_endpoints.connector:EndpointsConnector"
+
+[tool.uv.sources]
+inference-kit = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

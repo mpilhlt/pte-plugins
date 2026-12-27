@@ -14,6 +14,7 @@ from fastapi_app.lib.llm import LLMProviderRegistry
 from fastapi_app.lib.secrets import SecretServiceRegistry
 from pte_plugin_inference_endpoints import plugin as plugin_module
 from pte_plugin_inference_endpoints.plugin import InferenceEndpointsPlugin, sync_providers
+from pte_plugin_inference_endpoints.llm_provider import EndpointLLMProvider
 from pte_plugin_inference_endpoints.store import Endpoint, EndpointStore
 
 
@@ -56,7 +57,7 @@ class TestProviderRegistration(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(SecretServiceRegistry.get("inference-endpoint-b"))
 
     def test_providers_of_other_plugins_are_kept(self):
-        other = plugin_module.EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1"))
+        other = EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1"))
         other.id = "kisski"
         LLMProviderRegistry.get_instance().register(other)
         sync_providers(self.store)

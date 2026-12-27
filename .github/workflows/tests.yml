@@ -39,8 +39,15 @@ jobs:
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
 
-      - name: Tests
+      - name: Tests of the library
         run: uv run --isolated --package inference-kit --with pytest pytest -q -c /dev/null packages/inference-kit/tests
+
+      - name: Tests of the connectors
+        run: |
+          uv run --isolated --no-project --with pytest \
+            --with ./packages/inference-kit --with ./plugins/anthropic-llm --with ./plugins/google-llm \
+            --with ./plugins/kisski --with ./plugins/inference-endpoints \
+            pytest -q -c /dev/null tests/test_connectors.py
 
       - name: Types
         run: uv run --isolated --package inference-kit --with mypy --with types-requests mypy --strict packages/inference-kit/src

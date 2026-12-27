@@ -4,13 +4,14 @@ Google Gemini LLM provider connector.
 Implements LLMProvider directly (not OpenAICompatibleProvider) since the
 Gemini API is not itself an OpenAI chat/completions endpoint - unlike
 Kisski, which hosts Gemma models behind an OpenAI-compatible endpoint.
-Uses the google-genai SDK, an existing project dependency. Accepts PDF
+Uses the google-genai SDK and nothing of an application. Accepts PDF
 input (chat_completion_with_pdf), which the LLamore extractor uses to send
 the PDF itself rather than its text layer.
 """
 
 import logging
 import re
+from collections.abc import Callable
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -18,18 +19,17 @@ import httpx
 from google import genai
 from google.genai import errors as genai_errors, types
 
-from fastapi_app.lib.llm.rate_limit import DEFAULT_LIMITED_SECONDS, get_rate_limit_tracker
-from fastapi_app.plugin_api import LLMImage, LLMModel, LLMProvider, LLMProviderError, LLMRateLimitError, get_config
-
-try:
-    from fastapi_app.plugin_api import report_attempt, report_usage
-except ImportError:  # editor before plugin API 1.13, which records no inference usage
-
-    def report_attempt() -> None:
-        pass
-
-    def report_usage(prompt_tokens: int | None = None, completion_tokens: int | None = None, total_tokens: int | None = None) -> None:
-        pass
+from inference_kit import (
+    DEFAULT_LIMITED_SECONDS,
+    LLMImage,
+    LLMModel,
+    LLMProvider,
+    LLMProviderError,
+    LLMRateLimitError,
+    get_rate_limit_tracker,
+    report_attempt,
+    report_usage,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +50,7 @@ _API_ERRORS = (genai_errors.APIError, httpx.HTTPError)
 
 _RETRY_DELAY_RE = re.compile(r"(\d+(?:\.\d+)?)s")
 
-#: The endpoint under which the editor's rate-limit tracker keeps the state of Gemini API keys
+#: The endpoint under which the rate-limit tracker keeps the state of Gemini API keys
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com"
 
 # Daily quotas of the Gemini API are reset at midnight Pacific time
@@ -98,7 +98,7 @@ def _next_daily_reset(now: datetime) -> datetime:
 def _limited_until(details: object, now: datetime) -> datetime:
     """Until when a 429 limits the key and model.
 
-    The `retryDelay` of the error is used for limits per minute. When a daily quota is exhausted (a quota id with "PerDay"), the API may still give a short `retryDelay`, after which every request would fail again, so the key counts as limited until the daily reset. Without either, the key is limited for the editor's default period.
+    The `retryDelay` of the error is used for limits per minute. When a daily quota is exhausted (a quota id with "PerDay"), the API may still give a short `retryDelay`, after which every request would fail again, so the key counts as limited until the daily reset. Without either, the key is limited for the default period.
     """
     if any("PerDay" in quota_id for quota_id in _exceeded_quota_ids(details)):
         return _next_daily_reset(now)
@@ -146,19 +146,20 @@ def _generation_config(model_id: str, system_prompt: str, temperature: float) ->
 class GoogleLLMProvider(LLMProvider):
     """LLM provider connector for Google's Gemini API.
 
-    The shared key is read from `plugin.google-llm.api.key` on every use, so an admin can set or remove it without a restart. A key passed to the constructor (a user's own key, see with_api_key()) takes precedence.
+    The shared key is asked for with `shared_key` on every use, so an administrator can set or remove it without a restart. A key passed to the constructor (a user's own key, see with_api_key()) takes precedence.
     """
 
-    def __init__(self, id: str, label: str, api_key: str | None, secret_service: str | None = None):
+    def __init__(self, id: str, label: str, api_key: str | None, secret_service: str | None = None, shared_key: Callable[[], str | None] = lambda: None):
         self.id = id
         self.label = label
         self._own_api_key = api_key
+        self._shared_key = shared_key
         self._client_for_key: tuple[str, genai.Client] | None = None
         self.secret_service = secret_service
 
     @property
     def _api_key(self) -> str | None:
-        return self._own_api_key or get_config().get("plugin.google-llm.api.key") or None
+        return self._own_api_key or self._shared_key() or None
 
     @property
     def _client(self) -> genai.Client | None:
@@ -173,12 +174,12 @@ class GoogleLLMProvider(LLMProvider):
         return bool(self._api_key)
 
     def with_api_key(self, api_key: str) -> "GoogleLLMProvider":
-        return GoogleLLMProvider(self.id, self.label, api_key, self.secret_service)
+        return GoogleLLMProvider(self.id, self.label, api_key, self.secret_service, self._shared_key)
 
     def _raise_if_limited(self, model_id: str) -> None:
         """Raise LLMRateLimitError without calling the API if the key is known to be limited for the model.
 
-        The SDK makes its own requests, so the limit state is kept in the editor's tracker here, as post_completion() does for the other providers.
+        The SDK makes its own requests, so the limit state is kept in the tracker here, as post_completion() does for the other providers.
         """
         until = get_rate_limit_tracker().limited_until(GEMINI_ENDPOINT, self._api_key, model_id)
         if until is not None:
@@ -304,7 +305,7 @@ class GoogleLLMProvider(LLMProvider):
 
 
 def _report_usage(response: types.GenerateContentResponse) -> None:
-    """Report the request and its token counts to the editor's usage recording; thinking tokens count as completion tokens."""
+    """Report the request and its token counts to the usage recording; thinking tokens count as completion tokens."""
     report_attempt()
     usage = response.usage_metadata
     if not isinstance(usage, types.GenerateContentResponseUsageMetadata):

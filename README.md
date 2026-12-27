@@ -33,6 +33,8 @@ Plugins for the [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor). Eac
 
 The [overview page](https://mpilhlt.github.io/pte-plugins/) on GitHub Pages lists the plugins with their metadata and links to their READMEs. The [Pages workflow](.github/workflows/pages.yml) rebuilds it with `python scripts/build_site.py` on every push to `main`. The site also publishes `pte-plugins.json` and each plugin's `docs/` directory at `https://mpilhlt.github.io/pte-plugins/<name>/` (e.g. the archival-edition schema and guidelines).
 
+Four provider packages also work in other applications, such as [Bibliograph](https://github.com/cboulanger/bibliograph): `anthropic-llm`, `google-llm`, `kisski` (without its extractor) and `inference-endpoints`. They use the library [inference-kit](packages/inference-kit) in `packages/`, whose README explains how to write such a connector.
+
 `archived/` contains plugins that are no longer maintained. They are not packaged and not tested.
 
 ## Installing plugins
@@ -68,6 +70,8 @@ fix(grobid): rename the public extractor function
 BREAKING CHANGE: `extract()` is now `extractBibl()`
 ```
 
+Changes of the library in `packages/` have the scope `inference-kit`, which releases no plugin. The editor gets them with the next release of any plugin, because all pins move together.
+
 Commits without a scope, or whose scope does not match any plugin id (and is not `i18n`), release nothing. A commit scoped to one plugin is never counted for another, even one whose id is a prefix of it (`grobid` vs. a hypothetical `grobid-extra`).
 
 On every push to `main`, [`.github/workflows/semantic-release.yml`](.github/workflows/semantic-release.yml) runs `semantic-release` once per plugin listed in `pte-plugins.json`, scoped to that plugin's own commits since its last release (see [`release.config.js`](release.config.js) and [`scripts/release/scoped-release-plugin.js`](scripts/release/scoped-release-plugin.js)). For a plugin with a qualifying commit, it: raises `version` in the plugin's `pte-plugin.json` (via [`scripts/bump_plugin_version.py`](scripts/bump_plugin_version.py)), regenerates `pte-plugins.json`, commits both as `chore(release): <plugin-id> <version>`, and tags the commit `<plugin-id>-v<version>`. That tag is what the [release workflow](.github/workflows/release.yml) listens for: it checks that the tag matches the manifest version, builds the wheel, and creates a GitHub release with the wheel, a `SHA256SUMS` file and a build provenance attestation. The plugin manager installs only wheels whose sha256 matches `SHA256SUMS`.
@@ -95,6 +99,8 @@ plugins/<name>/
 ```
 
 `pte-plugin.json` is the single source of the version: the package version is read from it (`[tool.hatch.version]`), and the editor shows it in the plugin manager. `engines.pte` is the range of editor versions and `engines.pte-plugin-api` the range of plugin API versions (`fastapi_app.plugin_api`) a plugin works with; the editor does not load plugins outside these ranges. See the editor's [backend plugin guide](https://github.com/mpilhlt/pdf-tei-editor/blob/devel/docs/code-assistant/backend-plugins.md) for the plugin API.
+
+Provider packages with a connector have two more parts: `connector.py`, announced by the entry point group `inference_kit.connectors`, and an `__init__.py` that imports `plugin.py` only when the editor asks for it. `connector.py` and `llm_provider.py` must not import `fastapi_app`; `tests/test_connectors.py` checks this, and CI runs it without the editor.
 
 ## Translations
 

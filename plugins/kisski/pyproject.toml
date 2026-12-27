@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = "CC0-1.0"
 dependencies = [
+    "inference-kit",
     "jsonschema>=4.23.0",
     "pdf2image>=1.17.0",
 ]
@@ -15,6 +16,12 @@ Repository = "https://github.com/mpilhlt/pte-plugins"
 
 [project.entry-points."pte.plugins"]
 kisski = "pte_plugin_kisski"
+
+[project.entry-points."inference_kit.connectors"]
+kisski = "pte_plugin_kisski.connector:KisskiConnector"
+
+[tool.uv.sources]
+inference-kit = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

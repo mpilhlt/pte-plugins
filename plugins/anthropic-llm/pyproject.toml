@@ -5,13 +5,19 @@ description = "Registers Anthropic's Claude API as an LLM inference provider"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "CC0-1.0"
-dependencies = []
+dependencies = ["inference-kit"]
 
 [project.urls]
 Repository = "https://github.com/mpilhlt/pte-plugins"
 
 [project.entry-points."pte.plugins"]
 anthropic-llm = "pte_plugin_anthropic_llm"
+
+[project.entry-points."inference_kit.connectors"]
+anthropic = "pte_plugin_anthropic_llm.connector:AnthropicConnector"
+
+[tool.uv.sources]
+inference-kit = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

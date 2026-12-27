@@ -19,13 +19,14 @@ from fastapi_app.plugin_api import (
 )
 from fastapi_app.lib.secrets import register_secret_service
 
+from .connector import KisskiConnector
 from .extractor import KisskiExtractor
 from .llm_provider import KisskiLLMProvider
 from .service import KisskiService
 
 logger = logging.getLogger(__name__)
 
-SECRET_SERVICE_ID = "kisski"
+SECRET_SERVICE_ID = KisskiConnector.id
 
 
 class KisskiPlugin(Plugin):
@@ -95,18 +96,19 @@ class KisskiPlugin(Plugin):
         else:
             register_secret_service(
                 SECRET_SERVICE_ID,
-                "KISSKI Academic Cloud",
+                KisskiConnector.label,
                 "Used for KISSKI models in the inference model picker.",
-                "https://saia.gwdg.de/dashboard",
+                KisskiConnector.key_url,
                 i18n_prefix="plugin.kisski:secret",
             )
             LLMProviderRegistry.get_instance().register(
                 KisskiLLMProvider(
-                    id="kisski",
-                    label="KISSKI Academic Cloud",
+                    id=KisskiConnector.id,
+                    label=KisskiConnector.label,
                     base_url=base_url,
                     api_key=None,
                     secret_service=SECRET_SERVICE_ID,
+                    shared_key=lambda: get_config().get("plugin.kisski.api.key"),
                 )
             )
             logger.info("KISSKI LLM provider registered")
