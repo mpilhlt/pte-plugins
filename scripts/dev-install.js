@@ -1,5 +1,5 @@
 /**
- * Install all plugins of this repository into the environment of a PDF-TEI-Editor checkout
+ * Install all plugins and libraries of this repository into the environment of a PDF-TEI-Editor checkout
  * ("core") as editable packages, together with their Python dependencies.
  *
  * The editor finds them through their `pte.plugins` entry points and imports them from
@@ -26,12 +26,14 @@ if (!existsSync(python)) {
   process.exit(1);
 }
 
-const pluginsDir = join(repoRoot, 'plugins');
-const pluginDirs = readdirSync(pluginsDir, { withFileTypes: true })
-  .filter(entry => entry.isDirectory() && existsSync(join(pluginsDir, entry.name, 'pyproject.toml')))
-  .map(entry => join(pluginsDir, entry.name));
+const packageDirs = ['packages', 'plugins'].flatMap(parent => {
+  const parentDir = join(repoRoot, parent);
+  return readdirSync(parentDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(join(parentDir, entry.name, 'pyproject.toml')))
+    .map(entry => join(parentDir, entry.name));
+});
 
-console.log(`Installing ${pluginDirs.length} plugins into ${python}`);
-execFileSync('uv', ['pip', 'install', '--python', python, ...pluginDirs.flatMap(dir => ['-e', dir])], {
+console.log(`Installing ${packageDirs.length} packages into ${python}`);
+execFileSync('uv', ['pip', 'install', '--python', python, ...packageDirs.flatMap(dir => ['-e', dir])], {
   stdio: 'inherit',
 });

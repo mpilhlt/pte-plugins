@@ -23,6 +23,28 @@ env:
   UV_NO_SYNC: '1'
 
 jobs:
+  # The shared library and the connectors must work without the editor, as in other applications
+  library:
+    name: Library without the editor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      UV_NO_SYNC: '0'
+    steps:
+      - name: Checkout plugins
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Tests
+        run: uv run --isolated --package inference-kit --with pytest pytest -q -c /dev/null packages/inference-kit/tests
+
+      - name: Types
+        run: uv run --isolated --package inference-kit --with mypy --with types-requests mypy --strict packages/inference-kit/src
+
   unit-api:
     name: Unit and API tests
     runs-on: ubuntu-latest
