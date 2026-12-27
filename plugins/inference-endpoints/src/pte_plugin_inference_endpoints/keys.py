@@ -6,8 +6,10 @@ and the endpoint's secret service; per-user keys (key mode "user") are stored by
 user under the same service id through the API Keys dialog.
 """
 
-from fastapi_app.lib.secrets import SecretServiceRegistry, get_secret_store, register_secret_service
+from fastapi_app.lib.secrets import SecretServiceRegistry, SecretsError, get_secret_store, register_secret_service
+from fastapi_app.plugin_api import LLMProviderError
 
+from .llm_provider import EndpointLLMProvider
 from .store import Endpoint
 
 # Not a valid login name in practice; the secrets API only ever acts on the requesting user's
@@ -18,6 +20,18 @@ SHARED_KEY_OWNER = ":inference-endpoints"
 def get_shared_key(endpoint: Endpoint) -> str | None:
     """The shared key of an endpoint, or None."""
     return get_secret_store().get(SHARED_KEY_OWNER, endpoint.secret_service)
+
+
+def provider_for(endpoint: Endpoint) -> EndpointLLMProvider:
+    """The provider of an endpoint, which reads the shared key from the secret store."""
+
+    def shared_key() -> str | None:
+        try:
+            return get_shared_key(endpoint)
+        except SecretsError as e:
+            raise LLMProviderError(f"{endpoint.name}: {e}") from e
+
+    return EndpointLLMProvider(endpoint, shared_key=shared_key)
 
 
 def set_shared_key(endpoint: Endpoint, key: str) -> None:

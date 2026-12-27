@@ -30,7 +30,7 @@ class TestRateLimit(ProviderTestCase):
 
     def test_shared_key_is_sent_and_kept_out_of_the_error(self):
         self.session.post.return_value = _response(429, body={"error": "quota"})
-        provider = EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1", key_mode="shared"))
+        provider = EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1", key_mode="shared"), shared_key=self.get_shared_key)
         with self.assertRaises(LLMRateLimitError) as raised:
             provider._chat_completion_sync("m", "sys", "user", 0.0)
         self.assertEqual(self.session.post.call_args.kwargs["headers"]["Authorization"], "Bearer shared-secret")

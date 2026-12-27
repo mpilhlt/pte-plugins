@@ -32,11 +32,10 @@ def _response(status_code: int = 200, body: object = None, headers: dict[str, st
 
 class ProviderTestCase(unittest.TestCase):
     def setUp(self):
-        for target in ("check_url", "get_shared_key"):
-            patcher = patch(f"pte_plugin_inference_endpoints.llm_provider.{target}")
-            setattr(self, target, patcher.start())
-            self.addCleanup(patcher.stop)
-        self.get_shared_key.return_value = "shared-secret"
+        patcher = patch("pte_plugin_inference_endpoints.llm_provider.check_url")
+        self.check_url = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.get_shared_key = MagicMock(return_value="shared-secret")
         patcher = patch("pte_plugin_inference_endpoints.llm_provider.get_retry_session")
         self.session = patcher.start().return_value
         self.addCleanup(patcher.stop)
@@ -51,9 +50,9 @@ class TestKeys(ProviderTestCase):
         EndpointLLMProvider(OLLAMA).list_models()
         self.assertNotIn("Authorization", self.session.get.call_args[1]["headers"])
 
-    def test_shared_key_is_read_from_the_secret_store(self):
+    def test_shared_key_is_asked_for(self):
         self.session.get.return_value = _response(body={"data": []})
-        provider = EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1", key_mode="shared"))
+        provider = EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1", key_mode="shared"), shared_key=self.get_shared_key)
         self.assertTrue(provider.has_shared_key())
         self.assertIsNone(provider.secret_service)
         provider.list_models()
@@ -61,7 +60,7 @@ class TestKeys(ProviderTestCase):
 
     def test_user_keys(self):
         self.session.get.return_value = _response(body={"data": []})
-        provider = EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1", key_mode="user"))
+        provider = EndpointLLMProvider(Endpoint(id="x", name="X", base_url="http://x/v1", key_mode="user"), shared_key=self.get_shared_key)
         self.assertFalse(provider.has_shared_key())
         self.assertEqual(provider.secret_service, "inference-endpoint-x")
         user_provider = provider.with_api_key("user-key")

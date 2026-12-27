@@ -18,8 +18,7 @@ from typing import Any, Callable
 
 from fastapi_app.plugin_api import LLMProviderRegistry, Plugin, PluginContext, get_settings
 
-from .keys import register_user_key_service, unregister_user_key_service
-from .llm_provider import EndpointLLMProvider
+from .keys import provider_for, register_user_key_service, unregister_user_key_service
 from .store import EndpointStore
 
 logger = logging.getLogger(__name__)
@@ -51,7 +50,7 @@ def sync_providers(store: EndpointStore) -> None:
     for endpoint in endpoints:
         if endpoint.key_mode == "user":
             register_user_key_service(endpoint)
-        registry.register(EndpointLLMProvider(endpoint))
+        registry.register(provider_for(endpoint))
         _registered.add(endpoint.provider_id)
     logger.debug(f"Inference endpoints registered: {sorted(current)}")
 

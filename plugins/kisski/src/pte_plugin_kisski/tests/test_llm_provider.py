@@ -82,39 +82,33 @@ class TestKisskiLLMProviderListModels(unittest.TestCase):
 
 
 class TestKisskiLLMProviderSharedKey(unittest.TestCase):
-    """Test that the shared key is read from config on each use, not frozen at registration."""
+    """Test that the shared key is asked for on each use, not frozen at registration."""
 
-    def _provider(self):
-        return KisskiLLMProvider(id="kisski", label="KISSKI", base_url="https://x/v1", api_key=None, secret_service="kisski")
+    def _provider(self, shared_key):
+        return KisskiLLMProvider(id="kisski", label="KISSKI", base_url="https://x/v1", api_key=None, secret_service="kisski", shared_key=shared_key)
 
-    @patch("pte_plugin_kisski.llm_provider.get_config")
-    def test_shared_key_set_after_registration_is_used(self, mock_get_config):
-        values = {"plugin.kisski.api.key": None}
-        mock_get_config.return_value.get.side_effect = lambda key, *a, **kw: values.get(key)
-        provider = self._provider()
+    def test_shared_key_set_after_registration_is_used(self):
+        values = {"key": None}
+        provider = self._provider(lambda: values["key"])
         self.assertFalse(provider.has_shared_key())
 
-        values["plugin.kisski.api.key"] = "admin-key"
+        values["key"] = "admin-key"
 
         self.assertTrue(provider.has_shared_key())
         self.assertEqual(provider._api_key, "admin-key")
 
-    @patch("pte_plugin_kisski.llm_provider.get_config")
-    def test_shared_key_removed_after_registration_is_dropped(self, mock_get_config):
-        values = {"plugin.kisski.api.key": "admin-key"}
-        mock_get_config.return_value.get.side_effect = lambda key, *a, **kw: values.get(key)
-        provider = self._provider()
+    def test_shared_key_removed_after_registration_is_dropped(self):
+        values = {"key": "admin-key"}
+        provider = self._provider(lambda: values["key"])
         self.assertTrue(provider.has_shared_key())
 
-        values["plugin.kisski.api.key"] = ""
+        values["key"] = ""
 
         self.assertFalse(provider.has_shared_key())
 
-    @patch("pte_plugin_kisski.llm_provider.get_config")
-    def test_user_key_takes_precedence_over_shared_key(self, mock_get_config):
-        mock_get_config.return_value.get.side_effect = lambda key, *a, **kw: "admin-key"
+    def test_user_key_takes_precedence_over_shared_key(self):
 
-        user_provider = self._provider().with_api_key("user-key")
+        user_provider = self._provider(lambda: "admin-key").with_api_key("user-key")
 
         self.assertEqual(user_provider._api_key, "user-key")
         self.assertEqual(user_provider.secret_service, "kisski")

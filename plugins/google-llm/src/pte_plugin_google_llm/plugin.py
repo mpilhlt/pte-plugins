@@ -13,14 +13,15 @@ import logging
 import os
 from typing import Any, Callable
 
-from fastapi_app.plugin_api import get_plugin_config, LLMProviderRegistry, Plugin, PluginContext
+from fastapi_app.plugin_api import get_config, get_plugin_config, LLMProviderRegistry, Plugin, PluginContext
 from fastapi_app.lib.secrets import register_secret_service
 
+from .connector import GoogleConnector
 from .llm_provider import GoogleLLMProvider
 
 logger = logging.getLogger(__name__)
 
-SECRET_SERVICE_ID = "google"
+SECRET_SERVICE_ID = GoogleConnector.id
 
 
 class GoogleLLMPlugin(Plugin):
@@ -66,13 +67,16 @@ class GoogleLLMPlugin(Plugin):
         else:
             register_secret_service(
                 SECRET_SERVICE_ID,
-                "Google Gemini",
+                GoogleConnector.label,
                 "Used for Gemini models in the inference model picker.",
-                "https://aistudio.google.com/apikey",
+                GoogleConnector.key_url,
                 i18n_prefix="plugin.google-llm:secret",
             )
             LLMProviderRegistry.get_instance().register(
-                GoogleLLMProvider(id="google", label="Google Gemini", api_key=None, secret_service=SECRET_SERVICE_ID)
+                GoogleLLMProvider(
+                    id=GoogleConnector.id, label=GoogleConnector.label, api_key=None, secret_service=SECRET_SERVICE_ID,
+                    shared_key=lambda: get_config().get("plugin.google-llm.api.key"),
+                )
             )
             logger.info("Google LLM provider registered")
 

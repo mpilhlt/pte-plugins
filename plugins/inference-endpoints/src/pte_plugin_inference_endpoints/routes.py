@@ -22,7 +22,7 @@ from fastapi_app.lib.plugins.plugin_tools import load_plugin_html
 from fastapi_app.lib.secrets import MissingSecretError, SecretsError, require_user_secret
 from fastapi_app.plugin_api import LLMProviderError, require_admin_user
 
-from .keys import delete_shared_key, get_shared_key, set_shared_key
+from .keys import delete_shared_key, get_shared_key, provider_for, set_shared_key
 from .llm_provider import EndpointLLMProvider
 from .plugin import PLUGIN_ID, get_store, sync_providers
 from .store import Endpoint, KeyMode, slugify
@@ -179,7 +179,7 @@ async def test_endpoint(endpoint_id: str, user: dict[str, Any] = Depends(require
     endpoint = get_store().get(endpoint_id)
     if endpoint is None:
         raise user_error(404, "plugin.inference-endpoints:errors.not_found", id=endpoint_id)
-    provider = EndpointLLMProvider(endpoint)
+    provider = provider_for(endpoint)
     if endpoint.key_mode == "user":
         try:
             provider = provider.with_api_key(require_user_secret(user.get("username"), endpoint.secret_service))

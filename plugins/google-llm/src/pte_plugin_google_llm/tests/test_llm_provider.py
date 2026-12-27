@@ -18,9 +18,7 @@ class TestGoogleLLMProviderAvailability(unittest.TestCase):
         provider = GoogleLLMProvider(id="google", label="Google Gemini", api_key="k")
         self.assertTrue(provider.has_shared_key())
 
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
-    def test_has_no_shared_key_without_api_key(self, mock_get_config):
-        mock_get_config.return_value.get.return_value = None
+    def test_has_no_shared_key_without_api_key(self):
         provider = GoogleLLMProvider(id="google", label="Google Gemini", api_key="")
         self.assertFalse(provider.has_shared_key())
 
@@ -61,9 +59,7 @@ class TestGoogleLLMProviderListModels(unittest.TestCase):
         self.assertEqual(models[1]["id"], "gemini-1.5-pro")
         self.assertEqual(models[1]["label"], "gemini-1.5-pro")  # falls back to id
 
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
-    def test_list_models_returns_empty_without_api_key(self, mock_get_config):
-        mock_get_config.return_value.get.return_value = None
+    def test_list_models_returns_empty_without_api_key(self):
         provider = GoogleLLMProvider(id="google", label="Google Gemini", api_key="")
         self.assertEqual(provider.list_models(), [])
 
@@ -258,60 +254,52 @@ class TestGoogleLLMProviderImageInput(unittest.IsolatedAsyncioTestCase):
 
 
 class TestGoogleLLMProviderSharedKey(unittest.TestCase):
-    """Test that the shared key is read from config on each use, not frozen at registration."""
+    """Test that the shared key is asked for on each use, not frozen at registration."""
 
-    def _provider(self):
-        return GoogleLLMProvider(id="google", label="Google Gemini", api_key=None, secret_service="google")
+    def _provider(self, shared_key):
+        return GoogleLLMProvider(id="google", label="Google Gemini", api_key=None, secret_service="google", shared_key=shared_key)
 
     @patch("pte_plugin_google_llm.llm_provider.genai.Client")
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
-    def test_shared_key_set_after_registration_is_used(self, mock_get_config, mock_client_cls):
-        values = {"plugin.google-llm.api.key": None}
-        mock_get_config.return_value.get.side_effect = lambda key, *a, **kw: values.get(key)
+    def test_shared_key_set_after_registration_is_used(self, mock_client_cls):
+        values = {"key": None}
         mock_client_cls.return_value.models.list.return_value = []
-        provider = self._provider()
+        provider = self._provider(lambda: values["key"])
         self.assertFalse(provider.has_shared_key())
 
-        values["plugin.google-llm.api.key"] = "admin-key"
+        values["key"] = "admin-key"
 
         self.assertTrue(provider.has_shared_key())
         provider.list_models()
         mock_client_cls.assert_called_once_with(api_key="admin-key")
 
     @patch("pte_plugin_google_llm.llm_provider.genai.Client")
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
-    def test_client_is_rebuilt_when_shared_key_changes(self, mock_get_config, mock_client_cls):
-        values = {"plugin.google-llm.api.key": "old-key"}
-        mock_get_config.return_value.get.side_effect = lambda key, *a, **kw: values.get(key)
+    def test_client_is_rebuilt_when_shared_key_changes(self, mock_client_cls):
+        values = {"key": "old-key"}
         mock_client_cls.return_value.models.list.return_value = []
-        provider = self._provider()
+        provider = self._provider(lambda: values["key"])
         provider.list_models()
         provider.list_models()
 
-        values["plugin.google-llm.api.key"] = "new-key"
+        values["key"] = "new-key"
         provider.list_models()
 
         self.assertEqual([c.kwargs["api_key"] for c in mock_client_cls.call_args_list], ["old-key", "new-key"])
 
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
-    def test_shared_key_removed_after_registration_is_dropped(self, mock_get_config):
-        values = {"plugin.google-llm.api.key": "admin-key"}
-        mock_get_config.return_value.get.side_effect = lambda key, *a, **kw: values.get(key)
-        provider = self._provider()
+    def test_shared_key_removed_after_registration_is_dropped(self):
+        values = {"key": "admin-key"}
+        provider = self._provider(lambda: values["key"])
         self.assertTrue(provider.has_shared_key())
 
-        values["plugin.google-llm.api.key"] = ""
+        values["key"] = ""
 
         self.assertFalse(provider.has_shared_key())
         self.assertEqual(provider.list_models(), [])
 
     @patch("pte_plugin_google_llm.llm_provider.genai.Client")
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
-    def test_user_key_takes_precedence_over_shared_key(self, mock_get_config, mock_client_cls):
-        mock_get_config.return_value.get.side_effect = lambda key, *a, **kw: "admin-key"
+    def test_user_key_takes_precedence_over_shared_key(self, mock_client_cls):
         mock_client_cls.return_value.models.list.return_value = []
 
-        user_provider = self._provider().with_api_key("user-key")
+        user_provider = self._provider(lambda: "admin-key").with_api_key("user-key")
         user_provider.list_models()
 
         mock_client_cls.assert_called_once_with(api_key="user-key")

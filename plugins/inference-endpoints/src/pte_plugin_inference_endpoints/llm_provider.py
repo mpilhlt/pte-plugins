@@ -2,7 +2,7 @@
 LLM provider connector for an OpenAI-compatible inference endpoint (Ollama, vLLM,
 LM Studio, llama.cpp server, LiteLLM, OpenRouter, ...).
 
-Implements LLMProvider directly rather than through the core's
+Implements LLMProvider directly rather than through
 OpenAICompatibleProvider, because it needs an optional API key (Ollama has none),
 image input, a configurable timeout, and the URL check of url_policy.py before every
 request, with redirects disabled.
@@ -11,14 +11,12 @@ request, with redirects disabled.
 import asyncio
 import base64
 import logging
+from collections.abc import Callable
 
 import requests
 
-from fastapi_app.lib.extraction.http_utils import get_retry_session
-from fastapi_app.lib.secrets import SecretsError
-from fastapi_app.plugin_api import LLMImage, LLMModel, LLMProvider, LLMProviderError, get_completion_session, post_completion
+from inference_kit import LLMImage, LLMModel, LLMProvider, LLMProviderError, get_completion_session, get_retry_session, post_completion
 
-from .keys import get_shared_key
 from .store import Endpoint
 from .url_policy import EndpointURLError, check_url
 
@@ -30,34 +28,32 @@ LIST_MODELS_TIMEOUT_SECONDS = 10
 class EndpointLLMProvider(LLMProvider):
     """LLM provider for one configured endpoint."""
 
-    def __init__(self, endpoint: Endpoint, api_key: str | None = None):
+    def __init__(self, endpoint: Endpoint, api_key: str | None = None, shared_key: Callable[[], str | None] = lambda: None):
         """
         Args:
             endpoint: The endpoint configuration
-            api_key: A user's own key (key mode "user", see with_api_key()). The shared key
-                (key mode "shared") is read from the secret store on every request, so that
-                a changed key takes effect in all worker processes.
+            api_key: A user's own key (key mode "user", see with_api_key())
+            shared_key: Returns the shared key (key mode "shared"). It is asked on every request, so
+                that a changed key takes effect in all worker processes. May raise LLMProviderError.
         """
         self.endpoint = endpoint
         self.id = endpoint.provider_id
         self.label = endpoint.name
         self.secret_service = endpoint.secret_service if endpoint.key_mode == "user" else None
         self._api_key = api_key
+        self._shared_key = shared_key
 
     def has_shared_key(self) -> bool:
         # Endpoints with per-user keys need the requesting user's key, all others are ready to use
         return self.endpoint.key_mode != "user" or bool(self._api_key)
 
     def with_api_key(self, api_key: str) -> "EndpointLLMProvider":
-        return EndpointLLMProvider(self.endpoint, api_key)
+        return EndpointLLMProvider(self.endpoint, api_key, self._shared_key)
 
     def _key(self) -> str | None:
         """The API key the requests send: the user's, or the endpoint's shared key."""
         if self.endpoint.key_mode == "shared":
-            try:
-                return get_shared_key(self.endpoint)
-            except SecretsError as e:
-                raise LLMProviderError(f"{self.label}: {e}") from e
+            return self._shared_key()
         return self._api_key
 
     def _headers(self, api_key: str | None = None) -> dict[str, str]:
@@ -83,7 +79,9 @@ class EndpointLLMProvider(LLMProvider):
             return LLMProviderError(f"{self.label} returned {response.status_code}: {detail}")
         if isinstance(error, requests.Timeout):
             return LLMProviderError(f"{self.label} did not answer within {self.endpoint.timeout} seconds")
-        return LLMProviderError(f"Could not reach {self.label} at {self.endpoint.base_url}: {type(error).__name__}")
+        # The message reaches all users, so the address is only logged
+        logger.warning(f"Could not reach {self.label} at {self.endpoint.base_url}: {type(error).__name__}")
+        return LLMProviderError(f"Could not reach {self.label}: {type(error).__name__}")
 
     @staticmethod
     def _check_redirect(response: requests.Response) -> None:

@@ -1,9 +1,8 @@
 """
 KISSKI LLM provider connector.
 
-Registers Kisski's chat/completions endpoint into the core LLM provider
-registry (fastapi_app/lib/llm/), in addition to (not instead of) its
-existing ExtractorRegistry/ServiceRegistry registrations in plugin.py.
+Uses nothing of an application, unlike the extractor and service in this
+package, which belong to the PDF-TEI-Editor.
 
 Reports the `vision` capability for models whose `input` modalities include
 `image`; images are sent by OpenAICompatibleProvider.chat_completion_with_images().
@@ -16,10 +15,10 @@ backend/utils/kisski.py, reused here as the canonical thresholds rather
 than inventing new ones.
 """
 
+from collections.abc import Callable
 from typing import Any, Literal
 
-from fastapi_app.lib.extraction.http_utils import get_retry_session
-from fastapi_app.plugin_api import LLMModel, ModelStatus, OpenAICompatibleProvider, get_config
+from inference_kit import LLMModel, ModelStatus, OpenAICompatibleProvider, get_retry_session
 
 
 def _demand_to_availability(demand: int) -> Literal["available", "busy", "very_busy"]:
@@ -41,12 +40,19 @@ def _capabilities(entry: dict[str, Any]) -> frozenset[str]:
 class KisskiLLMProvider(OpenAICompatibleProvider):
     """LLM provider connector for KISSKI Academic Cloud, with live demand status.
 
-    The shared key is read from `plugin.kisski.api.key` on every use, so an admin can set or remove it without a restart. A key passed to the constructor (a user's own key, see with_api_key()) takes precedence.
+    The shared key is asked for with `shared_key` on every use, so an administrator can set or remove it without a restart. A key passed to the constructor (a user's own key, see with_api_key()) takes precedence.
     """
+
+    def __init__(self, id: str, label: str, base_url: str, api_key: str | None, secret_service: str | None = None, shared_key: Callable[[], str | None] = lambda: None):
+        self._shared_key = shared_key
+        super().__init__(id, label, base_url, api_key, secret_service)
+
+    def with_api_key(self, api_key: str) -> "KisskiLLMProvider":
+        return KisskiLLMProvider(self.id, self.label, self._base_url, api_key, self.secret_service, self._shared_key)
 
     @property
     def _api_key(self) -> str | None:
-        return self._own_api_key or get_config().get("plugin.kisski.api.key") or None
+        return self._own_api_key or self._shared_key() or None
 
     @_api_key.setter
     def _api_key(self, value: str | None) -> None:

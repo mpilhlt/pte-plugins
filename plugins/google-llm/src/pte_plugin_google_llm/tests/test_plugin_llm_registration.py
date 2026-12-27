@@ -23,8 +23,8 @@ class TestGoogleLLMPluginRegistration(unittest.IsolatedAsyncioTestCase):
     def _mock_config(self, api_key):
         """Build a get_config() replacement returning a controlled value for our key.
 
-        Patching pte_plugin_google_llm.llm_provider.get_config, where the provider
-        reads the key (rather than relying on real env vars + get_plugin_config's
+        Patching pte_plugin_google_llm.plugin.get_config, which the plugin
+        passes to the provider (rather than relying on real env vars + get_plugin_config's
         global persistence), keeps
         these tests isolated from any other test's config state. GoogleLLMPlugin
         .__init__'s own get_plugin_config(...) call still runs for real underneath
@@ -35,7 +35,7 @@ class TestGoogleLLMPluginRegistration(unittest.IsolatedAsyncioTestCase):
         mock_config.get.side_effect = lambda key, *a, **kw: values.get(key)
         return mock_config
 
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
+    @patch("pte_plugin_google_llm.plugin.get_config")
     async def test_initialize_registers_provider_when_api_key_present(self, mock_get_config):
         mock_get_config.return_value = self._mock_config(api_key="real-key")
         plugin = GoogleLLMPlugin()
@@ -46,7 +46,7 @@ class TestGoogleLLMPluginRegistration(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(provider.label, "Google Gemini")
         self.assertTrue(provider.is_available())
 
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
+    @patch("pte_plugin_google_llm.plugin.get_config")
     async def test_initialize_registers_provider_for_user_keys_without_api_key(self, mock_get_config):
         mock_get_config.return_value = self._mock_config(api_key=None)
         plugin = GoogleLLMPlugin()
@@ -57,7 +57,7 @@ class TestGoogleLLMPluginRegistration(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(provider.has_shared_key())
         self.assertEqual(provider.secret_service, "google")
 
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
+    @patch("pte_plugin_google_llm.plugin.get_config")
     async def test_cleanup_unregisters_provider(self, mock_get_config):
         mock_get_config.return_value = self._mock_config(api_key="real-key")
         plugin = GoogleLLMPlugin()
@@ -69,7 +69,7 @@ class TestGoogleLLMPluginRegistration(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(KeyError):
             LLMProviderRegistry.get_instance().get_provider("google")
 
-    @patch("pte_plugin_google_llm.llm_provider.get_config")
+    @patch("pte_plugin_google_llm.plugin.get_config")
     async def test_initialize_skips_provider_in_testing_mode(self, mock_get_config):
         mock_get_config.return_value = self._mock_config(api_key="real-key")
         plugin = GoogleLLMPlugin()

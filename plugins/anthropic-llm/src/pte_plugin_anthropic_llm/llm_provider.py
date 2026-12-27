@@ -5,19 +5,19 @@ Implements LLMProvider directly (not OpenAICompatibleProvider) since
 Anthropic's Messages API (POST /v1/messages) is not the OpenAI
 chat/completions wire format - unlike Google's Gemini API, Anthropic has
 no OpenAI-compatible endpoint. Uses raw HTTP via get_retry_session, the
-same low-level style as fastapi_app/lib/llm/openai_compatible.py, rather
-than adding the anthropic SDK as a new project dependency.
+same low-level style as inference_kit/openai_compatible.py, rather than
+adding the anthropic SDK as a dependency. Uses nothing of an application.
 """
 
 import asyncio
 import base64
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 import requests
 
-from fastapi_app.lib.extraction.http_utils import get_retry_session
-from fastapi_app.plugin_api import LLMImage, LLMModel, LLMProvider, get_completion_session, get_config, post_completion
+from inference_kit import LLMImage, LLMModel, LLMProvider, get_completion_session, get_retry_session, post_completion
 
 logger = logging.getLogger(__name__)
 
@@ -31,25 +31,26 @@ REQUEST_TIMEOUT_SECONDS = 300
 class AnthropicLLMProvider(LLMProvider):
     """LLM provider connector for Anthropic's Claude API.
 
-    The shared key is read from `plugin.anthropic-llm.api.key` on every use, so an admin can set or remove it without a restart. A key passed to the constructor (a user's own key, see with_api_key()) takes precedence.
+    The shared key is asked for with `shared_key` on every use, so an administrator can set or remove it without a restart. A key passed to the constructor (a user's own key, see with_api_key()) takes precedence.
     """
 
-    def __init__(self, id: str, label: str, api_key: str | None, base_url: str = "https://api.anthropic.com/v1", secret_service: str | None = None):
+    def __init__(self, id: str, label: str, api_key: str | None, base_url: str = "https://api.anthropic.com/v1", secret_service: str | None = None, shared_key: Callable[[], str | None] = lambda: None):
         self.id = id
         self.label = label
         self._own_api_key = api_key
+        self._shared_key = shared_key
         self._base_url = base_url.rstrip("/")
         self.secret_service = secret_service
 
     @property
     def _api_key(self) -> str | None:
-        return self._own_api_key or get_config().get("plugin.anthropic-llm.api.key") or None
+        return self._own_api_key or self._shared_key() or None
 
     def has_shared_key(self) -> bool:
         return bool(self._api_key)
 
     def with_api_key(self, api_key: str) -> "AnthropicLLMProvider":
-        return AnthropicLLMProvider(self.id, self.label, api_key, self._base_url, self.secret_service)
+        return AnthropicLLMProvider(self.id, self.label, api_key, self._base_url, self.secret_service, self._shared_key)
 
     def _headers(self) -> dict[str, str]:
         return {

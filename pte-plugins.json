@@ -51,10 +51,12 @@
       "version": "1.4.0",
       "description": "Registers Anthropic's Claude API as an LLM inference provider",
       "requires": [],
-      "dependencies": [],
+      "dependencies": [
+        "inference-kit"
+      ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.25"
+        "pte-plugin-api": "^1.28"
       }
     },
     {
@@ -126,12 +128,13 @@
       "description": "Registers Google's Gemini API as an LLM inference provider",
       "requires": [],
       "dependencies": [
+        "inference-kit",
         "google-genai>=1.56.0",
         "httpx>=0.28.0"
       ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.25"
+        "pte-plugin-api": "^1.28"
       }
     },
     {
@@ -170,10 +173,12 @@
       "version": "1.5.0",
       "description": "Registers OpenAI-compatible inference endpoints (e.g. Ollama) as LLM providers",
       "requires": [],
-      "dependencies": [],
+      "dependencies": [
+        "inference-kit"
+      ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.25"
+        "pte-plugin-api": "^1.28"
       }
     },
     {
@@ -185,12 +190,13 @@
       "description": "Text and PDF processing using KISSKI Academic Cloud API",
       "requires": [],
       "dependencies": [
+        "inference-kit",
         "jsonschema>=4.23.0",
         "pdf2image>=1.17.0"
       ],
       "engines": {
         "pte": ">=0.89.0",
-        "pte-plugin-api": "^1.25"
+        "pte-plugin-api": "^1.28"
       }
     },
     {

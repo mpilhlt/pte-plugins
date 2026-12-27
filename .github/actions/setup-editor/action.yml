@@ -43,5 +43,5 @@ runs:
           rm -rf "pdf-tei-editor/fastapi_app/plugins/${module#pte_plugin_}"
         done
         args=()
-        for dir in pte-plugins/plugins/*/; do args+=(-e "$dir"); done
+        for dir in pte-plugins/packages/*/ pte-plugins/plugins/*/; do args+=(-e "$dir"); done
         uv pip install --python pdf-tei-editor/.venv/bin/python "${args[@]}"

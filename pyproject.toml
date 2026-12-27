@@ -1,10 +1,10 @@
 # uv workspace of the PDF-TEI-Editor plugin packages (one package per plugins/<name>/).
 # The packages are installed into the editor's environment; see README.md.
 [tool.uv.workspace]
-members = ["plugins/*"]
+members = ["plugins/*", "packages/*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "plugins"]
+testpaths = ["tests", "plugins", "packages"]
 python_files = ["test_*.py"]
 filterwarnings = ["ignore::DeprecationWarning"]
 markers = [
