@@ -35,6 +35,8 @@ The [overview page](https://mpilhlt.github.io/pte-plugins/) on GitHub Pages list
 
 Four provider packages also work in other applications, such as [Bibliograph](https://github.com/cboulanger/bibliograph): `anthropic-llm`, `google-llm`, `kisski` (without its extractor) and `inference-endpoints`. They use the library [inference-kit](packages/inference-kit) in `packages/`, whose README explains how to write such a connector.
 
+[ocr-kit](packages/ocr-kit) is the second shared library: text recognition for PDFs with OCRmyPDF and Tesseract, and checks of the text layer.
+
 `archived/` contains plugins that are no longer maintained. They are not packaged and not tested.
 
 ## Installing plugins
@@ -70,7 +72,7 @@ fix(grobid): rename the public extractor function
 BREAKING CHANGE: `extract()` is now `extractBibl()`
 ```
 
-Changes of the library in `packages/` have the scope `inference-kit`, which releases no plugin. The editor gets them with the next release of any plugin, because all pins move together.
+Changes of the libraries in `packages/` have the scope `inference-kit` or `ocr-kit`, which releases no plugin. The editor gets them with the next release of any plugin, because all pins move together.
 
 Commits without a scope, or whose scope does not match any plugin id (and is not `i18n`), release nothing. A commit scoped to one plugin is never counted for another, even one whose id is a prefix of it (`grobid` vs. a hypothetical `grobid-extra`).
 
