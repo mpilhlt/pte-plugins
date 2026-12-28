@@ -11,11 +11,12 @@ whose text does not match the page or sits in the wrong place.
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Optional, Required, TypedDict
 
-from .messages import Message, ParamValue, user_message
+from .messages import AnyMessage, ParamValue, user_message
 
 OcrOptionValue = str | bool | int
 
@@ -75,8 +76,8 @@ class OcrResult:
     message: Optional[str] = None
     """Message for the user, e.g. which method was used; in English if `message_parts` is given."""
 
-    message_parts: list[Message] = field(default_factory=list)
-    """The message as sentences that the browser translates (see messages.py)."""
+    message_parts: Sequence[AnyMessage] = ()
+    """The message as sentences that the application can translate (see messages.py)."""
 
     method: Optional[OcrMethod] = None
     """The method actually used, if the engine distinguishes methods."""
@@ -89,7 +90,7 @@ class OcrResult:
 
 
 def ocr_result(
-    parts: list[Message],
+    parts: Sequence[AnyMessage],
     method: Optional[OcrMethod] = None,
     fallback_reason: Optional[str] = None,
     models: Optional[list[str]] = None,
